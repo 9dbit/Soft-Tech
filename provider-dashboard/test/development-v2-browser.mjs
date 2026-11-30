@@ -66,10 +66,27 @@ try{
   await page.waitForFunction(()=>document.getElementById('policy-sim-result')?.textContent.includes('Commercial invoice eligible: NO'));
   await overflow(page,name+' policies');
   await page.screenshot({path:out+'/'+name+'-policies.png',fullPage:true});
+  await page.locator('#role-switch').selectOption('owner');
+  await route(page,'usageV2');
+  await page.locator('#v2-usage-run').waitFor();
+  const run=await submit(page,'#v2-usage-run','/api/commercial-v2/usage-runs');
+  assert.equal(run.run.result.status,'attention');
+  assert.equal(run.run.result.matched_count,1);
+  assert.equal(run.run.commercial_invoice_eligible,false);
+  await page.getByText('Latest run · attention',{exact:true}).waitFor();
+  for(const code of ['MISSING_RECEIPT','DUPLICATE_RECEIPT','AMOUNT_MISMATCH','CURRENCY_MISMATCH','PENDING_EVIDENCE','UNEXPECTED_RECEIPT'])await page.getByText(code,{exact:true}).waitFor();
+  await overflow(page,name+' reconciliation');
+  await page.screenshot({path:out+'/'+name+'-reconciliation.png',fullPage:true});
+  await page.reload();
+  await page.getByText('Latest run · attention',{exact:true}).waitFor();
+  await page.locator('#role-switch').selectOption('auditor');
+  await page.getByText('Read-only role.',{exact:true}).waitFor();
+  assert.equal(await page.locator('#v2-usage-run').count(),0);
+  await page.getByText('Latest run · attention',{exact:true}).waitFor();
   assert.deepEqual(errors,[],name+' browser errors');
   await page.close();
  }
- console.log('PASS: desktop and mobile browser interactions, synthetic profile, identity, policy approval, currency and billing simulator.');
+ console.log('PASS: desktop and mobile browser interactions, synthetic profile, identity, policy approval, currency, billing simulator and synthetic reconciliation.');
 }finally{
  await browser?.close();
  server.closeAllConnections();await new Promise(resolve=>server.close(resolve));

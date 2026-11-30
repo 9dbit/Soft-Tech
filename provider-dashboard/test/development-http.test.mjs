@@ -265,6 +265,10 @@ test('SQLite development workspace persists over restart, remains browser-isolat
  assert.equal(profile.status,201);
  const player=await call(origin,'/api/commercial-v2/players/resolve','POST',v2Player());
  assert.equal(player.status,200);
+ const usageInput={request_id:'test_12345678-1234-4234-8234-123456789abc',operator_id:'op_dev_alpha',game_id:'uno-luck',currency_version:1,scenario:'mixed'};
+ const usage=await call(origin,'/api/commercial-v2/usage-runs','POST',usageInput);
+ assert.equal(usage.status,201);
+ assert.equal(usage.data.run.result.status,'attention');
  const retainedCookie=cookie,retainedCsrf=csrf;
  firstServer.closeAllConnections();await new Promise(resolve=>firstServer.close(resolve));
  const nextServer=createDevelopmentServer({env,clock:()=>clock});
@@ -280,6 +284,11 @@ test('SQLite development workspace persists over restart, remains browser-isolat
  assert.equal(after.data.commercial_v2.players[0].player_id,player.data.player.player_id);
  const again=await call(secondOrigin,'/api/commercial-v2/players/resolve','POST',v2Player());
  assert.equal(again.status,200);assert.equal(again.data.player.fingerprint,player.data.player.fingerprint);
+ assert.equal(after.data.commercial_v2.usage_runs.length,1);
+ assert.deepEqual(after.data.commercial_v2.usage_runs[0],usage.data.run);
+ const replay=await call(secondOrigin,'/api/commercial-v2/usage-runs','POST',usageInput);
+ assert.equal(replay.status,200);
+ assert.deepEqual(replay.data.run,usage.data.run);
  const anon=await fetch(secondOrigin+'/api/bootstrap');assert.equal(anon.status,401);
  assert.equal((await call(secondOrigin,'/api/logout','POST',{})).status,200);
  assert.equal((await call(secondOrigin,'/api/bootstrap')).status,401);
