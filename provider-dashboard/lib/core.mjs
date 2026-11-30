@@ -10,11 +10,13 @@ import {DurableWrites} from './durable-writes.mjs';
 import {corePhases} from './core-phases.mjs';
 import {nativeHealthSummary} from './native-health-summary.mjs';
 import {IdentityRehearsal,identityTestEnabled} from './identity-v2-test.mjs';
+import {ProtectedEvidenceRehearsal,evidenceTestEnabled} from './evidence-v2-test.mjs';
 const scopes=['games:read','sessions:write','reports:read'];
 const parse=x=>JSON.parse(x);
 export class Core {
  constructor({env=process.env,clock=Date.now,transport=walletCall,phases=corePhases}={}){
   const identityRehearsalEnabled=identityTestEnabled(env);
+  const evidenceRehearsalEnabled=evidenceTestEnabled(env);
   this.env=env;this.clock=clock;this.transport=transport;this.phases=phases;this.locks=new Map();this.writeMetrics={statements:0,total_ms:0,max_ms:0};
   const master=env.PANEL_SESSION_SECRET||'';if(master.length<32)throw Error('PANEL_SESSION_SECRET is required');
   this.vault=vault(master);this.allowLocal=env.NODE_ENV==='test';
@@ -31,6 +33,7 @@ export class Core {
   else this.run('INSERT INTO meta VALUES(?,?)','vault_check',this.vault.seal('softtech-core-v1'));
   this.run("INSERT OR IGNORE INTO meta VALUES('schema_version','1')");
   this.identityRehearsal=identityRehearsalEnabled?new IdentityRehearsal(this):null;
+  this.evidenceRehearsal=evidenceRehearsalEnabled?new ProtectedEvidenceRehearsal(this):null;
   this.engineKeys=new Map();
   const engineDeployments=parse(env.CORE_ENGINE_DEPLOYMENTS_JSON||'{}');
   for(const k of parse(env.CORE_ENGINE_KEYS_JSON||'[]')){
@@ -226,7 +229,8 @@ export class Core {
    const token=random(36),sid='ss_'+random(24),expires=now+8*3600000;
    this.run('INSERT INTO sessions VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',sid,op.id,pid,gameId,op.currency,op.scale,'created',sha(token),this.vault.seal(token),now+120000,null,returnUrl,now,expires,now,g.version);
    const v2=this.identityRehearsal?.allowed(op)?this.identityRehearsal.capture(op,playerRef,sid):{};
-   const response={...v2,session_id:sid,game_id:gameId,environment:this.deploymentIdentity.environment,deployment_id:this.deploymentIdentity.deployment_id,currency:op.currency,scale:op.scale,launch_url:g.origin+g.play_path+'#softtech_launch='+token,launch_expires_at:new Date(now+120000).toISOString(),expires_at:new Date(expires).toISOString()};
+   const commercial=this.evidenceRehearsal&&this.identityRehearsal.allowed(op)?this.evidenceRehearsal.pinSession(op.id,gameId,sid,now):{};
+   const response={...v2,...commercial,session_id:sid,game_id:gameId,environment:this.deploymentIdentity.environment,deployment_id:this.deploymentIdentity.deployment_id,currency:op.currency,scale:op.scale,launch_url:g.origin+g.play_path+'#softtech_launch='+token,launch_expires_at:new Date(now+120000).toISOString(),expires_at:new Date(expires).toISOString()};
    this.run('INSERT INTO idempotency VALUES(?,?,?,?,?,?)',op.id,'launch',idem,fingerprint,this.vault.seal(JSON.stringify(response)),now);
    this.audit(actor,'session.created',sid,{operator_id:op.id,game_id:gameId});return response;
   });
