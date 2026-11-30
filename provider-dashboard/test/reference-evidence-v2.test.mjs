@@ -1,9 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {mkdtempSync,rmSync,mkdirSync,writeFileSync} from 'node:fs';
+import {mkdtempSync,rmSync,mkdirSync,writeFileSync,existsSync,readFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {once} from 'node:events';
+import {setTimeout as delay} from 'node:timers/promises';
+import {performance} from 'node:perf_hooks';
 import {generateKeyPairSync} from 'node:crypto';
 import {Core} from '../lib/core.mjs';
 import {random,sha,signerV2} from '../lib/security.mjs';
@@ -11,6 +13,8 @@ import {startReferenceEvidenceGateway} from '../lib/evidence-v2-http-test.mjs';
 import {createWalletServer} from '../../reference-wallet/server.mjs';
 import {ReferenceEvidenceSource} from '../../reference-wallet/evidence-v2-test.mjs';
 import {verifyEvidence} from '../sdk/evidence-signature.mjs';
+import {createEncryptedBackup,restoreEncryptedBackup} from '../scripts/sqlite-backup.mjs';
+import {startReferenceReconciliationWorker} from '../lib/evidence-v2-worker-test.mjs';
 
 const OP='op_v2test_refalpha',GAME='uno-luck',PLAYER='TEST-P000001';
 const DEPLOY='xdplay-local-reference-qa';
@@ -18,20 +22,21 @@ async function fixture(t){
  const dir=mkdtempSync(join(tmpdir(),'xdplay-v2-ref-'));
  let now=Date.now();const clock=()=>now;
  const envW={NODE_ENV:'test',WALLET_V2_REFERENCE_TEST_ONLY:'true',WALLET_ENVIRONMENT:'sandbox',WALLET_DEPLOYMENT_ID:'refwallet-local-qa',WALLET_CORE_AUDIENCE:DEPLOY,WALLET_DB_PATH:join(dir,'operator.sqlite'),WALLET_MASTER_KEY:random(40),WALLET_ADMIN_TOKEN:random(40),WALLET_TEST_CONTROL_ENABLED:'true'};
- const {server,wallet}=createWalletServer({env:envW,clock});
- let core,gateway;
- t.after(async()=>{await gateway?.close();core?.close();server.closeAllConnections();await new Promise(r=>server.close(r));rmSync(dir,{recursive:true,force:true});});
+ let {server,wallet}=createWalletServer({env:envW,clock});
+ let core,gateway,source;
+ const stopWallet=async()=>{if(!server)return;const current=server;server=null;current.closeAllConnections();await new Promise(r=>current.close(r));};
+ t.after(async()=>{await gateway?.close();core?.close();await stopWallet();rmSync(dir,{recursive:true,force:true});});
  server.listen(0,'127.0.0.1');await once(server,'listening');
  const origin='http://127.0.0.1:'+server.address().port;
  const env={NODE_ENV:'test',CORE_ENVIRONMENT:'sandbox',CORE_DEPLOYMENT_ID:DEPLOY,CORE_V2_IDENTITY_TEST_ONLY:'true',CORE_V2_EVIDENCE_TEST_ONLY:'true',CORE_V2_REFERENCE_TEST_ONLY:'true',CORE_V2_REFERENCE_WALLET_URL:origin+'/wallet',CORE_ALLOWED_WALLET_ORIGINS:origin,PANEL_SESSION_SECRET:random(40),CORE_DB_PATH:join(dir,'provider.sqlite'),UNO_PROVIDER_ORIGIN:'http://127.0.0.1:18001'};
  core=new Core({env,clock});
  const created=core.createOperator({name:'Synthetic Reference Alpha',games:[GAME],currency:'VCOIN',scale:0,wallet_mode:'seamless',wallet_url:origin+'/wallet',protocol_version:2,initial_minor:'0'},'test',{internal:true,id:OP});
- const credential=created.credential;
- core.run('UPDATE api_keys SET scopes_json=? WHERE id=?',JSON.stringify(['evidence:write','evidence:read']),credential.key_id);
+ const credential=core.evidenceRehearsal.issueReferenceCredential(OP,['evidence:write','evidence:read']);
  const admin=async(path,body)=>{const r=await fetch(origin+path,{method:'POST',headers:{authorization:'Bearer '+envW.WALLET_ADMIN_TOKEN,'content-type':'application/json'},body:JSON.stringify(body)});assert.ok(r.ok,'reference admin '+r.status);return r.json();};
  await admin('/admin/operators',{operator_id:OP,secret:created.wallet_signing_secret,currency:'VCOIN',scale:0,protocol_version:2});
  await admin('/admin/accounts',{operator_id:OP,player_ref:PLAYER,amount_minor:'10000'});
- const source=new ReferenceEvidenceSource(wallet),keys=generateKeyPairSync('ed25519'),reportKeys=generateKeyPairSync('ed25519');
+ source=new ReferenceEvidenceSource(wallet);
+ const keys=generateKeyPairSync('ed25519'),reportKeys=generateKeyPairSync('ed25519');
  core.evidenceRehearsal.registerKey(OP,'operator',keys.publicKey);
  core.evidenceRehearsal.registerKey(OP,'provider_report',reportKeys.publicKey);
  core.identityRehearsal.saveDisplay(OP,{expected_version:0,transaction:{code:'VCOIN',scale:0},display:{code:'VCOIN',scale:0,rate:{numerator:'1',denominator:'1'},symbol:'TC'},locale:'en-US',rounding:'HALF_UP'});
@@ -44,7 +49,27 @@ async function fixture(t){
   const r=await fetch(gateway.origin+path,{method,headers,...(method==='POST'?{body}:{})});
   return {status:r.status,data:await r.json()};
  };
- return {get core(){return core;},get now(){return now;},wallet,source,keys,reportKeys,credential,policy,call,advance(){now+=10;},admin,env,async restartCore(){await gateway.close();gateway=null;core.close();core=new Core({env,clock});gateway=await startReferenceEvidenceGateway(core);}};
+ return {get core(){return core;},get now(){return now;},get wallet(){return wallet;},get source(){return source;},keys,reportKeys,credential,launchCredential:created.credential,policy,call,advance(ms=10){now+=ms;},admin,env,dir,envW,
+  async restartCore(){await gateway.close();gateway=null;core.close();core=new Core({env,clock});gateway=await startReferenceEvidenceGateway(core);},
+  async recoverBoth({providerArchive,walletArchive,providerPassword,walletPassword}){
+   await gateway.close();gateway=null;core.close();core=null;
+   const port=Number(new URL(origin).port);await stopWallet();wallet=null;source=null;
+   // Delete ONLY these generated test databases after both servers close.
+   for(const db of [env.CORE_DB_PATH,envW.WALLET_DB_PATH]){
+    for(const suffix of ['', '-wal','-shm'])rmSync(db+suffix,{force:true});
+    assert.equal(existsSync(db),false);
+   }
+   const providerPath=join(dir,'recovery','provider.sqlite'),walletPath=join(dir,'recovery','operator.sqlite');
+   await restoreEncryptedBackup({source:providerArchive,destination:providerPath,password:providerPassword});
+   await restoreEncryptedBackup({source:walletArchive,destination:walletPath,password:walletPassword});
+   env.CORE_DB_PATH=providerPath;envW.WALLET_DB_PATH=walletPath;
+   ({server,wallet}=createWalletServer({env:envW,clock}));
+   server.listen(port,'127.0.0.1');await once(server,'listening');
+   source=new ReferenceEvidenceSource(wallet);
+   core=new Core({env,clock});gateway=await startReferenceEvidenceGateway(core);
+  }
+ };
+
 }
 function launch(f){
  const c=f.core,l=c.createLaunch(c.operator(OP),{game_id:GAME,player_ref:PLAYER},random(20));
@@ -110,8 +135,8 @@ test('independent reference wallet, authenticated evidence HTTP and ledger recon
  assert.equal(f.core.evidenceRehearsal.reconcile(OP,id).simulated_fee_by_policy[0].fee_minor,'16000');
  assert.equal(f.core.get('SELECT COUNT(*) n FROM v2_test_usage_journal').n,2);
  assert.equal(f.core.all('PRAGMA foreign_key_check').length,0);
- f.core.run('UPDATE api_keys SET scopes_json=? WHERE id=?',JSON.stringify(['evidence:read']),f.credential.key_id);
- assert.equal((await f.call({packet:p})).data.error,'SCOPE_DENIED');
+ const readOnly=f.core.evidenceRehearsal.issueReferenceCredential(OP,['evidence:read']);
+ assert.equal((await f.call({packet:p,secret:readOnly.secret,keyId:readOnly.key_id})).data.error,'SCOPE_DENIED');
 });
 test('pending reference receipt and missing provider acknowledgement block simulated fees',async t=>{
  const f=await fixture(t),start=f.now,s=launch(f);f.advance();
@@ -126,4 +151,85 @@ test('pending reference receipt and missing provider acknowledgement block simul
  assert.ok(check.issues.some(x=>x.code==='PENDING_EVIDENCE'));
  assert.ok(check.issues.some(x=>x.code==='PROVIDER_RECEIPT_MISMATCH'));
  assert.equal(check.commercial_invoice_eligible,false);
+});
+
+async function until(predicate,timeout=5000){
+ const start=performance.now();
+ while(!predicate()){if(performance.now()-start>timeout)throw Error('QA_WAIT_TIMEOUT');await delay(20);}
+}
+test('scoped evidence credentials rotate and revoke without modifying existing launch credential',async t=>{
+ const f=await fixture(t),start=f.now;launch(f);f.advance();
+ const p=packet(f,start),e=f.core.evidenceRehearsal;
+ assert.throws(()=>e.issueReferenceCredential(OP,['sessions:write']),x=>x.code==='INVALID_EVIDENCE_SCOPES');
+ assert.throws(()=>e.issueReferenceCredential(OP,['evidence:read'],{replaceKeyId:f.launchCredential.key_id}),x=>x.code==='EVIDENCE_CREDENTIAL_NOT_FOUND');
+ assert.throws(()=>e.issueReferenceCredential(OP,['evidence:read'],{replaceKeyId:f.credential.key_id}),x=>x.code==='ROTATION_SCOPE_MISMATCH');
+ const next=e.issueReferenceCredential(OP,['evidence:read','evidence:write'],{replaceKeyId:f.credential.key_id});
+ assert.equal((await f.call({packet:p})).status,401);
+ assert.equal((await f.call({packet:p,keyId:next.key_id,secret:next.secret})).status,201);
+ assert.equal(f.core.get('SELECT revoked_at FROM api_keys WHERE id=?',f.launchCredential.key_id).revoked_at,null);
+ assert.throws(()=>e.revokeReferenceCredential(OP,f.launchCredential.key_id),x=>x.code==='EVIDENCE_CREDENTIAL_NOT_FOUND');
+ e.revokeReferenceCredential(OP,next.key_id);e.revokeReferenceCredential(OP,next.key_id);
+ assert.equal((await f.call({packet:p,keyId:next.key_id,secret:next.secret})).status,401);
+ assert.ok(!f.core.all('SELECT * FROM audit').some(a=>JSON.stringify(a).includes(next.secret)));
+});
+test('local scheduled worker and independent encrypted backup/restore preserve evidence, replay and both ledgers',async t=>{
+ const f=await fixture(t),start=f.now,s=launch(f);
+ f.core.db.exec('PRAGMA wal_autocheckpoint=0');f.wallet.db.exec('PRAGMA wal_autocheckpoint=0');
+ f.advance();
+ const p=packet(f,start),nonce=random(18);
+ const received=await f.call({packet:p,nonce});assert.equal(received.status,201);
+ const id=received.data.statement_id,path='/test/v2/evidence/statements/'+id+'/latest-check';
+ const count=()=>f.core.get('SELECT COUNT(*) n FROM v2_test_schedule_runs').n;
+ let worker=startReferenceReconciliationWorker(f.core,{operatorIds:[OP],pollMs:25});
+ try{
+  await until(()=>count()===1);
+  await until(()=>worker.status().polls>=3);
+  assert.equal(count(),1);assert.equal(worker.status().failures,0);
+  assert.equal((await f.call({method:'GET',path})).data.report.status,'matched');
+  f.advance(3600000);
+  await until(()=>count()===2);
+ }finally{worker.stop();}
+ const before=Object.fromEntries(f.core.all("SELECT name FROM sqlite_schema WHERE type='table' AND name LIKE 'v2_test_%' ORDER BY name").map(x=>[x.name,f.core.all('SELECT * FROM '+x.name+' ORDER BY rowid')]));
+ const walletBefore=f.wallet.reconcile(OP),identity=f.core.deploymentIdentity;
+ const beforeRead=await f.call({method:'GET',path});
+ const oldNonce=beforeRead.data.report.id;
+ const providerArchive=join(f.dir,'archives','provider.stbk'),walletArchive=join(f.dir,'archives','operator.stbk');
+ const providerPassword=random(40),walletPassword=random(40);
+ const a=await createEncryptedBackup({source:f.env.CORE_DB_PATH,destination:providerArchive,password:providerPassword});
+ const b=await createEncryptedBackup({source:f.envW.WALLET_DB_PATH,destination:walletArchive,password:walletPassword});
+ assert.equal(a.format,'STBK02');assert.equal(b.format,'STBK02');
+ assert.ok(!readFileSync(providerArchive).includes(Buffer.from('TEST-P000001')));
+ assert.ok(!readFileSync(walletArchive).includes(Buffer.from('TEST-P000001')));
+ const wrong=join(f.dir,'wrong','provider.sqlite');
+ await assert.rejects(restoreEncryptedBackup({source:providerArchive,destination:wrong,password:walletPassword}));
+ assert.equal(existsSync(wrong),false);
+ const originalProvider=f.env.CORE_DB_PATH,originalWallet=f.envW.WALLET_DB_PATH;
+ const recoveryStart=performance.now();
+ await f.recoverBoth({providerArchive,walletArchive,providerPassword,walletPassword});
+ const recoveryMs=performance.now()-recoveryStart;
+ assert.equal(existsSync(originalProvider),false);assert.equal(existsSync(originalWallet),false);
+ assert.deepEqual(f.core.deploymentIdentity,identity);
+ for(const [name,rows] of Object.entries(before))assert.deepEqual(f.core.all('SELECT * FROM '+name+' ORDER BY rowid'),rows,name);
+ assert.deepEqual(f.wallet.reconcile(OP),walletBefore);
+ assert.equal((await f.call({method:'GET',path})).data.report.id,oldNonce);
+ // Original transport nonce is now outside its freshness window, but the
+ // durable record remains. Re-sign with the same nonce and current timestamp.
+ assert.equal((await f.call({packet:p,nonce})).data.error,'REPLAY_DETECTED');
+ assert.equal((await f.call({packet:p})).data.replayed,true);
+ assert.equal(f.core.get('PRAGMA integrity_check').integrity_check,'ok');
+ assert.equal(f.wallet.get('PRAGMA integrity_check').integrity_check,'ok');
+ assert.equal(f.core.all('PRAGMA foreign_key_check').length,0);
+ assert.equal(f.wallet.all('PRAGMA foreign_key_check').length,0);
+ worker=startReferenceReconciliationWorker(f.core,{operatorIds:[OP],pollMs:25});
+ try{
+  await until(()=>worker.status().polls>=3);assert.equal(count(),2);
+  f.advance(3600000);await until(()=>count()===3);
+  assert.equal(worker.status().failures,0);
+ }finally{worker.stop();}
+ const proof={scope:'local isolated reference QA; synthetic nonredeemable currency',provider_archive_sha256:a.sha256,wallet_archive_sha256:b.sha256,provider_archive_bytes:a.bytes,wallet_archive_bytes:b.bytes,local_recovery_elapsed_ms:Math.round(recoveryMs),original_test_database_copies_removed:true,protected_tables_restored:Object.keys(before).length,scheduled_checks_before_loss:2,scheduled_checks_after_restore:3,wallet_reconciliation:walletBefore.status,provider_integrity:'ok',wallet_integrity:'ok',replay_preserved:true,wrong_archive_key_rejected:true,production_volume_loss_tested:false,production_rto_measured:false,commercial_invoice_eligible:false};
+ t.diagnostic(JSON.stringify(proof));
+ if(process.env.XDPLAY_QA_EXPORT==='1'){
+  const out='qa-artifacts/xdplay-recovery';mkdirSync(out,{recursive:true});
+  writeFileSync(join(out,'recovery-proof.json'),JSON.stringify(proof,null,2)+'\n',{mode:0o600});
+ }
 });

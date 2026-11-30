@@ -91,3 +91,18 @@ CREATE TRIGGER IF NOT EXISTS v2_test_policy_no_replace BEFORE INSERT ON v2_test_
 CREATE TRIGGER IF NOT EXISTS v2_test_evidence_check_no_replace BEFORE INSERT ON v2_test_evidence_checks
  WHEN EXISTS(SELECT 1 FROM v2_test_evidence_checks WHERE id=NEW.id)
  BEGIN SELECT RAISE(ABORT,'v2 records are immutable'); END;
+
+CREATE TABLE IF NOT EXISTS v2_test_evidence_transport_keys(
+ key_id TEXT PRIMARY KEY REFERENCES api_keys(id),
+ operator_id TEXT NOT NULL REFERENCES operators(id),created_at INTEGER NOT NULL
+);
+CREATE TRIGGER IF NOT EXISTS v2_test_evidence_transport_key_scope BEFORE INSERT ON v2_test_evidence_transport_keys
+ WHEN NOT EXISTS(SELECT 1 FROM api_keys k WHERE k.id=NEW.key_id AND k.operator_id=NEW.operator_id)
+ BEGIN SELECT RAISE(ABORT,'v2 evidence key scope mismatch'); END;
+CREATE TRIGGER IF NOT EXISTS v2_test_evidence_transport_key_no_replace BEFORE INSERT ON v2_test_evidence_transport_keys
+ WHEN EXISTS(SELECT 1 FROM v2_test_evidence_transport_keys WHERE key_id=NEW.key_id)
+ BEGIN SELECT RAISE(ABORT,'v2 records are immutable'); END;
+CREATE TRIGGER IF NOT EXISTS v2_test_evidence_transport_key_no_update BEFORE UPDATE ON v2_test_evidence_transport_keys
+ BEGIN SELECT RAISE(ABORT,'v2 records are immutable'); END;
+CREATE TRIGGER IF NOT EXISTS v2_test_evidence_transport_key_no_delete BEFORE DELETE ON v2_test_evidence_transport_keys
+ BEGIN SELECT RAISE(ABORT,'v2 records are immutable'); END;

@@ -53,3 +53,10 @@ jobs:
           name: xdplay-v2-reference-integration-proof
           path: provider-dashboard/qa-artifacts/xdplay-reference/reference-integration-proof.json
           if-no-files-found: error
+      - name: Upload local encrypted recovery proof
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: xdplay-v2-recovery-proof
+          path: provider-dashboard/qa-artifacts/xdplay-recovery/recovery-proof.json
+          if-no-files-found: error

@@ -1,7 +1,7 @@
 import {randomUUID} from 'node:crypto';
 import {readFileSync} from 'node:fs';
-import {fail,sha} from './security.mjs';
-import {identityTestEnabled} from './identity-v2-test.mjs';
+import {fail,sha,random} from './security.mjs';
+import {identityTestEnabled,referenceTestWalletURL} from './identity-v2-test.mjs';
 import {roundRational} from '../sdk/currency-display.mjs';
 import {canonicalEvidence,evidenceDigest,publicEvidenceKey,evidenceKeyId,signEvidence,verifyEvidence} from '../sdk/evidence-signature.mjs';
 const PURPOSE='XDPLAY_SYNTHETIC_OPERATOR_V1',REPORT='XDPLAY_SYNTHETIC_REPORT_V1';
@@ -33,6 +33,41 @@ export class ProtectedEvidenceRehearsal{
   const op=this.core.operator(operatorId);this.core.identityRehearsal.validateOperator(op);
   if(gameId!==undefined&&!JSON.parse(op.games_json).includes(gameId))fail(403,'GAME_NOT_ALLOWED');
   return op;
+ }
+ // Local-only scoped transport credential provisioning. No live operator
+ // or staff API, no modification to existing launch/wallet credentials.
+ issueReferenceCredential(operatorId,requested,{replaceKeyId=null}={}){
+  const c=this.core,op=this.op(operatorId);
+  if(!referenceTestWalletURL(c.env)||op.wallet_mode!=='seamless')fail(403,'REFERENCE_OPERATOR_REQUIRED');
+  if(!Array.isArray(requested)||!requested.length||requested.length>2||new Set(requested).size!==requested.length||requested.some(s=>!['evidence:read','evidence:write'].includes(s)))fail(422,'INVALID_EVIDENCE_SCOPES');
+  const scopes=[...requested].sort();
+  return c.transaction(()=>{
+   if(replaceKeyId!==null){
+    const old=c.get('SELECT k.* FROM api_keys k JOIN v2_test_evidence_transport_keys t ON t.key_id=k.id AND t.operator_id=k.operator_id WHERE k.id=? AND k.operator_id=? AND k.revoked_at IS NULL',replaceKeyId,operatorId);
+    if(!old)fail(404,'EVIDENCE_CREDENTIAL_NOT_FOUND');
+    if(JSON.stringify(scopes)!==old.scopes_json)fail(422,'ROTATION_SCOPE_MISMATCH');
+    c.run('UPDATE api_keys SET revoked_at=? WHERE id=?',c.clock(),replaceKeyId);
+   }
+   const keyId='st_'+random(18),secret=random(40),now=c.clock();
+   c.run('INSERT INTO api_keys VALUES(?,?,?,?,?,?)',keyId,operatorId,c.vault.seal(secret),JSON.stringify(scopes),null,now);
+   c.run('INSERT INTO api_key_protocol VALUES(?,2)',keyId);
+   c.run('INSERT INTO v2_test_evidence_transport_keys VALUES(?,?,?)',keyId,operatorId,now);
+   c.audit('local_reference_test',replaceKeyId?'v2.test.evidence_credential_rotated':'v2.test.evidence_credential_issued',operatorId,{key_id:keyId,scopes,previous_key_id:replaceKeyId});
+   return {key_id:keyId,secret,scopes,protocol_version:2,environment:'sandbox',audience:c.deploymentIdentity.deployment_id};
+  });
+ }
+ revokeReferenceCredential(operatorId,keyId){
+  const c=this.core,op=this.op(operatorId);
+  if(!referenceTestWalletURL(c.env)||op.wallet_mode!=='seamless')fail(403,'REFERENCE_OPERATOR_REQUIRED');
+  return c.transaction(()=>{
+   const old=c.get('SELECT k.* FROM api_keys k JOIN v2_test_evidence_transport_keys t ON t.key_id=k.id AND t.operator_id=k.operator_id WHERE k.id=? AND k.operator_id=?',keyId,operatorId);
+   if(!old)fail(404,'EVIDENCE_CREDENTIAL_NOT_FOUND');
+   if(old.revoked_at===null){
+    c.run('UPDATE api_keys SET revoked_at=? WHERE id=?',c.clock(),keyId);
+    c.audit('local_reference_test','v2.test.evidence_credential_revoked',operatorId,{key_id:keyId});
+   }
+   return {key_id:keyId,revoked:true};
+  });
  }
  // Trusted local setup only. Private keys are never stored or accepted by an API.
  registerKey(operatorId,role,publicKey){
@@ -222,14 +257,14 @@ export class ProtectedEvidenceRehearsal{
    return {dispute_id:d,event,synthetic_only:true};
   });
  }
- // Durable hourly slot dedupe. This is a callable scheduler tick, not a
- // background worker; deploy/runtime scheduling is intentionally unqualified.
+ // Durable hourly slot dedupe. The isolated local worker calls this method;
+ // hosted scheduling and cross-service admission remain unqualified.
  runDue(operatorId){
   const c=this.core;this.op(operatorId);
   const slot=Math.floor(c.clock()/3600000);
-  const statements=c.all('SELECT * FROM v2_test_signed_statements WHERE operator_id=? ORDER BY id LIMIT 501',operatorId);
-  if(statements.length>LIMIT)fail(409,'INCOMPLETE_SCHEDULE_SCOPE');
   return c.transaction(()=>{
+   const statements=c.all('SELECT * FROM v2_test_signed_statements WHERE operator_id=? ORDER BY id LIMIT 501',operatorId);
+   if(statements.length>LIMIT)fail(409,'INCOMPLETE_SCHEDULE_SCOPE');
    const reports=[];
    for(const s of statements){
     if(c.get('SELECT 1 FROM v2_test_schedule_runs WHERE statement_id=? AND slot=?',s.id,slot))continue;
