@@ -119,7 +119,7 @@ export class ProtectedEvidenceRehearsal{
   const missing=c.all('SELECT s.id FROM sessions s JOIN v2_test_commercial_session_policy v ON v.session_id=s.id LEFT JOIN v2_test_access_evidence a ON a.session_id=s.id WHERE s.operator_id=? AND s.game_id=? AND s.redeem_request IS NOT NULL AND a.session_id IS NULL AND s.created_at<? LIMIT 501',p.operator_id,p.game_id,p.period_end);
   for(const m of missing)issues.push({reference:m.id,code:'MISSING_PROVIDER_ACCESS'});
   const rounds=c.all('SELECT r.* FROM rounds r WHERE r.operator_id=? AND r.game_id=? AND r.created_at>=? AND r.created_at<? ORDER BY r.created_at,r.id LIMIT 501',p.operator_id,p.game_id,p.period_start,p.period_end);
-  if(accesses.length+rounds.length>LIMIT){issues.push({reference:null,code:'INCOMPLETE_PROVIDER_SCOPE'});return {rows,issues,complete:false};}
+  if(accesses.length+rounds.length>LIMIT||missing.length>LIMIT){issues.push({reference:null,code:'INCOMPLETE_PROVIDER_SCOPE'});return {rows,issues,complete:false};}
   for(const a of accesses)rows.push({kind:'access',reference:a.session_id,session_id:a.session_id,currency:a.currency,scale:a.scale,gross_minor:'0',returns_minor:'0',state:'completed'});
   for(const r of rounds){
    const row={kind:'round',reference:r.id,session_id:r.session_id,currency:r.currency,scale:r.scale,gross_minor:r.stake_minor,returns_minor:r.status==='settled'?r.payout_minor:r.status==='voided'?r.stake_minor:'0',state:statusMap[r.status]};

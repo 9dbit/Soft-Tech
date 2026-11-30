@@ -80,7 +80,8 @@ test('statement signatures, trust role, deployment, nonce, interval, tamper and 
  assert.throws(()=>f.e.ingest(statement(f,start,[access(s)],{key_id:f.reportKey})),e=>e.code==='UNTRUSTED_EVIDENCE_KEY');
  assert.throws(()=>f.e.registerKey(OP,'provider_report',f.operatorKeys.publicKey),e=>e.code==='KEY_SCOPE_CONFLICT');
  const signed=f.e.ingest(good);
- assert.throws(()=>f.e.ingest(statement(f,start,[access(s)],{nonce:good.payload.nonce})),e=>e.code==='STATEMENT_NONCE_REPLAY');
+ assert.equal(f.e.ingest(good).replayed,true);
+ assert.throws(()=>f.e.ingest(statement(f,start,[],{nonce:good.payload.nonce})),e=>e.code==='STATEMENT_NONCE_REPLAY');
  assert.throws(()=>f.e.ingest(statement(f,start,[access(s)])),e=>e.code==='STATEMENT_PERIOD_OVERLAP');
  const check=f.e.reconcile(OP,signed.statement_id);
  assert.equal(check.simulated_fee_by_policy[0].fee_minor,'500');
@@ -98,5 +99,45 @@ test('missing, duplicate and mismatched rows block entire statement candidate fe
  const report=f.e.reconcile(OP,f.e.ingest(packet).statement_id);
  assert.equal(report.status,'attention');assert.equal(report.simulation_candidate_count,0);assert.deepEqual(report.simulated_fee_by_policy,[]);
  for(const code of ['DUPLICATE_OPERATOR','AMOUNT_MISMATCH','STATE_MISMATCH','PENDING_EVIDENCE'])assert.ok(report.issues.some(x=>x.code===code),code);
+ assert.equal(f.c.get('SELECT COUNT(*) n FROM v2_test_usage_journal').n,0);
+});
+
+test('operator isolation and game policy versions stay pinned for synthetic access evidence',t=>{
+ const f=fixture(t),start=f.now;
+ const global=policy(f,{model:'fixed_usage',fixed_minor:'500'});
+ const gamePolicy=policy(f,{game_scope:game,model:'fixed_usage',fixed_minor:'750'});
+ const one=session(f);
+ assert.equal(one.billing_policy_id,gamePolicy.id);
+ f.advance(1);
+ const next=policy(f,{game_scope:game,expected_version:1,model:'fixed_usage',fixed_minor:'900'});
+ const two=session(f);
+ assert.equal(two.billing_policy_id,next.id);
+ f.advance(1);
+ const statementId=f.e.ingest(statement(f,start,[access(one),access(two)])).statement_id;
+ const a=f.e.reconcile(OP,statementId);
+ assert.equal(a.status,'matched');
+ assert.equal(a.simulation_candidate_count,2);
+ assert.equal(a.simulated_fee_by_policy.find(x=>x.policy_id===gamePolicy.id).fee_minor,'750');
+ assert.equal(a.simulated_fee_by_policy.find(x=>x.policy_id===next.id).fee_minor,'900');
+ assert.equal(a.simulated_fee_by_policy.some(x=>x.policy_id===global.id),false);
+ const other='op_v2test_beta';
+ f.c.createOperator({name:'Synthetic Beta',games:[game],currency:'VCOIN',scale:0,protocol_version:2,initial_minor:'0'},'test',{internal:true,id:other});
+ assert.throws(()=>f.e.reconcile(other,statementId),e=>e.code==='STATEMENT_NOT_FOUND');
+ assert.throws(()=>f.e.registerKey(other,'operator',f.operatorKeys.publicKey),e=>e.code==='KEY_SCOPE_CONFLICT');
+ assert.throws(()=>f.e.ingest(statement(f,start,[],{operator_id:other})),e=>e.code==='UNTRUSTED_EVIDENCE_KEY');
+ assert.throws(()=>f.e.signedReport(other,a.id,f.reportKey,f.reportKeys.privateKey),e=>e.code==='UNTRUSTED_EVIDENCE_KEY');
+ assert.throws(()=>f.e.registerKey(OP,'operator',f.operatorKeys.privateKey),e=>e.code==='PUBLIC_KEY_REQUIRED');
+});
+test('missing row and stale signed statement do not produce candidate fees',t=>{
+ const f=fixture(t),start=f.now;
+ policy(f,{model:'fixed_usage',fixed_minor:'500'});session(f);f.advance(1);
+ const stale=statement(f,start,[]);
+ f.advance(300001);
+ assert.throws(()=>f.e.ingest(stale),e=>e.code==='STALE_STATEMENT');
+ const packet=statement(f,start,[]);
+ const report=f.e.reconcile(OP,f.e.ingest(packet).statement_id);
+ assert.equal(report.status,'attention');
+ assert.ok(report.issues.some(x=>x.code==='MISSING_OPERATOR_ROW'));
+ assert.equal(report.simulation_candidate_count,0);
  assert.equal(f.c.get('SELECT COUNT(*) n FROM v2_test_usage_journal').n,0);
 });
