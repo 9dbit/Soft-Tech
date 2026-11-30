@@ -8,7 +8,7 @@ const DEFAULT_ROLES = [
   {id:'approver',label:'Approver',description:'Review requests and simulate independent approval.',mark:'AP'},
   {id:'auditor',label:'Auditor',description:'Explore sample sessions, activity and reports with read access.',mark:'AU'}
 ];
-const ROUTES = {overview:'Overview',games:'Games',operators:'Operators',ledger:'Sessions & Ledger',releases:'Releases',finance:'Finance & Billing',commercial:'Commercial V2',identityV2:'Operators & Identity V2',staff:'Staff Roles'};
+const ROUTES = {overview:'Overview',games:'Games',operators:'Operators',ledger:'Sessions & Ledger',releases:'Releases',finance:'Finance & Billing',commercial:'Commercial V2',identityV2:'Operators & Identity V2',policyV2:'Billing Policies V2',staff:'Staff Roles'};
 const PERMISSION_GROUPS = [
   ['View sample reports',null],['Manage operators','operators:write'],['Manage game settings','games:write'],
   ['Request & validate releases','release:request'],['Approve & reject releases','release:approve'],['Manage demo billing','finance:manage'],['Issue demo invoices','finance:issue'],['Reset sample workspace','workspace:reset']
@@ -419,7 +419,44 @@ document.addEventListener('submit',async event=>{
  finally{submit.disabled=false;}
 });
 
-const renderers = {overview:overviewPage,games:gamesPage,operators:operatorsPage,ledger:ledgerPage,releases:releasesPage,finance:financePage,commercial:commercialPage,identityV2:identityV2Page,staff:staffPage};
+function policyV2Page(){
+ const v2=state.data?.commercial_v2;
+ if(!v2?.enabled)return pageHeading('BILLING <em>POLICIES.</em>','Feature disabled.')+empty('This preview is unavailable.');
+ const policies=v2.policies||[],approvals=v2.approvals||[],configs=v2.currencies||[];
+ const scopes='<option value="global">Global default</option>'+state.data.operators.map(op=>'<option value="'+escapeHTML(op.id)+'">'+escapeHTML(op.name)+' default</option>'+op.games.map(g=>'<option value="'+escapeHTML(op.id+'|'+g)+'">'+escapeHTML(op.name+' / '+g)+'</option>').join('')).join('');
+ const input=(key,label,value,type='text')=>'<label>'+escapeHTML(label)+'<input name="'+key+'" type="'+type+'" value="'+escapeHTML(value)+'" required></label>';
+ const draft=state.identity.role==='owner'?'<form id="v2-policy-draft" class="v2-form"><h2>Draft sample policy</h2><p>Effective immediately on simulated approval. No contract or real tariff becomes active.</p><div class="v2-fields"><label>Scope<select name="scope">'+scopes+'</select></label><label>Model<select name="model"><option value="gross_usage">Gross usage</option><option value="net_consumption">Net consumption</option><option value="purchase_revenue">Purchase revenue</option><option value="fixed_usage">Fixed access fee</option></select></label>'+input('fee_bps','Fee basis points','2000','number')+input('fixed_invoice_minor','Fixed fee (invoice minor units)','0')+'</div><button class="button button-primary" type="submit">Save draft policy</button><p id="policy-draft-status" role="status"></p></form>':empty('Switch to Owner to draft a sample policy.');
+ const history=policies.length?table(['SCOPE','VERSION','MODEL','FEE BPS','STATUS','ACTION'],policies.map(p=>{const approved=approvals.some(a=>a.policy_id===p.policy_id);return '<tr><td>'+escapeHTML(p.operator_id?operatorName(p.operator_id)+(p.game_id?' / '+p.game_id:' / default'):'Global default')+'</td><td>v'+escapeHTML(p.version)+'</td><td>'+escapeHTML(p.model)+'</td><td>'+escapeHTML(p.fee_bps)+'</td><td>'+escapeHTML(approved?'Simulated approved':'Draft')+'</td><td>'+(state.identity.role==='approver'&&!approved?'<form class="v2-policy-approve"><input type="hidden" name="policy_id" value="'+escapeHTML(p.policy_id)+'"><button class="button button-primary button-small" type="submit">Simulate approval</button></form>':'No action')+'</td></tr>';})):empty('No sample policies.');
+ const choices=configs.flatMap(c=>{const op=state.data.operators.find(o=>o.id===c.operator_id);return (op?.games||[]).map(g=>'<option value="'+escapeHTML(c.operator_id+'|'+g+'|'+c.version)+'">'+escapeHTML(operatorName(c.operator_id)+' / '+g+' / currency v'+c.version)+'</option>');}).join('');
+ const sim=choices?'<form id="v2-policy-simulate" class="v2-form"><h2>Resolve & simulate policy</h2><p>Game override first, then operator default, then global default. Only simulated approved policies are selected.</p><div class="v2-fields"><label>Operator / game / snapshot<select name="scope">'+choices+'</select></label>'+input('gross_minor','Hypothetical gross minor units','1000')+input('returns_minor','Hypothetical eligible returns','200')+input('purchase_invoice_minor','Hypothetical purchase invoice minor units','0')+input('access_count','Hypothetical access count','4')+'</div><button class="button button-primary" type="submit">Resolve and calculate</button><p id="policy-sim-status" role="status"></p><pre id="policy-sim-result" class="v2-result"></pre></form>':empty('Save a sample currency snapshot first.');
+ return pageHeading('BILLING <em>POLICIES.</em>','Versioned commercial policy hierarchy and approval rehearsal.')+sampleBanner('SYNTHETIC ONLY. Role switching does not demonstrate independent-person finance approval.')+draft+'<section class="panel"><h2>Policy version history</h2>'+history+'</section>'+sim;
+}
+document.addEventListener('submit',async event=>{
+ const form=event.target,approve=form.classList.contains('v2-policy-approve');
+ if(!approve&&!['v2-policy-draft','v2-policy-simulate'].includes(form.id))return;
+ event.preventDefault();
+ if(!form.reportValidity())return;
+ const submit=form.querySelector('[type=submit]');if(submit.disabled)return;submit.disabled=true;
+ const values=Object.fromEntries(new FormData(form));
+ try{
+  if(approve){await post('/api/commercial-v2/policies/approve',values);await loadWorkspace();notice('Sample approval recorded.');}
+  else if(form.id==='v2-policy-draft'){
+   const parts=values.scope.split('|'),operator_id=parts[0]==='global'?null:parts[0],game_id=parts[1]||null;
+   delete values.scope;
+   const previous=(state.data.commercial_v2.policies||[]).filter(p=>p.operator_id===operator_id&&p.game_id===game_id).at(-1);
+   await post('/api/commercial-v2/policies',{...values,operator_id,game_id,fee_bps:Number(values.fee_bps),expected_version:previous?.version||0,effective_at:Date.now()+5000});
+   await loadWorkspace();notice('Sample draft saved.');
+  }else{
+   const [operator_id,game_id,version]=values.scope.split('|');delete values.scope;
+   const r=await post('/api/commercial-v2/policies/simulate',{...values,operator_id,game_id,currency_version:Number(version)});
+   $('policy-sim-result').textContent='Selected: '+r.policy_id+' / v'+r.policy_version+'\nModel: '+r.model+'\nSample fee: '+r.fee_minor+' '+r.invoice_currency+' minor units\nCommercial invoice eligible: NO';
+   $('policy-sim-status').textContent='Synthetic policy simulation complete.';
+  }
+ }catch(e){notice(e.message,true);}
+ finally{submit.disabled=false;}
+});
+
+const renderers = {overview:overviewPage,games:gamesPage,operators:operatorsPage,ledger:ledgerPage,releases:releasesPage,finance:financePage,commercial:commercialPage,identityV2:identityV2Page,policyV2:policyV2Page,staff:staffPage};
 
 function renderPage() {
   if (!state.data || !state.identity) return;

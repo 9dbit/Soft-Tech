@@ -59,6 +59,21 @@ export class IdentityRehearsal {
   c.run('INSERT INTO v2_test_session_snapshots VALUES(?,?,?,?)',sessionId,op.id,identity,currency.version);
   return this.view(sessionId,op.id);
  }
+ // Run inside the existing redemption transaction after the original session
+ // has become active. A repeated redemption returns the original evidence.
+ meterAccess(sessionId,operatorId){
+  const c=this.core;
+  const row=c.get('SELECT v.*,s.game_id,s.status,s.redeem_request FROM v2_test_session_snapshots v JOIN sessions s ON s.id=v.session_id WHERE v.session_id=? AND v.operator_id=?',sessionId,operatorId);
+  if(!row)return null;
+  if(row.status!=='active'||!row.redeem_request)fail(409,'V2_ACCESS_NOT_REDEEMED');
+  let old=c.get('SELECT * FROM v2_test_access_evidence WHERE session_id=? AND operator_id=?',sessionId,operatorId);
+  if(!old){
+   const usageId='xu_'+randomUUID();
+   c.run('INSERT INTO v2_test_access_evidence VALUES(?,?,?,?,?,?,?)',sessionId,usageId,operatorId,row.identity_id,row.game_id,row.currency_version,c.clock());
+   old=c.get('SELECT * FROM v2_test_access_evidence WHERE session_id=? AND operator_id=?',sessionId,operatorId);
+  }
+  return {usage_id:old.usage_id,session_id:old.session_id,operator_id:old.operator_id,xdplay_player_id:old.identity_id,game_id:old.game_id,currency_version:old.currency_version,redeemed_at:old.redeemed_at,synthetic_only:true,commercial_invoice_eligible:false};
+ }
  view(sessionId,operatorId){
   const row=this.core.get('SELECT i.id,i.fingerprint,v.version,v.config_json FROM v2_test_session_snapshots s JOIN v2_test_identities i ON i.id=s.identity_id AND i.operator_id=s.operator_id JOIN v2_test_currency_versions v ON v.version=s.currency_version AND v.operator_id=s.operator_id WHERE s.session_id=? AND s.operator_id=?',sessionId,operatorId);
   if(!row)return {};

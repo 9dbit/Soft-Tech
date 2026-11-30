@@ -244,7 +244,8 @@ export class Core {
    if(s.status==='revoked'||s.expires_at<=this.clock())fail(401,'SESSION_EXPIRED');
    if(s.launch_expires_at<=this.clock())fail(401,'LAUNCH_EXPIRED');
    this.run("UPDATE sessions SET status='active',redeem_request=?,last_seen_at=? WHERE id=?",p.request_id,this.clock(),s.id);
-   return {...(this.identityRehearsal?.view(s.id,s.operator_id)??{}),tenant_id:op.id,operator_id:op.id,player_id:s.player_id,session_id:s.id,game:s.game_id,coin_scale:s.scale,currency:s.currency,provider:'soft-tech',environment:this.deploymentIdentity.environment,deployment_id:this.deploymentIdentity.deployment_id,core_deployment_id:this.deploymentIdentity.deployment_id,expires_at:new Date(s.expires_at).toISOString(),navigation:s.return_url?{home_url:s.return_url,label:'Soft Tech'}:null};
+   const access=this.identityRehearsal?.meterAccess(s.id,s.operator_id);
+   return {...(this.identityRehearsal?.view(s.id,s.operator_id)??{}),...(access?{v2_access_evidence:access}:{}),tenant_id:op.id,operator_id:op.id,player_id:s.player_id,session_id:s.id,game:s.game_id,coin_scale:s.scale,currency:s.currency,provider:'soft-tech',environment:this.deploymentIdentity.environment,deployment_id:this.deploymentIdentity.deployment_id,core_deployment_id:this.deploymentIdentity.deployment_id,expires_at:new Date(s.expires_at).toISOString(),navigation:s.return_url?{home_url:s.return_url,label:'Soft Tech'}:null};
   });
  }
  async status(key,p){

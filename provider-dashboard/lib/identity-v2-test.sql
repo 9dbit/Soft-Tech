@@ -37,3 +37,27 @@ CREATE TRIGGER IF NOT EXISTS v2_test_currency_versions_immutable_update BEFORE U
 CREATE TRIGGER IF NOT EXISTS v2_test_currency_versions_immutable_delete BEFORE DELETE ON v2_test_currency_versions BEGIN SELECT RAISE(ABORT,'v2 records are immutable'); END;
 CREATE TRIGGER IF NOT EXISTS v2_test_session_snapshots_immutable_update BEFORE UPDATE ON v2_test_session_snapshots BEGIN SELECT RAISE(ABORT,'v2 records are immutable'); END;
 CREATE TRIGGER IF NOT EXISTS v2_test_session_snapshots_immutable_delete BEFORE DELETE ON v2_test_session_snapshots BEGIN SELECT RAISE(ABORT,'v2 records are immutable'); END;
+
+-- Access evidence only: one row per successfully redeemed synthetic session.
+-- It is not a billable round, a wallet transaction, or commercial usage.
+CREATE TABLE IF NOT EXISTS v2_test_access_evidence(
+ session_id TEXT PRIMARY KEY REFERENCES v2_test_session_snapshots(session_id),
+ usage_id TEXT NOT NULL UNIQUE,
+ operator_id TEXT NOT NULL,
+ identity_id TEXT NOT NULL,
+ game_id TEXT NOT NULL REFERENCES games(id),
+ currency_version INTEGER NOT NULL,
+ redeemed_at INTEGER NOT NULL,
+ FOREIGN KEY(operator_id,identity_id) REFERENCES v2_test_identities(operator_id,id),
+ FOREIGN KEY(operator_id,currency_version) REFERENCES v2_test_currency_versions(operator_id,version)
+);
+CREATE TRIGGER IF NOT EXISTS v2_test_access_scope BEFORE INSERT ON v2_test_access_evidence
+ WHEN NOT EXISTS(SELECT 1 FROM v2_test_session_snapshots v JOIN sessions s ON s.id=v.session_id
+ WHERE v.session_id=NEW.session_id AND v.operator_id=NEW.operator_id AND v.identity_id=NEW.identity_id
+ AND v.currency_version=NEW.currency_version AND s.game_id=NEW.game_id AND s.status='active'
+ AND s.redeem_request IS NOT NULL)
+ BEGIN SELECT RAISE(ABORT,'v2 access scope mismatch'); END;
+CREATE TRIGGER IF NOT EXISTS v2_test_access_immutable_update BEFORE UPDATE ON v2_test_access_evidence
+ BEGIN SELECT RAISE(ABORT,'v2 records are immutable'); END;
+CREATE TRIGGER IF NOT EXISTS v2_test_access_immutable_delete BEFORE DELETE ON v2_test_access_evidence
+ BEGIN SELECT RAISE(ABORT,'v2 records are immutable'); END;

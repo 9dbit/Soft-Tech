@@ -8,6 +8,7 @@ import {ensureFinance,validateProfile,previewInvoice,financeSummary} from './fin
 import {sourceReadiness} from './source-readiness.mjs';
 import {currencyVersions,saveSampleCurrency,simulateSample} from './commercial-v2.mjs';
 import {saveSampleProfile,resolveSamplePlayer,displaySampleAmount,workspaceV2View} from './workspace-v2.mjs';
+import {samplePolicies,sampleApprovals,draftPolicy,approvePolicy,simulatePolicy} from './policy-v2.mjs';
 
 // This entry point deliberately has no imports from the provider Core, staff
 // authentication, wallets, game adapters, databases or release-control modules.
@@ -227,11 +228,11 @@ export function createDevelopmentServer({env=process.env,clock=Date.now}={}) {
         const workspace=session.workspace;
         ensureGameSettings(workspace,clock());
         const finance=ensureFinance(workspace,clock());
-        const {commercial_v2_currencies,commercial_v2_profiles,commercial_v2_players,...publicWorkspace}=workspace;
+        const {commercial_v2_currencies,commercial_v2_profiles,commercial_v2_players,commercial_v2_policies,commercial_v2_approvals,...publicWorkspace}=workspace;
         if(path==='/api/bootstrap'&&method==='GET')return reply(res,200,{
           development:true,environment:'development',production_enabled:false,identity:identity(session),
           summary:{operators:workspace.operators.length,games:workspace.games.length,sessions:workspace.sessions.length,rounds:2,pending_releases:workspace.releases.filter(item=>['requested','validated'].includes(item.status)).length},
-          ...publicWorkspace,finance_summary:financeSummary(finance,clock()),finance_source:sourceReadiness(),commercial_v2:commercialV2?{enabled:true,synthetic_only:true,currencies:currencyVersions(workspace),...workspaceV2View(workspace)}:{enabled:false},updated_at:clock()
+          ...publicWorkspace,finance_summary:financeSummary(finance,clock()),finance_source:sourceReadiness(),commercial_v2:commercialV2?{enabled:true,synthetic_only:true,currencies:currencyVersions(workspace),...workspaceV2View(workspace),policies:samplePolicies(workspace),approvals:sampleApprovals(workspace)}:{enabled:false},updated_at:clock()
         });
         if(path==='/api/logout'&&method==='POST') {
           removeSession(hash(raw));return reply(res,200,{success:true,development:true},{'Set-Cookie':cookie('xdplay_dev_session','',0)});
@@ -303,6 +304,23 @@ export function createDevelopmentServer({env=process.env,clock=Date.now}={}) {
           if(path==='/api/commercial-v2/display'&&method==='POST'){
             let result;
             try{result=displaySampleAmount(workspace,await body(req));}catch(e){if(e instanceof DevelopmentError)throw e;fail(e.message==='OPERATOR_NOT_FOUND'?404:422,e.message);}
+            return reply(res,200,result);
+          }
+          if(path==='/api/commercial-v2/policies'&&method==='GET')return reply(res,200,{policies:samplePolicies(workspace),approvals:sampleApprovals(workspace),synthetic_only:true});
+          if(path==='/api/commercial-v2/policies'&&method==='POST'||path==='/api/commercial-v2/policies/approve'&&method==='POST'){
+            const approving=path.endsWith('/approve');
+            if(session.role!==(approving?'approver':'owner'))fail(403,'DEVELOPMENT_PERMISSION_DENIED');
+            const data=await body(req);
+            if(approving)payloadFields(data,['policy_id']);
+            let result;
+            try{result=approving?approvePolicy(workspace,data.policy_id,session.role,clock()):draftPolicy(workspace,data,session.role,clock());}
+            catch(e){fail(e.message==='STALE_VERSION'||e.message==='POLICY_ALREADY_APPROVED'?409:e.message==='POLICY_NOT_FOUND'?404:422,e.message);}
+            audit(workspace,approving?'development.commercial_v2.policy_approval_rehearsed':'development.commercial_v2.policy_drafted',session.role,clock());saveSession(hash(raw));
+            return reply(res,approving?200:201,{[approving?'approval':'policy']:result,synthetic_only:true,production_enabled:false});
+          }
+          if(path==='/api/commercial-v2/policies/simulate'&&method==='POST'){
+            let result;const data=await body(req);
+            try{result=simulatePolicy(workspace,data,clock());}catch(e){fail(e.message==='APPROVED_POLICY_REQUIRED'?409:422,e.message);}
             return reply(res,200,result);
           }
           if(path==='/api/commercial-v2/simulate'&&method==='POST'){

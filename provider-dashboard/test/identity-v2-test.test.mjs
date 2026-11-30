@@ -71,3 +71,27 @@ test('scope, bad reference rollback and legacy behavior when operator not enroll
  assert.throws(()=>renderSessionAmount({...p,currency:'USD'},'1000'),/SESSION_CURRENCY_MISMATCH/);
  assert.throws(()=>renderSessionAmount(p,1000),/INVALID_AMOUNT/);
 });
+
+test('local access evidence is issued once on successful redemption, not launch or retry',t=>{
+ const f=fixture(t),a=f.op('op_v2test_alpha'),c=f.core;
+ c.identityRehearsal.saveDisplay(a.id,config());
+ const one=launch(c,a.id),count=()=>f.core.get('SELECT COUNT(*) n FROM v2_test_access_evidence').n;
+ assert.equal(count(),0);
+ assert.throws(()=>redeem(c,{...one,game_id:games[1]}));
+ assert.equal(count(),0);
+ const first=redeem(c,one),again=redeem(c,one);
+ assert.equal(count(),1);
+ assert.equal(first.v2_access_evidence.usage_id,again.v2_access_evidence.usage_id);
+ assert.equal(first.v2_access_evidence.commercial_invoice_eligible,false);
+ assert.equal(first.v2_access_evidence.currency_version,1);
+ assert.throws(()=>c.redeem({game:one.game_id},{token:token(one),request_id:'different-redeem'}));
+ assert.equal(count(),1);
+ f.restart();
+ assert.equal(redeem(f.core,one).v2_access_evidence.usage_id,first.v2_access_evidence.usage_id);
+ assert.equal(count(),1);
+ assert.throws(()=>f.core.run('DELETE FROM v2_test_access_evidence WHERE session_id=?',one.session_id),/immutable/);
+ const revoked=launch(f.core,a.id);
+ f.core.revoke(a.id,revoked.session_id);
+ assert.throws(()=>redeem(f.core,revoked));
+ assert.equal(count(),1);
+});

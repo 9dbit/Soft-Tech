@@ -1,0 +1,38 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {saveSampleCurrency} from '../development/commercial-v2.mjs';
+import {draftPolicy,approvePolicy,resolvePolicy,simulatePolicy,samplePolicies} from '../development/policy-v2.mjs';
+const w=()=>({operators:[{id:'op_dev_alpha',environment:'development',games:['uno-luck','skygate']},{id:'op_dev_beta',environment:'development',games:['uno-luck']}]});
+const policy=(extra={})=>({operator_id:null,game_id:null,expected_version:0,model:'gross_usage',fee_bps:1000,fixed_invoice_minor:'0',effective_at:10,...extra});
+test('approved version selection respects game/operator/global hierarchy, cutoff and workspace scope',()=>{
+ const a=w(),global=draftPolicy(a,policy(),'owner',1);
+ assert.throws(()=>resolvePolicy(a,'op_dev_alpha','uno-luck',10),/APPROVED_POLICY_REQUIRED/);
+ approvePolicy(a,global.policy_id,'approver',2);
+ const op=draftPolicy(a,policy({operator_id:'op_dev_alpha',fee_bps:2000}),'owner',3);
+ approvePolicy(a,op.policy_id,'approver',4);
+ const game=draftPolicy(a,policy({operator_id:'op_dev_alpha',game_id:'uno-luck',fee_bps:3000,effective_at:20}),'owner',5);
+ approvePolicy(a,game.policy_id,'approver',6);
+ assert.equal(resolvePolicy(a,'op_dev_alpha','uno-luck',10).policy_id,op.policy_id);
+ assert.equal(resolvePolicy(a,'op_dev_alpha','uno-luck',20).policy_id,game.policy_id);
+ assert.equal(resolvePolicy(a,'op_dev_alpha','skygate',20).policy_id,op.policy_id);
+ assert.equal(resolvePolicy(a,'op_dev_beta','uno-luck',20).policy_id,global.policy_id);
+ const newer=draftPolicy(a,policy({operator_id:'op_dev_alpha',game_id:'uno-luck',expected_version:1,fee_bps:4000,effective_at:21}),'owner',20);
+ assert.equal(resolvePolicy(a,'op_dev_alpha','uno-luck',22).policy_id,game.policy_id);
+ approvePolicy(a,newer.policy_id,'approver',23);
+ assert.equal(resolvePolicy(a,'op_dev_alpha','uno-luck',22).policy_id,game.policy_id);
+ assert.equal(resolvePolicy(a,'op_dev_alpha','uno-luck',23).policy_id,newer.policy_id);
+ assert.equal(samplePolicies(a)[2].fee_bps,3000);
+ assert.throws(()=>resolvePolicy(w(),'op_dev_alpha','uno-luck',30),/APPROVED_POLICY_REQUIRED/);
+ assert.throws(()=>draftPolicy(a,policy({operator_id:'op_dev_beta',game_id:'skygate'}),'owner',1),/GAME_NOT_ALLOWED/);
+ assert.throws(()=>approvePolicy(a,newer.policy_id,'approver',24),/POLICY_ALREADY_APPROVED/);
+ assert.throws(()=>approvePolicy(a,global.policy_id,'owner',2),/DEVELOPMENT_PERMISSION_DENIED/);
+});
+test('policy simulation pins a selected immutable version and cannot issue commercial invoices',()=>{
+ const a=w();
+ saveSampleCurrency(a,{operator_id:'op_dev_alpha',expected_version:0,transaction_code:'TESTCOIN',transaction_scale:0,display_code:'TESTCOIN',display_scale:0,display_name:'Test coin',display_symbol:'TC',display_rate_n:'1',display_rate_d:'1',reference_code:'IDR',reference_scale:0,reference_rate_n:'100',reference_rate_d:'1',invoice_code:'IDR',invoice_scale:0,invoice_rate_n:'100',invoice_rate_d:'1',locale:'id-ID',rounding:'HALF_UP'},1);
+ const p=draftPolicy(a,policy({operator_id:'op_dev_alpha',model:'fixed_usage',fixed_invoice_minor:'500'}),'owner',1);
+ approvePolicy(a,p.policy_id,'approver',2);
+ const r=simulatePolicy(a,{operator_id:'op_dev_alpha',game_id:'uno-luck',currency_version:1,gross_minor:'1000',returns_minor:'200',purchase_invoice_minor:'0',access_count:'4'},10);
+ assert.equal(r.fee_minor,'2000');assert.equal(r.policy_id,p.policy_id);assert.equal(r.commercial_invoice_eligible,false);
+ assert.equal(r.policy_snapshot.version,1);
+});
