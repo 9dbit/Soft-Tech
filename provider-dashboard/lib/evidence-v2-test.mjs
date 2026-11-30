@@ -1,6 +1,6 @@
 import {randomUUID} from 'node:crypto';
 import {readFileSync} from 'node:fs';
-import {fail} from './security.mjs';
+import {fail,sha} from './security.mjs';
 import {identityTestEnabled} from './identity-v2-test.mjs';
 import {roundRational} from '../sdk/currency-display.mjs';
 import {canonicalEvidence,evidenceDigest,publicEvidenceKey,evidenceKeyId,signEvidence,verifyEvidence} from '../sdk/evidence-signature.mjs';
@@ -114,7 +114,7 @@ export class ProtectedEvidenceRehearsal{
  // Read authoritative LOCAL test access/round sources; no wallet writes,
  // no new gameplay and no acceptance of caller-supplied provider amounts.
  sourceRows(p){
-  const c=this.core,issues=[],rows=[];
+  const c=this.core,issues=[],rows=[],op=this.op(p.operator_id,p.game_id);
   const accesses=c.all('SELECT a.*,s.currency,s.scale FROM v2_test_access_evidence a JOIN sessions s ON s.id=a.session_id WHERE a.operator_id=? AND a.game_id=? AND a.redeemed_at>=? AND a.redeemed_at<? ORDER BY a.redeemed_at,a.session_id LIMIT 501',p.operator_id,p.game_id,p.period_start,p.period_end);
   const missing=c.all('SELECT s.id FROM sessions s JOIN v2_test_commercial_session_policy v ON v.session_id=s.id LEFT JOIN v2_test_access_evidence a ON a.session_id=s.id WHERE s.operator_id=? AND s.game_id=? AND s.redeem_request IS NOT NULL AND a.session_id IS NULL AND s.created_at<? LIMIT 501',p.operator_id,p.game_id,p.period_end);
   for(const m of missing)issues.push({reference:m.id,code:'MISSING_PROVIDER_ACCESS'});
@@ -130,6 +130,20 @@ export class ProtectedEvidenceRehearsal{
    const journal=c.all('SELECT * FROM ledger WHERE round_id=?',r.id);
    const expected=r.status==='settled'?[['debit','-'+r.stake_minor],['credit',r.payout_minor]]:r.status==='voided'?[['debit','-'+r.stake_minor],['reversal',r.stake_minor]]:r.status==='reserved'?[['debit','-'+r.stake_minor]]:[];
    if(journal.length!==expected.length||expected.some(([kind,amount])=>journal.filter(j=>j.kind===kind&&j.amount_minor===amount&&j.operator_id===r.operator_id&&j.session_id===r.session_id&&j.player_id===r.player_id&&j.game_id===r.game_id&&j.currency===r.currency&&j.scale===r.scale).length!==1))issues.push({reference:r.id,code:'PROVIDER_LEDGER_MISMATCH'});
+   if(op.wallet_mode==='seamless'){
+    const ops=c.all('SELECT * FROM wallet_ops WHERE operator_id=? AND round_id=?',r.operator_id,r.id);
+    const wanted=expected.map(([action,amount])=>[action,action==='debit'?amount.slice(1):amount]);
+    let valid=ops.length===wanted.length;
+    for(const [action,amount] of wanted){
+     const proof=ops.find(x=>x.action===action);
+     if(!proof||proof.status!=='ok'||proof.id!==r.id+':'+action){valid=false;continue;}
+     try{
+      const payload=JSON.parse(proof.payload_json),receipt=JSON.parse(proof.response_json);
+      if(sha(proof.payload_json)!==proof.payload_hash||payload.transaction_id!==proof.id||payload.round_id!==r.id||payload.game_id!==r.game_id||payload.session_id!==r.session_id||payload.amount_minor!==amount||payload.player_ref!==c.get('SELECT player_ref FROM players WHERE id=?',r.player_id)?.player_ref||receipt.status!=='applied'||receipt.transaction_id!==proof.id||receipt.amount_minor!==amount||receipt.currency!==r.currency||receipt.scale!==r.scale)valid=false;
+     }catch{valid=false;}
+    }
+    if(!valid)issues.push({reference:r.id,code:'PROVIDER_RECEIPT_MISMATCH'});
+   }
    rows.push(row);
   }
   return {rows,issues,complete:missing.length<=LIMIT};

@@ -9,7 +9,7 @@ import {releaseStaff,recordReleaseSignoff} from './staff-policy.mjs';
 import {DurableWrites} from './durable-writes.mjs';
 import {corePhases} from './core-phases.mjs';
 import {nativeHealthSummary} from './native-health-summary.mjs';
-import {IdentityRehearsal,identityTestEnabled} from './identity-v2-test.mjs';
+import {IdentityRehearsal,identityTestEnabled,referenceTestWalletURL} from './identity-v2-test.mjs';
 import {ProtectedEvidenceRehearsal,evidenceTestEnabled} from './evidence-v2-test.mjs';
 const scopes=['games:read','sessions:write','reports:read'];
 const parse=x=>JSON.parse(x);
@@ -17,6 +17,7 @@ export class Core {
  constructor({env=process.env,clock=Date.now,transport=walletCall,phases=corePhases}={}){
   const identityRehearsalEnabled=identityTestEnabled(env);
   const evidenceRehearsalEnabled=evidenceTestEnabled(env);
+  referenceTestWalletURL(env);
   this.env=env;this.clock=clock;this.transport=transport;this.phases=phases;this.locks=new Map();this.writeMetrics={statements:0,total_ms:0,max_ms:0};
   const master=env.PANEL_SESSION_SECRET||'';if(master.length<32)throw Error('PANEL_SESSION_SECRET is required');
   this.vault=vault(master);this.allowLocal=env.NODE_ENV==='test';

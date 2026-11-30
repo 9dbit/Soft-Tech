@@ -77,3 +77,17 @@ CREATE TRIGGER IF NOT EXISTS v2_test_dispute_events_immutable_update BEFORE UPDA
 CREATE TRIGGER IF NOT EXISTS v2_test_dispute_events_immutable_delete BEFORE DELETE ON v2_test_dispute_events BEGIN SELECT RAISE(ABORT,'v2 records are immutable'); END;
 CREATE TRIGGER IF NOT EXISTS v2_test_schedule_runs_immutable_update BEFORE UPDATE ON v2_test_schedule_runs BEGIN SELECT RAISE(ABORT,'v2 records are immutable'); END;
 CREATE TRIGGER IF NOT EXISTS v2_test_schedule_runs_immutable_delete BEFORE DELETE ON v2_test_schedule_runs BEGIN SELECT RAISE(ABORT,'v2 records are immutable'); END;
+
+-- Reject REPLACE even when recursive SQLite triggers are disabled.
+CREATE TRIGGER IF NOT EXISTS v2_test_usage_no_replace BEFORE INSERT ON v2_test_usage_journal
+ WHEN EXISTS(SELECT 1 FROM v2_test_usage_journal WHERE usage_id=NEW.usage_id OR (operator_id=NEW.operator_id AND event_kind=NEW.event_kind AND transaction_ref=NEW.transaction_ref))
+ BEGIN SELECT RAISE(ABORT,'v2 records are immutable'); END;
+CREATE TRIGGER IF NOT EXISTS v2_test_statement_no_replace BEFORE INSERT ON v2_test_signed_statements
+ WHEN EXISTS(SELECT 1 FROM v2_test_signed_statements WHERE id=NEW.id OR (key_id=NEW.key_id AND nonce=NEW.nonce) OR (operator_id=NEW.operator_id AND game_id=NEW.game_id AND period_start<NEW.period_end AND period_end>NEW.period_start))
+ BEGIN SELECT RAISE(ABORT,'v2 records are immutable'); END;
+CREATE TRIGGER IF NOT EXISTS v2_test_policy_no_replace BEFORE INSERT ON v2_test_commercial_policies
+ WHEN EXISTS(SELECT 1 FROM v2_test_commercial_policies WHERE id=NEW.id OR (operator_id=NEW.operator_id AND game_scope=NEW.game_scope AND version=NEW.version))
+ BEGIN SELECT RAISE(ABORT,'v2 records are immutable'); END;
+CREATE TRIGGER IF NOT EXISTS v2_test_evidence_check_no_replace BEFORE INSERT ON v2_test_evidence_checks
+ WHEN EXISTS(SELECT 1 FROM v2_test_evidence_checks WHERE id=NEW.id)
+ BEGIN SELECT RAISE(ABORT,'v2 records are immutable'); END;

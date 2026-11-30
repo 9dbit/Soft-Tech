@@ -8,6 +8,16 @@ export function identityTestEnabled(env){
  if(env.CORE_V2_IDENTITY_TEST_ONLY!=='true'||env.NODE_ENV!=='test'||env.CORE_ENVIRONMENT!=='sandbox'||Object.keys(env).some(k=>k.startsWith('RAILWAY_')&&env[k]))throw Error('V2 identity is restricted to explicit local sandbox tests');
  return true;
 }
+
+export function referenceTestWalletURL(env){
+ if(env.CORE_V2_REFERENCE_TEST_ONLY===undefined||env.CORE_V2_REFERENCE_TEST_ONLY==='false')return null;
+ if(env.CORE_V2_REFERENCE_TEST_ONLY!=='true'||env.CORE_V2_EVIDENCE_TEST_ONLY!=='true'||!identityTestEnabled(env))throw Error('V2 reference operator requires explicit local sandbox evidence test');
+ let url;
+ try{url=new URL(env.CORE_V2_REFERENCE_WALLET_URL);}catch{throw Error('Explicit loopback reference wallet required');}
+ if(url.protocol!=='http:'||url.hostname!=='127.0.0.1'||!url.port||url.username||url.password||url.search||url.hash||url.pathname!=='/wallet'||env.CORE_ALLOWED_WALLET_ORIGINS!==url.origin)throw Error('Exact loopback reference wallet and allowlist required');
+ return url.href;
+}
+
 export class IdentityRehearsal {
  constructor(core){
   if(!identityTestEnabled(core.env)||core.deploymentIdentity.environment!=='sandbox')throw Error('V2 identity test boundary');
@@ -15,7 +25,11 @@ export class IdentityRehearsal {
   core.transaction(()=>core.db.exec(readFileSync(new URL('./identity-v2-test.sql',import.meta.url),'utf8')));
  }
  allowed(op){
-  return /^op_v2test_[a-z0-9]{1,40}$/.test(op.id)&&op.internal===1&&op.environment==='sandbox'&&op.wallet_mode==='sandbox'&&op.currency==='VCOIN'&&op.wallet_protocol_version===2;
+  const base=/^op_v2test_[a-z0-9]{1,40}$/.test(op.id)&&op.internal===1&&op.environment==='sandbox'&&op.currency==='VCOIN'&&op.wallet_protocol_version===2;
+  if(!base)return false;
+  if(op.wallet_mode==='sandbox')return true;
+  const url=referenceTestWalletURL(this.core.env);
+  return !!url&&/^op_v2test_ref[a-z0-9]{1,36}$/.test(op.id)&&op.wallet_mode==='seamless'&&op.wallet_url===url;
  }
  validateOperator(op){
   if(!this.allowed(op))fail(403,'V2_SYNTHETIC_OPERATOR_REQUIRED');
