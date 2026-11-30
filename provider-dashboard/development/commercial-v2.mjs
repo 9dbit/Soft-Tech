@@ -72,7 +72,8 @@ export function convertMinor(amount,target,policy){
   return String(roundRational(n*positive(r.numerator),positive(r.denominator),policy));
 }
 export function formatMinor(amount,currency,locale,symbol){
-  const n=integer(amount),s=scale(currency.scale),factor=10n**BigInt(s);
+  if(typeof amount!=='string'||!/^(0|[1-9][0-9]{0,47})$/.test(amount))invalid('INVALID_AMOUNT');
+  const n=BigInt(amount),s=scale(currency.scale),factor=10n**BigInt(s);
   const whole=n/factor,frac=String(n%factor).padStart(s,'0');
   const fmt=new Intl.NumberFormat(locale,{maximumFractionDigits:0});
   const parts=new Intl.NumberFormat(locale,{minimumFractionDigits:1}).formatToParts(1.1);

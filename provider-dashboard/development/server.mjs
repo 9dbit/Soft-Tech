@@ -7,6 +7,7 @@ import {DevelopmentSessionStore} from './session-store.mjs';
 import {ensureFinance,validateProfile,previewInvoice,financeSummary} from './finance.mjs';
 import {sourceReadiness} from './source-readiness.mjs';
 import {currencyVersions,saveSampleCurrency,simulateSample} from './commercial-v2.mjs';
+import {saveSampleProfile,resolveSamplePlayer,displaySampleAmount,workspaceV2View} from './workspace-v2.mjs';
 
 // This entry point deliberately has no imports from the provider Core, staff
 // authentication, wallets, game adapters, databases or release-control modules.
@@ -226,10 +227,11 @@ export function createDevelopmentServer({env=process.env,clock=Date.now}={}) {
         const workspace=session.workspace;
         ensureGameSettings(workspace,clock());
         const finance=ensureFinance(workspace,clock());
+        const {commercial_v2_currencies,commercial_v2_profiles,commercial_v2_players,...publicWorkspace}=workspace;
         if(path==='/api/bootstrap'&&method==='GET')return reply(res,200,{
           development:true,environment:'development',production_enabled:false,identity:identity(session),
           summary:{operators:workspace.operators.length,games:workspace.games.length,sessions:workspace.sessions.length,rounds:2,pending_releases:workspace.releases.filter(item=>['requested','validated'].includes(item.status)).length},
-          ...workspace,finance_summary:financeSummary(finance,clock()),finance_source:sourceReadiness(),commercial_v2:commercialV2?{enabled:true,synthetic_only:true,currencies:currencyVersions(workspace)}:{enabled:false},updated_at:clock()
+          ...publicWorkspace,finance_summary:financeSummary(finance,clock()),finance_source:sourceReadiness(),commercial_v2:commercialV2?{enabled:true,synthetic_only:true,currencies:currencyVersions(workspace),...workspaceV2View(workspace)}:{enabled:false},updated_at:clock()
         });
         if(path==='/api/logout'&&method==='POST') {
           removeSession(hash(raw));return reply(res,200,{success:true,development:true},{'Set-Cookie':cookie('xdplay_dev_session','',0)});
@@ -287,6 +289,21 @@ export function createDevelopmentServer({env=process.env,clock=Date.now}={}) {
             }
             audit(workspace,'development.commercial_v2.currency_version_saved',session.role,clock());saveSession(hash(raw));
             return reply(res,201,{currency,synthetic_only:true,production_enabled:false});
+          }
+          if(path==='/api/commercial-v2/operator-profiles'&&method==='GET')return reply(res,200,{profiles:workspaceV2View(workspace).profiles,synthetic_only:true});
+          if(path==='/api/commercial-v2/players'&&method==='GET')return reply(res,200,{players:workspaceV2View(workspace).players,synthetic_only:true});
+          if(path==='/api/commercial-v2/operator-profiles'&&method==='POST'||path==='/api/commercial-v2/players/resolve'&&method==='POST'){
+            permission(session,'operators:write');
+            const data=await body(req),isProfile=path.endsWith('operator-profiles');let result;
+            try{result=isProfile?saveSampleProfile(workspace,data,clock()):resolveSamplePlayer(workspace,data,clock());}
+            catch(e){fail(e.message==='STALE_VERSION'||e.message==='OPERATOR_SUSPENDED'?409:e.message==='OPERATOR_NOT_FOUND'?404:422,e.message);}
+            audit(workspace,isProfile?'development.commercial_v2.operator_profile_saved':'development.commercial_v2.synthetic_identity_resolved',session.role,clock());saveSession(hash(raw));
+            return reply(res,isProfile?201:200,{[isProfile?'profile':'player']:result,synthetic_only:true,production_enabled:false});
+          }
+          if(path==='/api/commercial-v2/display'&&method==='POST'){
+            let result;
+            try{result=displaySampleAmount(workspace,await body(req));}catch(e){if(e instanceof DevelopmentError)throw e;fail(e.message==='OPERATOR_NOT_FOUND'?404:422,e.message);}
+            return reply(res,200,result);
           }
           if(path==='/api/commercial-v2/simulate'&&method==='POST'){
             const data=await body(req);let result;

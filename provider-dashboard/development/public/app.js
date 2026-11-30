@@ -8,7 +8,7 @@ const DEFAULT_ROLES = [
   {id:'approver',label:'Approver',description:'Review requests and simulate independent approval.',mark:'AP'},
   {id:'auditor',label:'Auditor',description:'Explore sample sessions, activity and reports with read access.',mark:'AU'}
 ];
-const ROUTES = {overview:'Overview',games:'Games',operators:'Operators',ledger:'Sessions & Ledger',releases:'Releases',finance:'Finance & Billing',commercial:'Commercial V2',staff:'Staff Roles'};
+const ROUTES = {overview:'Overview',games:'Games',operators:'Operators',ledger:'Sessions & Ledger',releases:'Releases',finance:'Finance & Billing',commercial:'Commercial V2',identityV2:'Operators & Identity V2',staff:'Staff Roles'};
 const PERMISSION_GROUPS = [
   ['View sample reports',null],['Manage operators','operators:write'],['Manage game settings','games:write'],
   ['Request & validate releases','release:request'],['Approve & reject releases','release:approve'],['Manage demo billing','finance:manage'],['Issue demo invoices','finance:issue'],['Reset sample workspace','workspace:reset']
@@ -372,7 +372,54 @@ document.addEventListener('submit',async event=>{
   finally{submit.disabled=false;}
 });
 
-const renderers = {overview:overviewPage,games:gamesPage,operators:operatorsPage,ledger:ledgerPage,releases:releasesPage,finance:financePage,commercial:commercialPage,staff:staffPage};
+function identityV2Page(){
+ const v2=state.data?.commercial_v2;
+ if(!v2?.enabled)return pageHeading('OPERATOR <em>IDENTITY.</em>','Feature disabled.')+empty('This preview is unavailable.');
+ const profiles=v2.profiles||[],players=v2.players||[],configs=v2.currencies||[];
+ const operators=state.data.operators.map(op=>'<option value="'+escapeHTML(op.id)+'">'+escapeHTML(op.name)+'</option>').join('');
+ const snapshots=configs.map(c=>'<option value="'+escapeHTML(c.operator_id)+'|'+escapeHTML(c.version)+'">'+escapeHTML(operatorName(c.operator_id))+' / v'+escapeHTML(c.version)+' / '+escapeHTML(c.transaction.code)+'</option>').join('');
+ const field=(key,label,val,type='text')=>'<label>'+escapeHTML(label)+'<input name="'+key+'" type="'+type+'" value="'+escapeHTML(val)+'" required></label>';
+ const profileForm=can('operators:write')?'<form id="v2-profile-form" class="v2-form"><h2>Operator configuration</h2><p>Only fictional TEST labels and .invalid domains. Limits are metadata; no live enforcement or credential storage.</p><div class="v2-fields"><label>Operator<select name="operator_id">'+operators+'</select></label>'+field('company_label','Synthetic company','TEST ALPHA')+field('website_domain','Synthetic domain','test-alpha.invalid')+field('return_origin','Return origin','https://test-alpha.invalid')+field('billing_timezone','Billing timezone','Asia/Jakarta')+field('session_limit','Sample session limit','10','number')+field('usage_limit_minor','Sample usage limit (minor units)','10000')+field('contract_start','Proposed contract start','2026-11-30','date')+'</div><button class="button button-primary" type="submit">Save operator profile</button><p id="v2-profile-feedback" role="status"></p></form>':empty('Read-only role. Operator profile changes require operators:write.');
+ const profileHistory=profiles.length?table(['OPERATOR','VERSION','COMPANY','DOMAIN','SESSION LIMIT','USAGE LIMIT','HEALTH'],profiles.map(p=>'<tr><td>'+escapeHTML(operatorName(p.operator_id))+'</td><td>v'+escapeHTML(p.version)+'</td><td>'+escapeHTML(p.company_label)+'</td><td>'+escapeHTML(p.website_domain)+'</td><td>'+escapeHTML(p.session_limit)+'</td><td>'+escapeHTML(p.usage_limit_minor)+'</td><td>Not connected</td></tr>')):empty('No sample operator profiles.');
+ const lookup=can('operators:write')&&configs.length?'<form id="v2-player-form" class="v2-form"><h2>Identity resolution rehearsal</h2><p>Resolve a synthetic player against a currency snapshot. Repeated resolutions preserve the same ID and fingerprint within this workspace. This is not a real player or game session.</p><div class="v2-fields"><label>Currency snapshot<select name="snapshot">'+snapshots+'</select></label>'+field('sample_ref','Synthetic player reference','TEST-P000001')+'</div><button class="button button-primary" type="submit">Resolve sample identity</button><p id="v2-player-feedback" role="status"></p></form>':empty(configs.length?'Read-only role.':'Save a currency configuration in Commercial V2 first.');
+ const playerHistory=players.length?table(['OPERATOR','REFERENCE','PLAYER ID','PSEUDONYMOUS FINGERPRINT','LEGACY ALIASES','CURRENCY VERSIONS'],players.map(p=>'<tr><td>'+escapeHTML(operatorName(p.operator_id))+'</td><td>'+escapeHTML(p.sample_ref)+'</td><td>'+escapeHTML(p.player_id)+'</td><td>'+escapeHTML(p.fingerprint)+'</td><td>'+escapeHTML(p.legacy_aliases.length)+'</td><td>'+escapeHTML(p.currency_versions.join(', '))+'</td></tr>')):empty('No synthetic identities resolved.');
+ const display=configs.length?'<form id="v2-display-form" class="v2-form"><h2>Currency display preview</h2><p>Format canonical transaction minor units using a selected immutable snapshot. This does not update a balance.</p><div class="v2-fields"><label>Currency snapshot<select name="snapshot">'+snapshots+'</select></label>'+field('amount_minor','Transaction amount (minor units)','1000')+'</div><button type="submit" class="button button-primary">Format sample amount</button><p id="v2-display-feedback" role="status"></p><pre id="v2-display-result" class="v2-result" aria-live="polite"></pre></form>':empty('Configure sample currency to preview its formatting.');
+ return pageHeading('OPERATOR <em>IDENTITY.</em>','Versioned sample profiles, pseudonymous identity rehearsal and currency display.')+sampleBanner('SYNTHETIC ONLY. Identity persistence is limited to this isolated browser workspace. No production player, wallet or credential connection.')+profileForm+'<section class="panel"><h2>Operator profile history</h2>'+profileHistory+'</section>'+lookup+'<section class="panel"><h2>Players & fingerprints (sample)</h2>'+playerHistory+'</section>'+display;
+}
+
+document.addEventListener('submit',async event=>{
+ const form=event.target;
+ if(!['v2-profile-form','v2-player-form','v2-display-form'].includes(form.id))return;
+ event.preventDefault();
+ if(!form.reportValidity())return;
+ const submit=form.querySelector('[type=submit]');
+ if(submit.disabled)return;
+ submit.disabled=true;
+ const type=form.id.slice(3,-5),feedback=$('v2-'+type+'-feedback'),values=Object.fromEntries(new FormData(form));
+ feedback.textContent='Processing sample request...';
+ try{
+  if(type==='profile'){
+   values.expected_version=(state.data.commercial_v2.profiles||[]).filter(x=>x.operator_id===values.operator_id).at(-1)?.version||0;
+   values.session_limit=Number(values.session_limit);
+   await post('/api/commercial-v2/operator-profiles',values);
+   await loadWorkspace();notice('Sample operator profile saved.');
+  }else{
+   const [operator_id,version]=values.snapshot.split('|');delete values.snapshot;
+   const payload={...values,operator_id,currency_version:Number(version)};
+   if(type==='player'){
+    await post('/api/commercial-v2/players/resolve',payload);
+    await loadWorkspace();notice('Sample identity resolved.');
+   }else{
+    const r=await post('/api/commercial-v2/display',payload);
+    $('v2-display-result').textContent=r.display_text+'\nOriginal: '+r.transaction_minor+' '+r.transaction_code+' minor units\nSnapshot v'+r.currency_version+'\nSynthetic only.';
+    feedback.textContent='Sample display formatted.';
+   }
+  }
+ }catch(e){feedback.textContent=e.message;notice(e.message,true);}
+ finally{submit.disabled=false;}
+});
+
+const renderers = {overview:overviewPage,games:gamesPage,operators:operatorsPage,ledger:ledgerPage,releases:releasesPage,finance:financePage,commercial:commercialPage,identityV2:identityV2Page,staff:staffPage};
 
 function renderPage() {
   if (!state.data || !state.identity) return;

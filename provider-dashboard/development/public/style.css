@@ -31,3 +31,8 @@
 .form-field textarea{width:100%;max-width:100%;min-height:80px;padding:12px;border-radius:10px;background:rgba(135,135,155,.08);color:inherit;border:1px solid rgba(150,150,175,.26);font:inherit;resize:vertical}
 .form-field textarea:focus-visible{outline:2px solid #9a84fa;outline-offset:2px}
 @media(max-width:620px){.invoice-preview{padding:10px}.invoice-preview .table-wrap{overflow-x:auto}.action-group{flex-wrap:wrap}}
+
+/* V2 forms: keep long opaque IDs and amount strings inside responsive cards. */
+.v2-form{background:var(--panel,#14141d);border:1px solid var(--line,#30303b);border-radius:16px;padding:20px;margin:16px 0;min-width:0}
+.v2-form h2{margin-top:0}.v2-form p{overflow-wrap:anywhere}.v2-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px;margin:16px 0}.v2-fields label{min-width:0;display:grid;gap:6px}.v2-fields input,.v2-fields select{width:100%;min-width:0;padding:10px;border:1px solid #41414d;border-radius:8px;background:#12121a;color:inherit}.v2-result,#commercial-simulator-result{white-space:pre-wrap;overflow-wrap:anywhere;max-width:100%;word-break:break-word}.v2-form [role=status]{min-height:1.5em}
+@media(max-width:560px){.v2-form{padding:12px}.v2-fields{grid-template-columns:1fr}}

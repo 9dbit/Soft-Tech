@@ -259,6 +259,12 @@ test('SQLite development workspace persists over restart, remains browser-isolat
  assert.equal((await call(origin,'/api/development/login','POST',{role:'owner',csrf:start.data.csrf})).status,200);
  const op=await call(origin,'/api/operators','POST',operatorPayload('Persistent Operator'));
  assert.equal(op.status,201);
+ const currency=await call(origin,'/api/commercial-v2/currencies','POST',v2Config());
+ assert.equal(currency.status,201);
+ const profile=await call(origin,'/api/commercial-v2/operator-profiles','POST',v2Profile());
+ assert.equal(profile.status,201);
+ const player=await call(origin,'/api/commercial-v2/players/resolve','POST',v2Player());
+ assert.equal(player.status,200);
  const retainedCookie=cookie,retainedCsrf=csrf;
  firstServer.closeAllConnections();await new Promise(resolve=>firstServer.close(resolve));
  const nextServer=createDevelopmentServer({env,clock:()=>clock});
@@ -269,6 +275,11 @@ test('SQLite development workspace persists over restart, remains browser-isolat
  const after=await call(secondOrigin,'/api/bootstrap');
  assert.equal(after.status,200);
  assert.ok(after.data.operators.some(item=>item.id===op.data.operator.id));
+ assert.equal(after.data.commercial_v2.currencies[0].version,1);
+ assert.equal(after.data.commercial_v2.profiles[0].company_label,'TEST ALPHA');
+ assert.equal(after.data.commercial_v2.players[0].player_id,player.data.player.player_id);
+ const again=await call(secondOrigin,'/api/commercial-v2/players/resolve','POST',v2Player());
+ assert.equal(again.status,200);assert.equal(again.data.player.fingerprint,player.data.player.fingerprint);
  const anon=await fetch(secondOrigin+'/api/bootstrap');assert.equal(anon.status,401);
  assert.equal((await call(secondOrigin,'/api/logout','POST',{})).status,200);
  assert.equal((await call(secondOrigin,'/api/bootstrap')).status,401);
@@ -419,4 +430,33 @@ test('commercial V2 feature flag disables both reads and writes',async t=>{
  assert.equal(expectStatus(await b.call('/api/bootstrap'),200).commercial_v2.enabled,false);
  expectStatus(await b.call('/api/commercial-v2/currencies'),404);
  expectStatus(await b.call('/api/commercial-v2/currencies',{method:'POST',body:v2Config()}),404);
+});
+
+
+const v2Profile=(extra={})=>({operator_id:'op_dev_alpha',expected_version:0,company_label:'TEST ALPHA',website_domain:'test-alpha.invalid',return_origin:'https://test-alpha.invalid',billing_timezone:'Asia/Jakarta',session_limit:10,usage_limit_minor:'10000',contract_start:'2026-11-30',...extra});
+const v2Player=(extra={})=>({operator_id:'op_dev_alpha',sample_ref:'TEST-P000001',currency_version:1,...extra});
+test('V2 operator metadata and identity rehearsal: scope, permissions, versioning, suspension',async t=>{
+ const f=await fixture(t),owner=f.browser(),other=f.browser(),auditor=f.browser();
+ await owner.login('owner');await other.login('owner');await auditor.login('auditor');
+ const profile=expectStatus(await owner.call('/api/commercial-v2/operator-profiles',{method:'POST',body:v2Profile()}),201).profile;
+ assert.equal(profile.version,1);assert.equal(profile.commercial_agreement_status,'unapproved');
+ expectStatus(await owner.call('/api/commercial-v2/operator-profiles',{method:'POST',body:v2Profile()}),409);
+ expectStatus(await auditor.call('/api/commercial-v2/operator-profiles',{method:'POST',body:v2Profile()}),403);
+ expectStatus(await owner.call('/api/commercial-v2/currencies',{method:'POST',body:v2Config()}),201);
+ const one=expectStatus(await owner.call('/api/commercial-v2/players/resolve',{method:'POST',body:v2Player()}),200).player;
+ const again=expectStatus(await owner.call('/api/commercial-v2/players/resolve',{method:'POST',body:v2Player()}),200).player;
+ assert.equal(one.player_id,again.player_id);assert.equal(one.fingerprint,again.fingerprint);
+ const preview=expectStatus(await owner.call('/api/commercial-v2/display',{method:'POST',body:{operator_id:'op_dev_alpha',currency_version:1,amount_minor:'1000'}}),200);
+ assert.equal(preview.display_text,'TC 1.000');assert.equal(preview.transaction_minor,'1000');
+ assert.deepEqual(expectStatus(await other.call('/api/commercial-v2/players'),200).players,[]);
+ expectStatus(await owner.call('/api/commercial-v2/players/resolve',{method:'POST',body:v2Player({sample_ref:'user@example.com'})}),422);
+ expectStatus(await owner.call('/api/operators/op_dev_alpha',{method:'PATCH',body:{status:'disabled'}}),200);
+ expectStatus(await owner.call('/api/commercial-v2/players/resolve',{method:'POST',body:v2Player()}),409);
+ assert.equal(expectStatus(await owner.call('/api/commercial-v2/players'),200).players.length,1);
+ expectStatus(await owner.call('/api/development/switch-role',{method:'POST',body:{role:'auditor'}}),200);
+ expectStatus(await owner.call('/api/commercial-v2/players/resolve',{method:'POST',body:v2Player()}),403);
+ const bootstrap=expectStatus(await owner.call('/api/bootstrap'),200);
+ assert.equal(bootstrap.commercial_v2.players[0].player_id,one.player_id);
+ assert.equal(bootstrap.commercial_v2.profiles.length,1);
+ assert.equal(Object.hasOwn(bootstrap,'commercial_v2_players'),false);
 });
