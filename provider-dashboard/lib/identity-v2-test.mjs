@@ -1,0 +1,67 @@
+import {randomUUID} from 'node:crypto';
+import {readFileSync} from 'node:fs';
+import {fail} from './security.mjs';
+import {normalizeDisplayConfig} from '../sdk/currency-display.mjs';
+
+export function identityTestEnabled(env){
+ if(env.CORE_V2_IDENTITY_TEST_ONLY===undefined||env.CORE_V2_IDENTITY_TEST_ONLY==='false')return false;
+ if(env.CORE_V2_IDENTITY_TEST_ONLY!=='true'||env.NODE_ENV!=='test'||env.CORE_ENVIRONMENT!=='sandbox'||Object.keys(env).some(k=>k.startsWith('RAILWAY_')&&env[k]))throw Error('V2 identity is restricted to explicit local sandbox tests');
+ return true;
+}
+export class IdentityRehearsal {
+ constructor(core){
+  if(!identityTestEnabled(core.env)||core.deploymentIdentity.environment!=='sandbox')throw Error('V2 identity test boundary');
+  this.core=core;
+  core.transaction(()=>core.db.exec(readFileSync(new URL('./identity-v2-test.sql',import.meta.url),'utf8')));
+ }
+ allowed(op){
+  return /^op_v2test_[a-z0-9]{1,40}$/.test(op.id)&&op.internal===1&&op.environment==='sandbox'&&op.wallet_mode==='sandbox'&&op.currency==='VCOIN'&&op.wallet_protocol_version===2;
+ }
+ validateOperator(op){
+  if(!this.allowed(op))fail(403,'V2_SYNTHETIC_OPERATOR_REQUIRED');
+ }
+ validateReference(ref){
+  if(typeof ref!=='string'||!/^TEST-P[0-9]{6}$/.test(ref))fail(422,'V2_SYNTHETIC_PLAYER_REQUIRED');
+ }
+ // Internal test helper only. Never routed through public staff/operator APIs.
+ saveDisplay(operatorId,input){
+  const c=this.core,op=c.operator(operatorId);this.validateOperator(op);
+  if(!input||!Number.isSafeInteger(input.expected_version)||input.expected_version<0)fail(422,'INVALID_VERSION');
+  if(Object.keys(input).some(k=>!['expected_version','transaction','display','locale','rounding'].includes(k)))fail(422,'INVALID_FIELDS');
+  let config;try{config=normalizeDisplayConfig(input);}catch(e){fail(422,e.message);}
+  if(config.transaction.code!==op.currency||config.transaction.scale!==op.scale)fail(422,'SESSION_CURRENCY_MISMATCH');
+  return c.transaction(()=>{
+   const previous=c.get('SELECT version,effective_at FROM v2_test_currency_versions WHERE operator_id=? ORDER BY version DESC LIMIT 1',op.id);
+   if((previous?.version??0)!==input.expected_version)fail(409,'STALE_VERSION');
+   const now=c.clock();
+   if(!Number.isSafeInteger(now)||now<0||previous&&now<previous.effective_at)fail(422,'INVALID_EFFECTIVE_DATE');
+   const version=input.expected_version+1;
+   c.run('INSERT INTO v2_test_currency_versions VALUES(?,?,?,?)',op.id,version,JSON.stringify(config),now);
+   return {version,...config};
+  });
+ }
+ // Must run inside the existing launch transaction, after creating the legacy
+ // player/session. This creates no new wallet, balance or ledger entry.
+ capture(op,playerRef,sessionId){
+  this.validateOperator(op);this.validateReference(playerRef);
+  const c=this.core;
+  const currency=c.get('SELECT * FROM v2_test_currency_versions WHERE operator_id=? ORDER BY version DESC LIMIT 1',op.id);
+  if(!currency)fail(409,'V2_CURRENCY_CONFIG_REQUIRED');
+  const cfg=JSON.parse(currency.config_json);
+  if(cfg.transaction.code!==op.currency||cfg.transaction.scale!==op.scale)fail(409,'SESSION_CURRENCY_MISMATCH');
+  const old=c.all('SELECT id,created_at FROM players WHERE operator_id=? AND player_ref=? ORDER BY created_at,id',op.id,playerRef);
+  if(!old.length)fail(409,'V2_LEGACY_PLAYER_REQUIRED');
+  const existing=c.all('SELECT DISTINCT a.identity_id FROM v2_test_identity_aliases a JOIN players p ON p.id=a.legacy_player_id WHERE a.operator_id=? AND p.operator_id=? AND p.player_ref=?',op.id,op.id,playerRef);
+  if(existing.length>1)fail(409,'V2_IDENTITY_CONFLICT');
+  const identity=existing[0]?.identity_id??'xp_'+randomUUID();
+  if(!existing.length)c.run('INSERT INTO v2_test_identities VALUES(?,?,?,?,?)',identity,op.id,'xf_'+randomUUID(),'sandbox',old[0].created_at);
+  for(const row of old)c.run('INSERT OR IGNORE INTO v2_test_identity_aliases VALUES(?,?,?)',row.id,op.id,identity);
+  c.run('INSERT INTO v2_test_session_snapshots VALUES(?,?,?,?)',sessionId,op.id,identity,currency.version);
+  return this.view(sessionId,op.id);
+ }
+ view(sessionId,operatorId){
+  const row=this.core.get('SELECT i.id,i.fingerprint,v.version,v.config_json FROM v2_test_session_snapshots s JOIN v2_test_identities i ON i.id=s.identity_id AND i.operator_id=s.operator_id JOIN v2_test_currency_versions v ON v.version=s.currency_version AND v.operator_id=s.operator_id WHERE s.session_id=? AND s.operator_id=?',sessionId,operatorId);
+  if(!row)return {};
+  return {xdplay_player_id:row.id,player_fingerprint:row.fingerprint,currency_display:{version:row.version,...JSON.parse(row.config_json)},v2_synthetic_only:true};
+ }
+}

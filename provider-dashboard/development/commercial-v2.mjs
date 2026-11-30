@@ -1,3 +1,5 @@
+import {roundRational,convertMinor,formatMinor} from '../sdk/currency-display.mjs';
+export {roundRational,convertMinor,formatMinor};
 // XDPLAY V2 sandbox calculation foundation. Never authorizes a payment, wallet
 // movement, commercial contract, game access, or invoice. Synthetic inputs only.
 const invalid = code => { throw new Error(code); };
@@ -16,15 +18,6 @@ function label(x,max){if(typeof x!=='string'||!x.trim()||x.length>max||/[\x00-\x
 function rounding(x){if(!['HALF_UP','HALF_EVEN','DOWN'].includes(x))invalid('INVALID_ROUNDING');return x;}
 function gcd(a,b){while(b){[a,b]=[b,a%b];}return a;}
 function rate(n,d){const a=positive(n),b=positive(d),g=gcd(a,b);return {numerator:String(a/g),denominator:String(b/g)};}
-export function roundRational(n,d,policy){
-  rounding(policy);
-  if(typeof n!=='bigint'||typeof d!=='bigint'||n<0n||d<=0n)invalid('INVALID_RATIONAL');
-  const q=n/d,r=n%d;
-  if(policy==='DOWN')return q;
-  if(r*2n>d)return q+1n;
-  if(r*2n<d)return q;
-  return policy==='HALF_UP'||q%2n===1n?q+1n:q;
-}
 const CONFIG_FIELDS=['operator_id','expected_version','transaction_code','transaction_scale','display_code','display_scale','display_name','display_symbol','display_rate_n','display_rate_d','reference_code','reference_scale','reference_rate_n','reference_rate_d','invoice_code','invoice_scale','invoice_rate_n','invoice_rate_d','rounding','locale'];
 export function validateCurrencyConfig(input){
   exactObject(input,CONFIG_FIELDS);
@@ -67,21 +60,6 @@ export function getSampleCurrency(workspace,operatorId,version){
 }
 // Rates are exact ratios of target minor units to transaction minor units.
 // Apply the rate and percentage as one rational operation; round only once.
-export function convertMinor(amount,target,policy){
-  const n=integer(amount),r=target.rate;
-  return String(roundRational(n*positive(r.numerator),positive(r.denominator),policy));
-}
-export function formatMinor(amount,currency,locale,symbol){
-  if(typeof amount!=='string'||!/^(0|[1-9][0-9]{0,47})$/.test(amount))invalid('INVALID_AMOUNT');
-  const n=BigInt(amount),s=scale(currency.scale),factor=10n**BigInt(s);
-  const whole=n/factor,frac=String(n%factor).padStart(s,'0');
-  const fmt=new Intl.NumberFormat(locale,{maximumFractionDigits:0});
-  const parts=new Intl.NumberFormat(locale,{minimumFractionDigits:1}).formatToParts(1.1);
-  const sep=parts.find(p=>p.type==='decimal')?.value??'.';
-  const digits=new Intl.NumberFormat(locale,{useGrouping:false,maximumFractionDigits:0});
-  const localFrac=[...frac].map(d=>digits.format(BigInt(d))).join('');
-  return (symbol||currency.code)+' '+fmt.format(whole)+(s?sep+localFrac:'');
-}
 const SIM_FIELDS=['operator_id','currency_version','model','gross_minor','returns_minor','purchase_invoice_minor','access_count','fee_bps','fixed_invoice_minor'];
 export function simulateSample(workspace,input){
   exactObject(input,SIM_FIELDS);
