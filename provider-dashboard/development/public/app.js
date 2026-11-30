@@ -444,7 +444,7 @@ document.addEventListener('submit',async event=>{
    const parts=values.scope.split('|'),operator_id=parts[0]==='global'?null:parts[0],game_id=parts[1]||null;
    delete values.scope;
    const previous=(state.data.commercial_v2.policies||[]).filter(p=>p.operator_id===operator_id&&p.game_id===game_id).at(-1);
-   await post('/api/commercial-v2/policies',{...values,operator_id,game_id,fee_bps:Number(values.fee_bps),expected_version:previous?.version||0,effective_at:Date.now()+5000});
+   await post('/api/commercial-v2/policies',{...values,operator_id,game_id,fee_bps:Number(values.fee_bps),expected_version:previous?.version||0,effective_at:null});
    await loadWorkspace();notice('Sample draft saved.');
   }else{
    const [operator_id,game_id,version]=values.scope.split('|');delete values.scope;

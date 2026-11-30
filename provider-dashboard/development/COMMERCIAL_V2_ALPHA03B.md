@@ -13,4 +13,4 @@ records its version in the response. Approval is a role-switch demonstration,
 not independent-person finance approval. No protected Core policy activation,
 minimum/maximum fees, tax, discounts, evidence reconciliation or commercial
 billing. Production remains locked. Policy effective times may be scheduled by
-the API; the UI proposes a time shortly after drafting. No native game changes.
+the API; the UI uses the server clock at draft creation. No native game changes.

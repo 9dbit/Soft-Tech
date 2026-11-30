@@ -19,12 +19,12 @@ export function draftPolicy(w,input,actor,now){
  if(!['owner'].includes(actor))fail('DEVELOPMENT_PERMISSION_DENIED');
  if(!['gross_usage','net_consumption','purchase_revenue','fixed_usage'].includes(input.model))fail('INVALID_BILLING_MODEL');
  if(!Number.isInteger(input.fee_bps)||input.fee_bps<0||input.fee_bps>10000)fail('INVALID_FEE_BPS');
- minor(input.fixed_invoice_minor);time(input.effective_at);time(now);
+ minor(input.fixed_invoice_minor);time(now);const effectiveAt=input.effective_at===null?now:time(input.effective_at);
  const all=samplePolicies(w),mine=all.filter(p=>scopeKey(p)===scopeKey(input)),previous=mine.at(-1);
  if(input.expected_version!==(previous?.version??0))fail('STALE_VERSION');
- if(input.effective_at<now||previous&&input.effective_at<previous.effective_at)fail('INVALID_EFFECTIVE_DATE');
+ if(effectiveAt<now||previous&&effectiveAt<previous.effective_at)fail('INVALID_EFFECTIVE_DATE');
  if(mine.length>=30||all.length>=300)fail('DEVELOPMENT_LIMIT');
- const p={...input,policy_id:'bp_'+randomUUID(),version:(previous?.version??0)+1,created_at:now,created_by:actor,synthetic_only:true,commercial_invoice_eligible:false};
+ const p={...input,effective_at:effectiveAt,policy_id:'bp_'+randomUUID(),version:(previous?.version??0)+1,created_at:now,created_by:actor,synthetic_only:true,commercial_invoice_eligible:false};
  delete p.expected_version;
  w.commercial_v2_policies=[...all,p];
  return p;

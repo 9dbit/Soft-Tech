@@ -460,3 +460,27 @@ test('V2 operator metadata and identity rehearsal: scope, permissions, versionin
  assert.equal(bootstrap.commercial_v2.profiles.length,1);
  assert.equal(Object.hasOwn(bootstrap,'commercial_v2_players'),false);
 });
+
+test('sample policy API validates role, effective version and hierarchy without commercial activation',async t=>{
+ const f=await fixture(t),b=f.browser(),other=f.browser();
+ await b.login('owner');await other.login('owner');
+ const draft={operator_id:null,game_id:null,expected_version:0,model:'gross_usage',fee_bps:1000,fixed_invoice_minor:'0',effective_at:null};
+ const one=expectStatus(await b.call('/api/commercial-v2/policies',{method:'POST',body:draft}),201).policy;
+ const op=expectStatus(await b.call('/api/commercial-v2/policies',{method:'POST',body:{...draft,operator_id:'op_dev_alpha',fee_bps:2000}}),201).policy;
+ const game=expectStatus(await b.call('/api/commercial-v2/policies',{method:'POST',body:{...draft,operator_id:'op_dev_alpha',game_id:'uno-luck',model:'fixed_usage',fixed_invoice_minor:'500'}}),201).policy;
+ expectStatus(await b.call('/api/commercial-v2/policies',{method:'POST',body:draft}),409);
+ expectStatus(await b.call('/api/commercial-v2/policies/approve',{method:'POST',body:{policy_id:one.policy_id}}),403);
+ expectStatus(await b.call('/api/commercial-v2/currencies',{method:'POST',body:v2Config()}),201);
+ const input={operator_id:'op_dev_alpha',game_id:'uno-luck',currency_version:1,gross_minor:'1000',returns_minor:'200',purchase_invoice_minor:'0',access_count:'4'};
+ expectStatus(await b.call('/api/commercial-v2/policies/simulate',{method:'POST',body:input}),409);
+ expectStatus(await b.call('/api/development/switch-role',{method:'POST',body:{role:'approver'}}),200);
+ for(const p of [one,op,game])expectStatus(await b.call('/api/commercial-v2/policies/approve',{method:'POST',body:{policy_id:p.policy_id}}),200);
+ expectStatus(await b.call('/api/commercial-v2/policies/approve',{method:'POST',body:{policy_id:game.policy_id}}),409);
+ expectStatus(await b.call('/api/commercial-v2/policies',{method:'POST',body:draft}),403);
+ const calculated=expectStatus(await b.call('/api/commercial-v2/policies/simulate',{method:'POST',body:input}),200);
+ assert.equal(calculated.fee_minor,'2000');assert.equal(calculated.policy_id,game.policy_id);assert.equal(calculated.commercial_invoice_eligible,false);
+ assert.deepEqual(expectStatus(await other.call('/api/commercial-v2/policies'),200).policies,[]);
+ const state=expectStatus(await b.call('/api/bootstrap'),200);
+ assert.equal(state.commercial_v2.policies.length,3);assert.equal(state.commercial_v2.approvals.length,3);
+ assert.equal(Object.hasOwn(state,'commercial_v2_policies'),false);
+});
