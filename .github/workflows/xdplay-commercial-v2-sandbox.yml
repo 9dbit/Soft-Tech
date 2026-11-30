@@ -11,7 +11,8 @@ permissions:
   contents: read
 jobs:
   synthetic-preview:
-    runs-on: ubuntu-latest
+    # Pin to the supported Chromium/Playwright host instead of the rolling runner.
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     defaults:
       run:
