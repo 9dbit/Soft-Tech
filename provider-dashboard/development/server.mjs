@@ -9,6 +9,7 @@ import {sourceReadiness} from './source-readiness.mjs';
 import {currencyVersions,saveSampleCurrency,simulateSample} from './commercial-v2.mjs';
 import {saveSampleProfile,resolveSamplePlayer,displaySampleAmount,workspaceV2View} from './workspace-v2.mjs';
 import {samplePolicies,sampleApprovals,draftPolicy,approvePolicy,simulatePolicy} from './policy-v2.mjs';
+import {sampleUsageRuns,runSampleUsage} from './usage-v2.mjs';
 
 // This entry point deliberately has no imports from the provider Core, staff
 // authentication, wallets, game adapters, databases or release-control modules.
@@ -228,11 +229,11 @@ export function createDevelopmentServer({env=process.env,clock=Date.now}={}) {
         const workspace=session.workspace;
         ensureGameSettings(workspace,clock());
         const finance=ensureFinance(workspace,clock());
-        const {commercial_v2_currencies,commercial_v2_profiles,commercial_v2_players,commercial_v2_policies,commercial_v2_approvals,...publicWorkspace}=workspace;
+        const {commercial_v2_currencies,commercial_v2_profiles,commercial_v2_players,commercial_v2_policies,commercial_v2_approvals,commercial_v2_usage_runs,...publicWorkspace}=workspace;
         if(path==='/api/bootstrap'&&method==='GET')return reply(res,200,{
           development:true,environment:'development',production_enabled:false,identity:identity(session),
           summary:{operators:workspace.operators.length,games:workspace.games.length,sessions:workspace.sessions.length,rounds:2,pending_releases:workspace.releases.filter(item=>['requested','validated'].includes(item.status)).length},
-          ...publicWorkspace,finance_summary:financeSummary(finance,clock()),finance_source:sourceReadiness(),commercial_v2:commercialV2?{enabled:true,synthetic_only:true,currencies:currencyVersions(workspace),...workspaceV2View(workspace),policies:samplePolicies(workspace),approvals:sampleApprovals(workspace)}:{enabled:false},updated_at:clock()
+          ...publicWorkspace,finance_summary:financeSummary(finance,clock()),finance_source:sourceReadiness(),commercial_v2:commercialV2?{enabled:true,synthetic_only:true,currencies:currencyVersions(workspace),...workspaceV2View(workspace),policies:samplePolicies(workspace),approvals:sampleApprovals(workspace),usage_runs:sampleUsageRuns(workspace)}:{enabled:false},updated_at:clock()
         });
         if(path==='/api/logout'&&method==='POST') {
           removeSession(hash(raw));return reply(res,200,{success:true,development:true},{'Set-Cookie':cookie('xdplay_dev_session','',0)});
@@ -322,6 +323,16 @@ export function createDevelopmentServer({env=process.env,clock=Date.now}={}) {
             let result;const data=await body(req);
             try{result=simulatePolicy(workspace,data,clock());}catch(e){fail(e.message==='APPROVED_POLICY_REQUIRED'?409:422,e.message);}
             return reply(res,200,result);
+          }
+          if(path==='/api/commercial-v2/usage-runs'&&method==='GET')return reply(res,200,{runs:sampleUsageRuns(workspace),synthetic_only:true,commercial_invoice_eligible:false});
+          if(path==='/api/commercial-v2/usage-runs'&&method==='POST'){
+            permission(session,'operators:write');
+            const data=await body(req),before=sampleUsageRuns(workspace).length;
+            let run;try{run=runSampleUsage(workspace,data,clock());}
+            catch(e){fail(e.message==='IDEMPOTENCY_CONFLICT'?409:e.message==='OPERATOR_NOT_FOUND'?404:422,e.message);}
+            const created=sampleUsageRuns(workspace).length!==before;
+            if(created){audit(workspace,'development.commercial_v2.synthetic_usage_reconciled',session.role,clock());saveSession(hash(raw));}
+            return reply(res,created?201:200,{run,synthetic_only:true,commercial_invoice_eligible:false});
           }
           if(path==='/api/commercial-v2/simulate'&&method==='POST'){
             const data=await body(req);let result;

@@ -95,3 +95,20 @@ test('local access evidence is issued once on successful redemption, not launch 
  assert.throws(()=>redeem(f.core,revoked));
  assert.equal(count(),1);
 });
+
+test('protected access reconciliation checks only scoped session evidence and persists immutable checks',t=>{
+ const f=fixture(t),a=f.op('op_v2test_alpha'),b=f.op('op_v2test_beta'),c=f.core;
+ c.identityRehearsal.saveDisplay(a.id,config());c.identityRehearsal.saveDisplay(b.id,config());
+ const one=launch(c,a.id);redeem(c,one);
+ launch(c,a.id);redeem(c,launch(c,b.id));
+ const report=c.identityRehearsal.reconcileAccess(a.id);
+ assert.equal(report.status,'matched');assert.equal(report.matched_accesses,1);assert.equal(report.unredeemed_sessions,1);assert.equal(report.checked_sessions,2);assert.equal(report.commercial_invoice_eligible,false);
+ assert.equal(c.identityRehearsal.reconcileAccess(b.id).matched_accesses,1);
+ // Simulate a historical redeemed session whose access evidence is missing.
+ const incomplete=launch(c,a.id);
+ c.run("UPDATE sessions SET redeem_request='synthetic-missing-proof' WHERE id=?",incomplete.session_id);
+ const mismatch=c.identityRehearsal.reconcileAccess(a.id);
+ assert.equal(mismatch.status,'attention');assert.ok(mismatch.issues.some(i=>i.code==='MISSING_ACCESS'));
+ f.restart();assert.equal(f.core.get('SELECT COUNT(*) n FROM v2_test_access_checks').n,3);
+ assert.throws(()=>f.core.run('DELETE FROM v2_test_access_checks WHERE id=?',report.id),/immutable/);
+});

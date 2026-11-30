@@ -8,7 +8,7 @@ const DEFAULT_ROLES = [
   {id:'approver',label:'Approver',description:'Review requests and simulate independent approval.',mark:'AP'},
   {id:'auditor',label:'Auditor',description:'Explore sample sessions, activity and reports with read access.',mark:'AU'}
 ];
-const ROUTES = {overview:'Overview',games:'Games',operators:'Operators',ledger:'Sessions & Ledger',releases:'Releases',finance:'Finance & Billing',commercial:'Commercial V2',identityV2:'Operators & Identity V2',policyV2:'Billing Policies V2',staff:'Staff Roles'};
+const ROUTES = {overview:'Overview',games:'Games',operators:'Operators',ledger:'Sessions & Ledger',releases:'Releases',finance:'Finance & Billing',commercial:'Commercial V2',identityV2:'Operators & Identity V2',policyV2:'Billing Policies V2',usageV2:'Usage & Reconciliation',staff:'Staff Roles'};
 const PERMISSION_GROUPS = [
   ['View sample reports',null],['Manage operators','operators:write'],['Manage game settings','games:write'],
   ['Request & validate releases','release:request'],['Approve & reject releases','release:approve'],['Manage demo billing','finance:manage'],['Issue demo invoices','finance:issue'],['Reset sample workspace','workspace:reset']
@@ -456,7 +456,33 @@ document.addEventListener('submit',async event=>{
  finally{submit.disabled=false;}
 });
 
-const renderers = {overview:overviewPage,games:gamesPage,operators:operatorsPage,ledger:ledgerPage,releases:releasesPage,finance:financePage,commercial:commercialPage,identityV2:identityV2Page,policyV2:policyV2Page,staff:staffPage};
+function usageV2Page(){
+ const v2=state.data?.commercial_v2;if(!v2?.enabled)return pageHeading('USAGE <em>RECONCILIATION.</em>','Feature disabled.')+empty('Preview unavailable.');
+ const runs=v2.usage_runs||[],configs=v2.currencies||[];
+ const options=configs.flatMap(c=>{const op=state.data.operators.find(o=>o.id===c.operator_id);return (op?.games||[]).map(g=>'<option value="'+escapeHTML(c.operator_id+'|'+g+'|'+c.version)+'">'+escapeHTML(operatorName(c.operator_id)+' / '+g+' / currency v'+c.version)+'</option>');}).join('');
+ const form=can('operators:write')&&options?'<form id="v2-usage-run" class="v2-form"><h2>Controlled reconciliation rehearsal</h2><p>Generate isolated synthetic provider and operator fixture records. No wallet, actual game round, signed operator evidence or payment is involved.</p><div class="v2-fields"><label>Operator / game / snapshot<select name="scope">'+options+'</select></label><label>Evidence scenario<select name="scenario"><option value="mixed">Mixed scenarios</option><option value="matched">Matched</option><option value="missing">Missing receipt</option><option value="duplicate">Duplicate receipt</option><option value="amount">Amount mismatch</option><option value="currency">Currency mismatch</option><option value="pending">Pending</option><option value="reversed">Reversed</option><option value="unexpected">Unexpected receipt</option></select></label></div><button type="submit" class="button button-primary">Generate & reconcile test records</button><p id="v2-usage-status" role="status"></p></form>':empty(options?'Read-only role.':'Configure a sample currency snapshot first.');
+ const history=runs.length?table(['RUN','OPERATOR / GAME','SCENARIO','STATUS','MATCHED','ISSUES'],[...runs].reverse().map(r=>'<tr><td>'+escapeHTML(r.run_id.slice(0,18))+'<small>'+escapeHTML(dateLabel(r.created_at))+'</small></td><td>'+escapeHTML(operatorName(r.operator_id))+'<small>'+escapeHTML(r.game_id)+'</small></td><td>'+escapeHTML(r.scenario)+'</td><td>'+escapeHTML(r.result.status)+'</td><td>'+escapeHTML(r.result.matched_count)+'</td><td>'+escapeHTML(r.result.issues.length)+'</td></tr>')):empty('No reconciliation rehearsals yet.');
+ const last=runs.at(-1);
+ const details=last?'<section class="panel"><h2>Latest run · '+escapeHTML(last.result.status)+'</h2><p>Currency snapshot v'+escapeHTML(last.currency_version)+' · Commercial invoice eligible: NO</p>'+table(['REFERENCE','STATUS','ISSUES'],last.result.results.map(r=>'<tr><td>'+escapeHTML(r.reference)+'</td><td>'+escapeHTML(r.status)+'</td><td>'+escapeHTML(r.codes.join(', ')||'None')+'</td></tr>'))+'<h3>Matched amounts by currency (minor units)</h3>'+table(['CURRENCY','COUNT','GROSS','RETURNS','NET'],last.result.matched_totals_by_currency.map(t=>'<tr><td>'+escapeHTML(t.currency)+' / '+escapeHTML(t.scale)+'</td><td>'+escapeHTML(t.count)+'</td><td>'+escapeHTML(t.gross_minor)+'</td><td>'+escapeHTML(t.returns_minor)+'</td><td>'+escapeHTML(t.net_minor)+'</td></tr>'))+'</section>':'';
+ return pageHeading('USAGE <em>RECONCILIATION.</em>','Append-only sample evidence runs and discrepancy detection.')+sampleBanner('SYNTHETIC ONLY. A matched fixture is not independently verified operator usage and never becomes billable.')+form+details+'<section class="panel"><h2>Run history</h2>'+history+'</section>';
+}
+document.addEventListener('submit',async event=>{
+ const form=event.target;if(form.id!=='v2-usage-run')return;
+ event.preventDefault();if(!form.reportValidity())return;
+ const submit=form.querySelector('[type=submit]');if(submit.disabled)return;submit.disabled=true;
+ const values=Object.fromEntries(new FormData(form));
+ const [operator_id,game_id,version]=values.scope.split('|');
+ // Keep the same key when retrying an uncertain request with the same inputs.
+ const requestKey=JSON.stringify([operator_id,game_id,version,values.scenario]);
+ if(form.dataset.requestKey!==requestKey){form.dataset.requestKey=requestKey;form.dataset.requestId='test_'+crypto.randomUUID();}
+ try{
+  await post('/api/commercial-v2/usage-runs',{operator_id,game_id,currency_version:Number(version),scenario:values.scenario,request_id:form.dataset.requestId});
+  await loadWorkspace();notice('Synthetic reconciliation saved.');
+ }catch(e){const status=$('v2-usage-status');if(status)status.textContent=e.message;notice(e.message,true);}
+ finally{submit.disabled=false;}
+});
+
+const renderers = {overview:overviewPage,games:gamesPage,operators:operatorsPage,ledger:ledgerPage,releases:releasesPage,finance:financePage,commercial:commercialPage,identityV2:identityV2Page,policyV2:policyV2Page,usageV2:usageV2Page,staff:staffPage};
 
 function renderPage() {
   if (!state.data || !state.identity) return;

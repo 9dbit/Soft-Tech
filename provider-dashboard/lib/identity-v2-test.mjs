@@ -74,6 +74,26 @@ export class IdentityRehearsal {
   }
   return {usage_id:old.usage_id,session_id:old.session_id,operator_id:old.operator_id,xdplay_player_id:old.identity_id,game_id:old.game_id,currency_version:old.currency_version,redeemed_at:old.redeemed_at,synthetic_only:true,commercial_invoice_eligible:false};
  }
+ // Compare the existing protected local session source with the independent
+ // access journal. No new launch, wallet operation or financial evidence.
+ reconcileAccess(operatorId){
+  const c=this.core,op=c.operator(operatorId);this.validateOperator(op);
+  return c.transaction(()=>{
+   const snapshots=c.all('SELECT v.session_id,v.operator_id,v.identity_id,v.currency_version,s.game_id,s.redeem_request,s.created_at,s.expires_at,a.usage_id,a.operator_id AS evidence_operator,a.identity_id AS evidence_identity,a.game_id AS evidence_game,a.currency_version AS evidence_currency_version,a.redeemed_at FROM v2_test_session_snapshots v JOIN sessions s ON s.id=v.session_id LEFT JOIN v2_test_access_evidence a ON a.session_id=v.session_id WHERE v.operator_id=? ORDER BY v.session_id LIMIT 1001',operatorId);
+   const complete=snapshots.length<=1000,rows=snapshots.slice(0,1000),issues=[];
+   let matched=0,unredeemed=0;
+   for(const r of rows){
+    if(!r.redeem_request){unredeemed++;if(r.usage_id)issues.push({session_id:r.session_id,code:'UNEXPECTED_ACCESS'});continue;}
+    if(!r.usage_id){issues.push({session_id:r.session_id,code:'MISSING_ACCESS'});continue;}
+    if(r.evidence_operator!==r.operator_id||r.evidence_identity!==r.identity_id||r.evidence_game!==r.game_id||r.evidence_currency_version!==r.currency_version||r.redeemed_at<r.created_at||r.redeemed_at>r.expires_at){issues.push({session_id:r.session_id,code:'ACCESS_MISMATCH'});continue;}
+    matched++;
+   }
+   if(!complete)issues.push({code:'INCOMPLETE_SCOPE'});
+   const result={id:'check_'+randomUUID(),operator_id:op.id,checked_at:c.clock(),complete,checked_sessions:rows.length,matched_accesses:matched,unredeemed_sessions:unredeemed,status:!complete?'incomplete':issues.length?'attention':rows.length?'matched':'no_activity',issues,synthetic_only:true,commercial_invoice_eligible:false};
+   c.run('INSERT INTO v2_test_access_checks VALUES(?,?,?,?)',result.id,op.id,result.checked_at,JSON.stringify(result));
+   return result;
+  });
+ }
  view(sessionId,operatorId){
   const row=this.core.get('SELECT i.id,i.fingerprint,v.version,v.config_json FROM v2_test_session_snapshots s JOIN v2_test_identities i ON i.id=s.identity_id AND i.operator_id=s.operator_id JOIN v2_test_currency_versions v ON v.version=s.currency_version AND v.operator_id=s.operator_id WHERE s.session_id=? AND s.operator_id=?',sessionId,operatorId);
   if(!row)return {};

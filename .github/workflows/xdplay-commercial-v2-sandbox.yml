@@ -23,7 +23,7 @@ jobs:
         with:
           node-version: '24'
       - run: node --check development/server.mjs && node --check development/public/app.js
-      - run: node --test test/commercial-v2.test.mjs test/workspace-v2.test.mjs test/policy-v2.test.mjs test/development-http.test.mjs test/identity-v2-test.test.mjs
+      - run: node --test test/commercial-v2.test.mjs test/workspace-v2.test.mjs test/policy-v2.test.mjs test/usage-v2.test.mjs test/development-http.test.mjs test/identity-v2-test.test.mjs
       - run: node --test --test-concurrency=1 test/core.test.mjs test/operator-http.test.mjs test/deployment-identity.test.mjs
       - run: node --test --test-concurrency=1 test/staff-auth.test.mjs test/staff-http.test.mjs test/shared-bootstrap-auth.test.mjs
       - name: Install browser QA dependencies

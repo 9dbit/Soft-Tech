@@ -484,3 +484,19 @@ test('sample policy API validates role, effective version and hierarchy without 
  assert.equal(state.commercial_v2.policies.length,3);assert.equal(state.commercial_v2.approvals.length,3);
  assert.equal(Object.hasOwn(state,'commercial_v2_policies'),false);
 });
+
+test('synthetic usage runs: workspace scope, permissions, mismatch persistence and replay',async t=>{
+ const f=await fixture(t),b=f.browser(),other=f.browser();await b.login('owner');await other.login('owner');
+ expectStatus(await b.call('/api/commercial-v2/currencies',{method:'POST',body:v2Config()}),201);
+ const data={request_id:'test_12345678-1234-4234-8234-123456789abc',operator_id:'op_dev_alpha',game_id:'uno-luck',currency_version:1,scenario:'mixed'};
+ const first=expectStatus(await b.call('/api/commercial-v2/usage-runs',{method:'POST',body:data}),201).run;
+ assert.equal(first.result.status,'attention');assert.equal(first.result.matched_count,1);assert.equal(first.commercial_invoice_eligible,false);
+ const second=expectStatus(await b.call('/api/commercial-v2/usage-runs',{method:'POST',body:data}),200).run;
+ assert.deepEqual(first,second);
+ expectStatus(await b.call('/api/commercial-v2/usage-runs',{method:'POST',body:{...data,scenario:'matched'}}),409);
+ assert.equal(expectStatus(await b.call('/api/commercial-v2/usage-runs'),200).runs.length,1);
+ assert.deepEqual(expectStatus(await other.call('/api/commercial-v2/usage-runs'),200).runs,[]);
+ expectStatus(await b.call('/api/development/switch-role',{method:'POST',body:{role:'auditor'}}),200);
+ expectStatus(await b.call('/api/commercial-v2/usage-runs',{method:'POST',body:data}),403);
+ const bootstrap=expectStatus(await b.call('/api/bootstrap'),200);assert.equal(bootstrap.commercial_v2.usage_runs.length,1);assert.equal(Object.hasOwn(bootstrap,'commercial_v2_usage_runs'),false);
+});

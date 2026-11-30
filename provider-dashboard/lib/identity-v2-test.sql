@@ -61,3 +61,12 @@ CREATE TRIGGER IF NOT EXISTS v2_test_access_immutable_update BEFORE UPDATE ON v2
  BEGIN SELECT RAISE(ABORT,'v2 records are immutable'); END;
 CREATE TRIGGER IF NOT EXISTS v2_test_access_immutable_delete BEFORE DELETE ON v2_test_access_evidence
  BEGIN SELECT RAISE(ABORT,'v2 records are immutable'); END;
+
+-- Append-only audit of the existing synthetic access journal; no financial record.
+CREATE TABLE IF NOT EXISTS v2_test_access_checks(
+ id TEXT PRIMARY KEY,operator_id TEXT NOT NULL REFERENCES operators(id),checked_at INTEGER NOT NULL,result_json TEXT NOT NULL
+);
+CREATE TRIGGER IF NOT EXISTS v2_test_access_checks_immutable_update BEFORE UPDATE ON v2_test_access_checks
+ BEGIN SELECT RAISE(ABORT,'v2 records are immutable'); END;
+CREATE TRIGGER IF NOT EXISTS v2_test_access_checks_immutable_delete BEFORE DELETE ON v2_test_access_checks
+ BEGIN SELECT RAISE(ABORT,'v2 records are immutable'); END;
