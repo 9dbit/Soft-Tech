@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {mkdtempSync,rmSync} from 'node:fs';
+import {mkdtempSync,rmSync,mkdirSync,writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {generateKeyPairSync,randomUUID} from 'node:crypto';
@@ -65,6 +65,13 @@ test('signed operator statement matches local access and round journals, immutab
  const exported=f.e.signedReport(OP,reports[0].id,f.reportKey,f.reportKeys.privateKey);
  assert.equal(verifyEvidence('XDPLAY_SYNTHETIC_REPORT_V1',exported.payload,exported.signature,f.reportKeys.publicKey),true);
  assert.equal(verifyEvidence('XDPLAY_SYNTHETIC_REPORT_V1',{...exported.payload,commercial_invoice_eligible:true},exported.signature,f.reportKeys.publicKey),false);
+ // Export only the synthetic test artifact; no private key, token, or wallet.
+ if(process.env.XDPLAY_QA_EXPORT==='1'){
+  const out='qa-artifacts/xdplay-evidence';
+  mkdirSync(out,{recursive:true});
+  const proof={notice:'Local synthetic QA only; keys are ephemeral test keys, not operator production credentials or a chain of trust.',operator_public_key:f.operatorKeys.publicKey.export({format:'pem',type:'spki'}),report_public_key:f.reportKeys.publicKey.export({format:'pem',type:'spki'}),statement:packet,signed_report:exported};
+  writeFileSync(join(out,'signed-evidence-rehearsal.json'),JSON.stringify(proof,null,2)+'\n',{mode:0o600});
+ }
  assert.throws(()=>f.c.run('UPDATE v2_test_usage_journal SET record_json=?','{}'),/immutable/);
  f.restart();assert.equal(f.e.runDue(OP).length,0);assert.equal(f.e.ingest(packet).replayed,true);
  assert.equal(f.e.reconcile(OP,result.statement_id).simulated_fee_by_policy[0].fee_minor,'20000');

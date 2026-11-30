@@ -69,6 +69,7 @@ try{
   await page.locator('#role-switch').selectOption('owner');
   await route(page,'usageV2');
   await page.locator('#v2-usage-run').waitFor();
+  assert.match(await page.locator('#protected-evidence-boundary').innerText(),/isolated local Core QA engine/);
   const run=await submit(page,'#v2-usage-run','/api/commercial-v2/usage-runs');
   assert.equal(run.run.result.status,'attention');
   assert.equal(run.run.result.matched_count,1);

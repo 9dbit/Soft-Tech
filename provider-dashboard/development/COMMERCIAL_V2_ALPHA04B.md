@@ -32,3 +32,10 @@ blocks new statements, retains historical signature verification. No live
 staff approval, production signing key provisioning, or independent operator
 qualification is claimed. Corrections/overlapping statements, credit notes,
 external wallet receipts and full source adapters remain future work.
+
+The CI suite can export an actual signed JSON test fixture and its signed
+reconciliation report with public test keys when XDPLAY_QA_EXPORT=1. The
+artifact is useful for independently reproducing signature verification, but
+does not prove real operator identity or external wallet evidence. No private
+keys or launch credentials are exported. The hosted Development dashboard
+explicitly displays that protected ingestion is local-test-only.
