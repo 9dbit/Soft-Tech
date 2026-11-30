@@ -8,7 +8,7 @@ const DEFAULT_ROLES = [
   {id:'approver',label:'Approver',description:'Review requests and simulate independent approval.',mark:'AP'},
   {id:'auditor',label:'Auditor',description:'Explore sample sessions, activity and reports with read access.',mark:'AU'}
 ];
-const ROUTES = {overview:'Overview',games:'Games',operators:'Operators',ledger:'Sessions & Ledger',releases:'Releases',finance:'Finance & Billing',staff:'Staff Roles'};
+const ROUTES = {overview:'Overview',games:'Games',operators:'Operators',ledger:'Sessions & Ledger',releases:'Releases',finance:'Finance & Billing',commercial:'Commercial V2',staff:'Staff Roles'};
 const PERMISSION_GROUPS = [
   ['View sample reports',null],['Manage operators','operators:write'],['Manage game settings','games:write'],
   ['Request & validate releases','release:request'],['Approve & reject releases','release:approve'],['Manage demo billing','finance:manage'],['Issue demo invoices','finance:issue'],['Reset sample workspace','workspace:reset']
@@ -329,7 +329,50 @@ function financeTransitionDialog(id,action) {
   openDialog(label.toUpperCase(),'<p><strong>'+escapeHTML(i.number)+'</strong> · '+escapeHTML(operatorName(i.operator_id))+'</p><p>'+escapeHTML(label)+'? This changes only sample invoice status and does not create a legal invoice or confirm a real payment.</p><p class="form-error" id="form-error" role="alert"></p><div class="dialog-footer">'+button('Cancel','data-close-dialog','quiet')+button(label,'data-finance-confirm="'+action+'" data-id="'+escapeHTML(id)+'"','primary')+'</div>');
 }
 
-const renderers = {overview:overviewPage,games:gamesPage,operators:operatorsPage,ledger:ledgerPage,releases:releasesPage,finance:financePage,staff:staffPage};
+function commercialPage(){
+  if(!state.data?.commercial_v2?.enabled)return pageHeading('COMMERCIAL <em>V2.</em>','Feature disabled in this workspace.')+empty('Commercial V2 preview is unavailable.');
+  const configs=state.data.commercial_v2.currencies||[];
+  const options=state.data.operators.map(op=>'<option value="'+escapeHTML(op.id)+'">'+escapeHTML(op.name)+'</option>').join('');
+  const versionOptions=configs.map(c=>'<option value="'+escapeHTML(c.operator_id)+'|'+escapeHTML(c.version)+'">'+escapeHTML(operatorName(c.operator_id))+' / v'+escapeHTML(c.version)+' / '+escapeHTML(c.invoice.code)+'</option>').join('');
+  const field=(name,label,value,kind='text')=>'<label>'+escapeHTML(label)+'<input name="'+name+'" type="'+kind+'" value="'+escapeHTML(value)+'" required '+(kind==='number'?'min="0" max="10000" step="1"':'maxlength="32"')+'></label>';
+  const moneyFields=(prefix,label,code,rate)=>field(prefix+'_code',label+' code',code)+field(prefix+'_scale','Minor-unit precision','0','number')+field(prefix+'_rate_n','Rate numerator',rate)+field(prefix+'_rate_d','Rate denominator','1');
+  const setup=can('operators:write')?'<form id="commercial-currency-form" class="panel"><h2>Currency configuration</h2><p>Each save appends a new synthetic version. Rates are target minor units per transaction minor unit. This does not modify existing game settings or balances.</p><div class="filter-row"><label>Operator<select name="operator_id">'+options+'</select></label>'+field('transaction_code','Transaction code','TESTCOIN')+field('transaction_scale','Transaction precision','0','number')+'</div><h3>Display currency</h3><div class="filter-row">'+moneyFields('display','Display','TESTCOIN','1')+field('display_name','Display name','Test coin')+field('display_symbol','Symbol','TC')+'</div><h3>Reference valuation</h3><div class="filter-row">'+moneyFields('reference','Reference','IDR','100')+'</div><h3>Invoice denomination (hypothetical)</h3><div class="filter-row">'+moneyFields('invoice','Invoice','IDR','100')+field('locale','Locale','id-ID')+'<label>Rounding<select name="rounding"><option>HALF_UP</option><option>HALF_EVEN</option><option>DOWN</option></select></label></div><button class="button button-primary" type="submit">Save sample currency version</button><p id="commercial-config-feedback" role="status"></p></form>':empty('Read-only role. Switch to Owner or Operator to configure sample currencies.');
+  const history=configs.length?table(['OPERATOR','VERSION','TRANSACTION','DISPLAY','REFERENCE','INVOICE'],configs.map(c=>'<tr><td>'+escapeHTML(operatorName(c.operator_id))+'</td><td>v'+escapeHTML(c.version)+'<small>'+escapeHTML(dateLabel(c.effective_at))+'</small></td><td>'+escapeHTML(c.transaction.code)+'</td><td>'+escapeHTML(c.display.code)+'</td><td>'+escapeHTML(c.reference.code)+'</td><td>'+escapeHTML(c.invoice.code)+'<small>'+escapeHTML(c.invoice.rate.numerator)+' / '+escapeHTML(c.invoice.rate.denominator)+'</small></td></tr>')):empty('No sample currency versions saved yet.');
+  const simulator=configs.length?'<form id="commercial-simulator-form" class="panel"><h2>Billing simulator</h2><p>Hypothetical amounts only. No source-verified revenue, invoice issuance, contract activation or real payments.</p><div class="filter-row"><label>Currency snapshot<select name="snapshot">'+versionOptions+'</select></label><label>Model<select name="model"><option value="gross_usage">Gross usage</option><option value="net_consumption">Net consumption</option><option value="purchase_revenue">Purchase revenue sharing</option><option value="fixed_usage">Fixed access fee</option></select></label>'+field('gross_minor','Hypothetical gross minor units','1000')+field('returns_minor','Eligible returns minor units','200')+field('purchase_invoice_minor','Hypothetical purchase revenue (invoice minor units)','200000')+field('access_count','Hypothetical unique access count','4')+field('fee_bps','Fee basis points (2000 = 20%)','2000','number')+field('fixed_invoice_minor','Fixed fee (invoice minor units)','500')+'</div><button class="button button-primary" type="submit">Calculate sample fee</button><p id="commercial-simulator-feedback" role="status"></p><pre id="commercial-simulator-result" style="white-space:pre-wrap" aria-live="polite"></pre></form>':empty('Save a sample currency configuration before running the simulator.');
+  return pageHeading('COMMERCIAL <em>V2.</em>','Versioned currency configuration and exact-rational fee simulation.')+sampleBanner('SYNTHETIC TEST CURRENCY ONLY. Production admission is locked. This preview cannot connect a real operator wallet or issue a commercial invoice.')+setup+'<section class="panel"><h2>Currency version history</h2>'+history+'</section>'+simulator;
+}
+
+document.addEventListener('submit',async event=>{
+  const form=event.target;
+  if(!['commercial-currency-form','commercial-simulator-form'].includes(form.id))return;
+  event.preventDefault();
+  if(!form.reportValidity())return;
+  const submit=form.querySelector('[type=submit]');
+  if(submit.disabled)return;
+  submit.disabled=true;
+  const values=Object.fromEntries(new FormData(form));
+  const feedback=$(form.id==='commercial-currency-form'?'commercial-config-feedback':'commercial-simulator-feedback');
+  feedback.textContent='Processing sample request…';
+  try{
+    if(form.id==='commercial-currency-form'){
+      const records=state.data.commercial_v2.currencies.filter(x=>x.operator_id===values.operator_id);
+      values.expected_version=records.at(-1)?.version||0;
+      for(const key of ['transaction_scale','display_scale','reference_scale','invoice_scale'])values[key]=Number(values[key]);
+      await post('/api/commercial-v2/currencies',values);
+      await loadWorkspace();
+      notice('Sample currency version saved.');
+    }else{
+      const [operator_id,v]=values.snapshot.split('|');
+      delete values.snapshot;
+      const result=await post('/api/commercial-v2/simulate',{...values,operator_id,currency_version:Number(v),fee_bps:Number(values.fee_bps)});
+      $('commercial-simulator-result').textContent='SAMPLE FEE: '+result.fee_minor+' '+result.invoice_currency+' minor units\nInvoice precision: '+result.invoice_scale+'\nTransaction gross: '+result.gross_minor+' '+result.currency_snapshot.transaction.code+' minor units\nNet: '+result.net_minor+'\nDisplay gross: '+result.display_gross_minor+' '+result.currency_snapshot.display.code+'\nReference gross: '+result.reference_gross_minor+' '+result.currency_snapshot.reference.code+'\nCurrency snapshot v'+result.currency_version+'\nCommercial invoice eligible: NO';
+      feedback.textContent='Synthetic calculation completed.';
+    }
+  }catch(error){feedback.textContent=error.message;notice(error.message,true);}
+  finally{submit.disabled=false;}
+});
+
+const renderers = {overview:overviewPage,games:gamesPage,operators:operatorsPage,ledger:ledgerPage,releases:releasesPage,finance:financePage,commercial:commercialPage,staff:staffPage};
 
 function renderPage() {
   if (!state.data || !state.identity) return;

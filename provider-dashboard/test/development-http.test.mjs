@@ -386,3 +386,37 @@ test('external Genesis usage cannot be fabricated or imported into passwordless 
  assert.deepEqual(after.finance.invoices,boot.finance.invoices);
  assert.deepEqual(after.transactions,boot.transactions);
 });
+
+
+const v2Config=(extra={})=>({operator_id:'op_dev_alpha',expected_version:0,transaction_code:'TESTCOIN',transaction_scale:0,display_code:'TESTCOIN',display_scale:0,display_name:'Test coin',display_symbol:'TC',display_rate_n:'1',display_rate_d:'1',reference_code:'IDR',reference_scale:0,reference_rate_n:'100',reference_rate_d:'1',invoice_code:'IDR',invoice_scale:0,invoice_rate_n:'100',invoice_rate_d:'1',rounding:'HALF_UP',locale:'id-ID',...extra});
+const v2Sim=(extra={})=>({operator_id:'op_dev_alpha',currency_version:1,model:'gross_usage',gross_minor:'1000',returns_minor:'200',purchase_invoice_minor:'200000',access_count:'4',fee_bps:2000,fixed_invoice_minor:'500',...extra});
+test('commercial V2 preview: session/CSRF/role boundaries, exact calculations and workspace isolation',async t=>{
+ const f=await fixture(t),owner=f.browser(),other=f.browser(),auditor=f.browser();
+ expectStatus(await owner.call('/api/commercial-v2/currencies'),401);
+ await owner.login('owner');await other.login('owner');await auditor.login('auditor');
+ expectStatus(await auditor.call('/api/commercial-v2/currencies',{method:'POST',body:v2Config()}),403);
+ expectStatus(await owner.call('/api/commercial-v2/currencies',{method:'POST',body:v2Config(),withCsrf:false}),403);
+ expectStatus(await owner.call('/api/commercial-v2/currencies',{method:'POST',body:v2Config(),origin:false}),403);
+ const saved=expectStatus(await owner.call('/api/commercial-v2/currencies',{method:'POST',body:v2Config()}),201);
+ assert.equal(saved.currency.version,1);assert.equal(saved.synthetic_only,true);
+ expectStatus(await owner.call('/api/commercial-v2/currencies',{method:'POST',body:v2Config()}),409);
+ const read=expectStatus(await owner.call('/api/bootstrap'),200);
+ assert.equal(read.commercial_v2.currencies.length,1);
+ assert.deepEqual(expectStatus(await other.call('/api/commercial-v2/currencies'),200).currencies,[]);
+ expectStatus(await other.call('/api/commercial-v2/simulate',{method:'POST',body:v2Sim()}),422);
+ const sim=expectStatus(await owner.call('/api/commercial-v2/simulate',{method:'POST',body:v2Sim()}),200);
+ assert.equal(sim.fee_minor,'20000');assert.equal(sim.commercial_invoice_eligible,false);
+ expectStatus(await owner.call('/api/commercial-v2/simulate',{method:'POST',body:v2Sim({source_verified:true})}),422);
+ expectStatus(await owner.call('/api/commercial-v2/evidence',{method:'POST',body:{}}),403);
+ expectStatus(await owner.call('/api/commercial-v2/invoices',{method:'POST',body:{}}),403);
+ expectStatus(await owner.call('/api/development/switch-role',{method:'POST',body:{role:'auditor'}}),200);
+ assert.equal(expectStatus(await owner.call('/api/commercial-v2/simulate',{method:'POST',body:v2Sim({model:'net_consumption'})}),200).fee_minor,'16000');
+ expectStatus(await owner.call('/api/commercial-v2/currencies',{method:'POST',body:v2Config({expected_version:1})}),403);
+});
+test('commercial V2 feature flag disables both reads and writes',async t=>{
+ const f=await fixture(t,{...localEnvironment(),XDPLAY_COMMERCIAL_V2_PREVIEW:'false'}),b=f.browser();
+ await b.login('owner');
+ assert.equal(expectStatus(await b.call('/api/bootstrap'),200).commercial_v2.enabled,false);
+ expectStatus(await b.call('/api/commercial-v2/currencies'),404);
+ expectStatus(await b.call('/api/commercial-v2/currencies',{method:'POST',body:v2Config()}),404);
+});
