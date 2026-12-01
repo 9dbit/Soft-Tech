@@ -1,6 +1,8 @@
-/* Creates only synthetic internal qualification credentials. This is never staff
+/* Creates only internal test qualification credentials. This is never staff
    authentication, release approval, external-operator certification or production enablement. */
 import {timingSafeEqual,createHash} from 'node:crypto';
+import {catalog} from './catalog.mjs';
+import {normalizeDisplayConfig} from '../sdk/currency-display.mjs';
 const same=(a,b)=>timingSafeEqual(createHash('sha256').update(String(a)).digest(),createHash('sha256').update(String(b)).digest());
 function need(ok,message){if(!ok)throw Error('Qualification bootstrap: '+message);}
 export async function bootstrapQualification(core,{fetchImpl=fetch}={}){
@@ -18,9 +20,17 @@ export async function bootstrapQualification(core,{fetchImpl=fetch}={}){
  need((wallet.protocol==='https:'||local)&&!wallet.username&&!wallet.password&&!wallet.search&&!wallet.hash&&wallet.pathname==='/','wallet must be a dedicated origin');
  const allowlist=String(env.CORE_QUALIFICATION_WALLET_ORIGINS||'').split(',').map(x=>x.trim()).filter(Boolean);need(allowlist.includes(wallet.origin),'wallet origin is not explicitly allowlisted');
  const currency=config.currency||'VCOIN',scale=config.scale??2;need(currency==='VCOIN'&&scale===2,'qualification uses virtual test credits only');
+ const games=config.games??['uno-luck','mahjong-wild','skygate-5000'];
+ need(Array.isArray(games)&&games.length>0&&new Set(games).size===games.length&&games.every(id=>catalog.some(g=>g.id===id)),'invalid game catalog');
+ let display;
+ if(config.currency_display!==undefined){
+  need(!!core.operatorV2,'protected operator display is not enabled');
+  try{display=normalizeDisplayConfig(config.currency_display);}catch{throw Error('Qualification bootstrap: invalid display configuration');}
+  need(display.transaction.code===currency&&display.transaction.scale===scale,'display transaction currency mismatch');
+ }
  const walletURL=wallet.origin+'/wallet',now=core.clock();let existing=core.get('SELECT * FROM operators WHERE id=?',opId);
  if(!existing){
-  const created=core.createOperator({name:'Soft Tech Internal Wallet Qualification',games:['uno-luck','mahjong-wild','skygate-5000'],currency,scale,wallet_mode:'seamless',wallet_url:walletURL,protocol_version:2,return_origins:[env.CORE_PUBLIC_ORIGIN],initial_minor:'0',max_stake_minor:'10000000',max_payout_minor:'1000000000000'},'system:qualification',{internal:true,id:opId});
+  core.createOperator({name:'Soft Tech Internal Wallet Qualification',games,currency,scale,wallet_mode:'seamless',wallet_url:walletURL,protocol_version:2,return_origins:[env.CORE_PUBLIC_ORIGIN],initial_minor:'0',max_stake_minor:'10000000',max_payout_minor:'1000000000000',...(config.currency_display!==undefined?{currency_display:config.currency_display}:{})},'system:qualification',{internal:true,id:opId});
   core.transaction(()=>{
    core.run('UPDATE api_keys SET revoked_at=? WHERE operator_id=?',now,opId);
    core.run('INSERT INTO api_keys VALUES(?,?,?,?,?,?)',credentials.key_id,opId,core.vault.seal(credentials.secret),JSON.stringify(['games:read','sessions:write','reports:read']),null,now);
@@ -32,6 +42,8 @@ export async function bootstrapQualification(core,{fetchImpl=fetch}={}){
   existing=core.get('SELECT * FROM operators WHERE id=?',opId);
  }
  need(existing.internal===1&&existing.environment===identity.environment&&existing.wallet_mode==='seamless'&&existing.wallet_url===walletURL&&existing.currency===currency&&existing.scale===scale,'existing operator configuration mismatch');
+ need(same(JSON.stringify([...JSON.parse(existing.games_json)].sort()),JSON.stringify([...games].sort())),'existing operator games mismatch');
+ if(display){const current=core.operatorV2.current(opId);need(current&&same(JSON.stringify(normalizeDisplayConfig(current)),JSON.stringify(display)),'existing display configuration mismatch');}
  const key=core.get('SELECT * FROM api_keys WHERE id=? AND operator_id=? AND revoked_at IS NULL',credentials.key_id,opId);
  need(key&&same(core.vault.open(key.secret_box),credentials.secret),'existing API credential mismatch');
  need(same(core.vault.open(existing.wallet_secret),credentials.wallet_secret),'existing wallet credential mismatch');

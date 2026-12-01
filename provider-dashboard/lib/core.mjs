@@ -11,10 +11,13 @@ import {corePhases} from './core-phases.mjs';
 import {nativeHealthSummary} from './native-health-summary.mjs';
 import {IdentityRehearsal,identityTestEnabled,referenceTestWalletURL} from './identity-v2-test.mjs';
 import {ProtectedEvidenceRehearsal,evidenceTestEnabled} from './evidence-v2-test.mjs';
+import {OperatorIdentity,operatorV2Enabled} from './operator-identity.mjs';
+import {operatorUsage} from './operator-usage.mjs';
 const scopes=['games:read','sessions:write','reports:read'];
 const parse=x=>JSON.parse(x);
 export class Core {
  constructor({env=process.env,clock=Date.now,transport=walletCall,phases=corePhases}={}){
+  const protectedV2Enabled=operatorV2Enabled(env);
   const identityRehearsalEnabled=identityTestEnabled(env);
   const evidenceRehearsalEnabled=evidenceTestEnabled(env);
   referenceTestWalletURL(env);
@@ -33,6 +36,7 @@ export class Core {
   if(sentinel){if(this.vault.open(sentinel.value)!=='softtech-core-v1')throw Error('Key mismatch: restore original master key');}
   else this.run('INSERT INTO meta VALUES(?,?)','vault_check',this.vault.seal('softtech-core-v1'));
   this.run("INSERT OR IGNORE INTO meta VALUES('schema_version','1')");
+  this.operatorV2=protectedV2Enabled?new OperatorIdentity(this):null;
   this.identityRehearsal=identityRehearsalEnabled?new IdentityRehearsal(this):null;
   this.evidenceRehearsal=evidenceRehearsalEnabled?new ProtectedEvidenceRehearsal(this):null;
   this.engineKeys=new Map();
@@ -47,7 +51,8 @@ export class Core {
   }
   for(const g of catalog){
    let origin=env[g.env]||'';if(origin)origin=originURL(origin,{allowLocal:this.allowLocal}).origin;
-   this.run(`INSERT INTO games(id,name,origin,original_origin,play_path,cover,source,source_commit) VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET name=excluded.name,origin=CASE WHEN excluded.origin<>'' THEN excluded.origin ELSE games.origin END,cover=excluded.cover,source=excluded.source,source_commit=excluded.source_commit`,g.id,g.name,origin,g.original,g.play,g.cover,g.source,g.sourceCommit);
+   const coverOrigin=origin||this.get('SELECT origin FROM games WHERE id=?',g.id)?.origin;const cover=g.coverPath&&coverOrigin?coverOrigin+g.coverPath:g.cover;
+   this.run(`INSERT INTO games(id,name,origin,original_origin,play_path,cover,source,source_commit) VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET name=excluded.name,origin=CASE WHEN excluded.origin<>'' THEN excluded.origin ELSE games.origin END,cover=excluded.cover,source=excluded.source,source_commit=excluded.source_commit`,g.id,g.name,origin,g.original,g.play,cover,g.source,g.sourceCommit);
   }
  }
  close(){this.journal.close();this.db.close();}
@@ -140,12 +145,13 @@ export class Core {
   });
   return this.get('SELECT * FROM release_requests WHERE id=?',id);
  }
- operatorView(op){return {id:op.id,name:op.name,status:op.status,environment:op.environment,games:parse(op.games_json),game_modes:this.operatorGameModes(op.id),currency:op.currency,scale:op.scale,wallet_mode:op.wallet_mode,wallet_protocol_version:this.get('SELECT version FROM operator_wallet_protocol WHERE operator_id=?',op.id)?.version??1,wallet_url:op.wallet_url,return_origins:parse(op.return_origins_json),initial_minor:op.initial_minor,max_stake_minor:op.max_stake_minor,max_payout_minor:op.max_payout_minor,internal:!!op.internal,created_at:op.created_at};}
+ operatorView(op){return {id:op.id,name:op.name,status:op.status,environment:op.environment,games:parse(op.games_json),game_modes:this.operatorGameModes(op.id),currency:op.currency,scale:op.scale,wallet_mode:op.wallet_mode,wallet_protocol_version:this.get('SELECT version FROM operator_wallet_protocol WHERE operator_id=?',op.id)?.version??1,wallet_url:op.wallet_url,return_origins:parse(op.return_origins_json),initial_minor:op.initial_minor,max_stake_minor:op.max_stake_minor,max_payout_minor:op.max_payout_minor,internal:!!op.internal,created_at:op.created_at,...(this.operatorV2?{currency_display:this.operatorV2.current(op.id)}:{})};}
  createOperator(input,actor='admin',{internal=false,id=null}={}){
   if(!input||typeof input!=='object'||Array.isArray(input))fail(422,'OBJECT_REQUIRED');
   if(this.deploymentIdentity.environment==='production')fail(423,'PRODUCTION_GATES_PENDING');
   const protocolVersion=input.protocol_version??(this.deploymentIdentity.environment==='sandbox'?1:2);
   if(![1,2].includes(protocolVersion)||this.deploymentIdentity.environment!=='sandbox'&&protocolVersion!==2)fail(422,'INVALID_PROTOCOL_VERSION');
+  if(input.currency_display!==undefined&&!this.operatorV2)fail(409,'OPERATOR_V2_NOT_ENABLED');
   const name=text(input.name,'name',{max:80});const gameIds=input.games;
   if(!Array.isArray(gameIds)||!gameIds.length||gameIds.some(g=>!catalog.some(x=>x.id===g))||new Set(gameIds).size!==gameIds.length)fail(422,'INVALID_GAMES');
   const currency=text(input.currency||'VCOIN','currency',{max:12,pattern:/^[A-Z][A-Z0-9]{2,11}$/});const scale=input.scale??2;
@@ -164,6 +170,7 @@ export class Core {
    this.run('INSERT INTO api_keys VALUES(?,?,?,?,?,?)',keyId,opId,this.vault.seal(secret),JSON.stringify(scopes),null,now);
    this.run('INSERT INTO api_key_protocol VALUES(?,?)',keyId,protocolVersion);
    this.run('INSERT INTO operator_wallet_protocol VALUES(?,?)',opId,protocolVersion);
+   this.operatorV2?.initialize(this.operator(opId),input.currency_display,actor);
    this.audit(actor,'operator.created',opId,{wallet_mode:mode,currency,scale,internal});
   });
   return {operator:this.operatorView(this.operator(opId)),credential:{key_id:keyId,secret,scopes,protocol_version:protocolVersion,environment:this.deploymentIdentity.environment,audience:this.deploymentIdentity.deployment_id},...(mode==='seamless'?{wallet_signing_secret:walletSecret}:{}),note:'Secrets are shown only now. Store server-side.'};
@@ -171,9 +178,10 @@ export class Core {
  internalOperator(){let op=this.get("SELECT * FROM operators WHERE id='st-internal'");if(!op){this.createOperator({name:'Soft Tech Internal QA',games:catalog.map(g=>g.id),currency:'VCOIN',scale:2,return_origins:[this.env.CORE_PUBLIC_ORIGIN||'https://soft-tech-provider-panel.up.railway.app']},'system',{internal:true,id:'st-internal'});op=this.operator('st-internal');}return op;}
  updateOperator(id,input,actor='admin'){
   const op=this.operator(id);if(op.internal)fail(409,'INTERNAL_OPERATOR_PROTECTED');
+  if(input.currency_display!==undefined&&!this.operatorV2)fail(409,'OPERATOR_V2_NOT_ENABLED');
   if(input.status!==undefined&&!['enabled','disabled'].includes(input.status))fail(422,'INVALID_STATUS');
   const games=input.games||parse(op.games_json);if(!Array.isArray(games)||games.some(g=>!catalog.some(x=>x.id===g)))fail(422,'INVALID_GAMES');
-  this.transaction(()=>{this.run('UPDATE operators SET status=?,games_json=?,updated_at=? WHERE id=?',input.status||op.status,JSON.stringify([...new Set(games)]),this.clock(),id);this.audit(actor,'operator.updated',id,{status:input.status||op.status,games});});
+  this.transaction(()=>{this.run('UPDATE operators SET status=?,games_json=?,updated_at=? WHERE id=?',input.status||op.status,JSON.stringify([...new Set(games)]),this.clock(),id);if(input.currency_display!==undefined)this.operatorV2.save(this.operator(id),input.currency_display,actor);this.audit(actor,'operator.updated',id,{status:input.status||op.status,games});});
   return this.operatorView(this.operator(id));
  }
  rotateKey(id,actor='admin'){
@@ -229,15 +237,15 @@ export class Core {
    }
    const token=random(36),sid='ss_'+random(24),expires=now+8*3600000;
    this.run('INSERT INTO sessions VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',sid,op.id,pid,gameId,op.currency,op.scale,'created',sha(token),this.vault.seal(token),now+120000,null,returnUrl,now,expires,now,g.version);
-   const v2=this.identityRehearsal?.allowed(op)?this.identityRehearsal.capture(op,playerRef,sid):{};
+   const v2=this.operatorV2?.allowed(op)?this.operatorV2.capture(op,playerRef,sid):this.identityRehearsal?.allowed(op)?this.identityRehearsal.capture(op,playerRef,sid):{};
    const commercial=this.evidenceRehearsal&&this.identityRehearsal.allowed(op)?this.evidenceRehearsal.pinSession(op.id,gameId,sid,now):{};
-   const response={...v2,...commercial,session_id:sid,game_id:gameId,environment:this.deploymentIdentity.environment,deployment_id:this.deploymentIdentity.deployment_id,currency:op.currency,scale:op.scale,launch_url:g.origin+g.play_path+'#softtech_launch='+token,launch_expires_at:new Date(now+120000).toISOString(),expires_at:new Date(expires).toISOString()};
+   const response={...v2,...commercial,session_id:sid,operator_id:op.id,game_id:gameId,provider:'soft-tech',core_deployment_id:this.deploymentIdentity.deployment_id,environment:this.deploymentIdentity.environment,deployment_id:this.deploymentIdentity.deployment_id,currency:op.currency,scale:op.scale,launch_url:g.origin+g.play_path+'#softtech_launch='+token,launch_expires_at:new Date(now+120000).toISOString(),expires_at:new Date(expires).toISOString()};
    this.run('INSERT INTO idempotency VALUES(?,?,?,?,?,?)',op.id,'launch',idem,fingerprint,this.vault.seal(JSON.stringify(response)),now);
    this.audit(actor,'session.created',sid,{operator_id:op.id,game_id:gameId});return response;
   });
  }
  session(id,opId=null,gameId=null){const s=this.get('SELECT * FROM sessions WHERE id=?',id);if(!s||opId&&s.operator_id!==opId||gameId&&s.game_id!==gameId)fail(404,'SESSION_NOT_FOUND');return s;}
- sessionView(s){return {...(this.identityRehearsal?.view(s.id,s.operator_id)??{}),id:s.id,operator_id:s.operator_id,game_id:s.game_id,player_id:s.player_id,currency:s.currency,scale:s.scale,status:s.status==='active'&&s.expires_at<this.clock()?'expired':s.status,expires_at:s.expires_at,created_at:s.created_at,last_seen_at:s.last_seen_at,release:s.release};}
+ sessionView(s){return {...(this.operatorV2?.view(s.id,s.operator_id)??this.identityRehearsal?.view(s.id,s.operator_id)??{}),id:s.id,operator_id:s.operator_id,game_id:s.game_id,provider:'soft-tech',environment:this.deploymentIdentity.environment,core_deployment_id:this.deploymentIdentity.deployment_id,deployment_id:this.deploymentIdentity.deployment_id,player_id:s.player_id,currency:s.currency,scale:s.scale,status:s.status==='active'&&s.expires_at<this.clock()?'expired':s.status,expires_at:s.expires_at,created_at:s.created_at,last_seen_at:s.last_seen_at,release:s.release};}
  revoke(opId,id,actor='operator'){this.session(id,opId);this.transaction(()=>{this.run("UPDATE sessions SET status='revoked' WHERE id=?",id);this.audit(actor,'session.revoked',id,{operator_id:opId});});return {session_id:id,status:'revoked',pending_round_policy:'accepted rounds remain settleable'};}
  redeem(key,p){
   if(this.deploymentIdentity.environment==='production')fail(423,'PRODUCTION_GATES_PENDING');
@@ -250,15 +258,15 @@ export class Core {
    if(s.launch_expires_at<=this.clock())fail(401,'LAUNCH_EXPIRED');
    this.run("UPDATE sessions SET status='active',redeem_request=?,last_seen_at=? WHERE id=?",p.request_id,this.clock(),s.id);
    const access=this.identityRehearsal?.meterAccess(s.id,s.operator_id);
-   return {...(this.identityRehearsal?.view(s.id,s.operator_id)??{}),...(access?{v2_access_evidence:access}:{}),tenant_id:op.id,operator_id:op.id,player_id:s.player_id,session_id:s.id,game:s.game_id,coin_scale:s.scale,currency:s.currency,provider:'soft-tech',environment:this.deploymentIdentity.environment,deployment_id:this.deploymentIdentity.deployment_id,core_deployment_id:this.deploymentIdentity.deployment_id,expires_at:new Date(s.expires_at).toISOString(),navigation:s.return_url?{home_url:s.return_url,label:'Soft Tech'}:null};
+   return {...(this.operatorV2?.view(s.id,s.operator_id)??this.identityRehearsal?.view(s.id,s.operator_id)??{}),...(access?{v2_access_evidence:access}:{}),tenant_id:op.id,operator_id:op.id,player_id:s.player_id,session_id:s.id,game:s.game_id,coin_scale:s.scale,currency:s.currency,provider:'soft-tech',environment:this.deploymentIdentity.environment,deployment_id:this.deploymentIdentity.deployment_id,core_deployment_id:this.deploymentIdentity.deployment_id,expires_at:new Date(s.expires_at).toISOString(),navigation:s.return_url?{home_url:s.return_url,label:'Soft Tech'}:null};
   });
  }
  async status(key,p){
-  const s=this.session(p.session_id,p.tenant_id,key.game);const op=this.operator(s.operator_id),player=this.get('SELECT * FROM players WHERE id=?',s.player_id);
+  const s=this.session(p.session_id,p.tenant_id,key.game);const op=this.operator(s.operator_id);this.ensureOperatorEnabled(op);const player=this.get('SELECT * FROM players WHERE id=?',s.player_id);
   if(this.clock()-s.last_seen_at>=30000)await this.durable(()=>this.run('UPDATE sessions SET last_seen_at=? WHERE id=? AND last_seen_at<?',this.clock(),s.id,this.clock()-30000));
   const bal=op.wallet_mode==='sandbox'?{balance_minor:player.balance_minor}:await this.phases.walletCall('balance',()=>this.transport(op,this.vault.open(op.wallet_secret),'balance',{player_ref:player.player_ref},{allowLocal:this.allowLocal}));
   units(bal.balance_minor);
-  return {...(this.identityRehearsal?.view(s.id,s.operator_id)??{}),session_id:s.id,tenant_id:op.id,player_id:s.player_id,game:s.game_id,balance:bal.balance_minor,reserved:'0',coin_scale:s.scale,currency:s.currency,expires_at:new Date(s.expires_at).toISOString(),session_expired:s.status==='revoked'||s.expires_at<=this.clock(),navigation:s.return_url?{home_url:s.return_url,label:'Soft Tech'}:null};
+  return {...(this.operatorV2?.view(s.id,s.operator_id)??this.identityRehearsal?.view(s.id,s.operator_id)??{}),session_id:s.id,tenant_id:op.id,operator_id:op.id,player_id:s.player_id,game:s.game_id,provider:'soft-tech',environment:this.deploymentIdentity.environment,core_deployment_id:this.deploymentIdentity.deployment_id,deployment_id:this.deploymentIdentity.deployment_id,balance:bal.balance_minor,reserved:'0',coin_scale:s.scale,currency:s.currency,expires_at:new Date(s.expires_at).toISOString(),session_expired:s.status==='revoked'||s.expires_at<=this.clock(),navigation:s.return_url?{home_url:s.return_url,label:'Soft Tech'}:null};
  }
  append(op,pid,sid,rid,gid,kind,amount,reference,balanceOverride=null){
   if(this.get('SELECT id FROM ledger WHERE operator_id=? AND reference=? AND kind=?',op.id,reference,kind))return;
@@ -269,6 +277,16 @@ export class Core {
   this.run('INSERT INTO ledger VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)',randomUUID(),op.id,pid,sid,rid,gid,kind,String(amount),op.currency,op.scale,balance===null?null:String(balance),reference,this.clock());
  }
  round(id,opId=null,gameId=null){const r=this.get('SELECT * FROM rounds WHERE id=?',id);if(!r||opId&&r.operator_id!==opId||gameId&&r.game_id!==gameId)fail(404,'ROUND_NOT_FOUND');return r;}
+ roundStatus(key,p){
+  const s=this.session(p.session_id,p.tenant_id,key.game);text(p.round_ref,'round_ref',{min:3,max:150});
+  const r=this.get('SELECT * FROM rounds WHERE operator_id=? AND game_id=? AND session_id=? AND round_ref=?',s.operator_id,key.game,s.id,p.round_ref);
+  const binding={tenant_id:s.operator_id,session_id:s.id,game:s.game_id,round_ref:p.round_ref};
+  if(!r)return {...binding,status:'not_found'};
+  // A persisted payout is an intent until the wallet credit and Core ledger are
+  // confirmed. Recovery may inspect accepted rounds after session revocation.
+  const pending=r.status==='intent'?'reserve':r.status==='reserved'?(r.reversal_requested?'void':r.payout_minor!==null?'settle':null):null;
+  return {...binding,id:r.id,round_id:r.id,status:r.status,currency:r.currency,coin_scale:r.scale,stake:r.stake_minor,max_payout:r.max_payout_minor,payout:r.payout_minor,evidence:r.evidence,pending_action:pending,finished_at:r.finished_at};
+ }
  async external(op,r,action,amount){
   const txid=r.id+':'+action;const player=this.get('SELECT * FROM players WHERE id=?',r.player_id);
   const payload={transaction_id:txid,player_ref:player.player_ref,session_id:r.session_id,round_id:r.id,game_id:r.game_id,amount_minor:amount,...(action==='reversal'?{original_transaction_id:r.id+':debit'}:{})};
@@ -356,11 +374,13 @@ export class Core {
   if(action==='redeem')return this.redeem(key,p);
   if(!p.tenant_id)fail(422,'OPERATOR_SCOPE_REQUIRED');
   if(action==='status')return this.status(key,p);
+  if(action==='round-status')return this.roundStatus(key,p);
   if(action==='reserve')return this.reserve(key,p);
   if(action==='settle')return this.settle(key,p);
   if(action==='void')return this.voidRound(key,p);
   fail(404,'UNSUPPORTED_ENGINE_ACTION');
  }
+ usage(opId,period){return operatorUsage(this,this.operator(opId),period);}
  reconciliation(opId=null,actor='admin',save=true){
   if(opId)this.operator(opId);
   const rounds=this.all('SELECT * FROM rounds'+(opId?' WHERE operator_id=?':'')+' ORDER BY created_at DESC LIMIT 1000',...(opId?[opId]:[]));
@@ -386,7 +406,7 @@ export class Core {
  bootstrap(role){
   const reports=this.reports(),games=this.games();
   const summary={games:games.length,operators:this.get('SELECT count(*) n FROM operators WHERE internal=0').n,sessions:this.get("SELECT count(*) n FROM sessions WHERE status='active' AND expires_at>? AND last_seen_at>?",this.clock(),this.clock()-300000).n,rounds:this.get("SELECT count(*) n FROM rounds WHERE status='settled'").n,pending:this.get("SELECT count(*) n FROM rounds WHERE status IN('intent','reserved')").n,connected_games:games.filter(g=>g.adapter_verified&&g.health==='ok').length};
-  return {mode:'PROVIDER CORE',environment:this.deploymentIdentity.environment,version:'1.1.0',role,connected:games.some(g=>g.adapter_verified),persistent:true,source_commit:this.env.RAILWAY_GIT_COMMIT_SHA||'local',summary,games,operators:this.all('SELECT * FROM operators ORDER BY internal DESC,created_at DESC').map(o=>this.operatorView(o)),...reports,audit:this.all('SELECT * FROM audit ORDER BY created_at DESC LIMIT 100').map(a=>({...a,detail:parse(a.detail_json),detail_json:undefined})),checks:this.all('SELECT * FROM checks ORDER BY created_at DESC LIMIT 30').map(c=>parse(c.result_json)),selftests:this.all('SELECT id,status,created_at,updated_at FROM selftests ORDER BY created_at DESC LIMIT 10'),updated_at:this.clock()};
+  return {mode:'PROVIDER CORE',environment:this.deploymentIdentity.environment,version:'1.1.0',role,connected:games.some(g=>g.adapter_verified),persistent:true,source_commit:this.env.RAILWAY_GIT_COMMIT_SHA||'local',operator_v2_enabled:!!this.operatorV2,summary,games,operators:this.all('SELECT * FROM operators ORDER BY internal DESC,created_at DESC').map(o=>this.operatorView(o)),...reports,audit:this.all('SELECT * FROM audit ORDER BY created_at DESC LIMIT 100').map(a=>({...a,detail:parse(a.detail_json),detail_json:undefined})),checks:this.all('SELECT * FROM checks ORDER BY created_at DESC LIMIT 30').map(c=>parse(c.result_json)),selftests:this.all('SELECT id,status,created_at,updated_at FROM selftests ORDER BY created_at DESC LIMIT 10'),updated_at:this.clock()};
  }
  async refreshHealth(){
   await Promise.all(this.all('SELECT * FROM games').map(async g=>{

@@ -15,6 +15,7 @@ import {corePhases} from './lib/core-phases.mjs';
 const env=process.env,port=Number(env.PORT||8080),root=resolve(import.meta.dirname,'public');
 if((env.PANEL_ADMIN_PASSWORD||'').length<16||(env.PANEL_AUDITOR_PASSWORD||'').length<16)throw Error('Admin and auditor passwords must be configured');
 export const core=new Core({env});
+const panelImageOrigins=[...new Set(core.all('SELECT origin,cover FROM games').flatMap(game=>[game.origin,game.cover]).flatMap(value=>{try{const url=new URL(value);return url.protocol==='https:'?[url.origin]:[];}catch{return [];}}))].join(' ');
 const staff=new StaffAuth(core);
 const processBootId=random(16);
 let qualificationState={enabled:env.CORE_QUALIFICATION_ENABLED==='true',ready:false},qualificationTimer;
@@ -59,6 +60,7 @@ async function handleRequest(req,res,phaseLease){
    if(m){core.requireScope(p,m[2]?'sessions:write':'reports:read');if(m[2]&&method==='POST'){send(res,200,core.revoke(op.id,m[1],'operator:'+op.id));return;}if(!m[2]&&method==='GET'){send(res,200,core.sessionView(core.session(m[1],op.id)));return;}}
    m=path.match(/^\/v1\/rounds\/(rd_[\w-]+)$/);if(m&&method==='GET'){core.requireScope(p,'reports:read');send(res,200,core.round(m[1],op.id));return;}
    if(method==='GET'&&['/v1/sessions','/v1/transactions'].includes(path)){core.requireScope(p,'reports:read');const result=core.reports(op.id,{limit:u.searchParams.get('limit'),offset:u.searchParams.get('offset')});send(res,200,{data:path.endsWith('sessions')?result.sessions:result.transactions,pagination:result.pagination});return;}
+   if(path==='/v1/usage'&&method==='GET'){core.requireScope(p,'reports:read');if([...u.searchParams.keys()].some(k=>!['from','to'].includes(k))||u.searchParams.getAll('from').length!==1||u.searchParams.getAll('to').length!==1)fail(422,'INVALID_USAGE_PERIOD');send(res,200,core.usage(op.id,{from:u.searchParams.get('from'),to:u.searchParams.get('to')}));return;}
    if(path==='/v1/reconciliation'&&method==='GET'){core.requireScope(p,'reports:read');send(res,200,core.reconciliation(op.id,'operator:'+op.id,false));return;}
    if(path==='/v1/openapi.json'&&method==='GET'){core.requireScope(p,'reports:read');send(res,200,spec());return;}
    fail(404,'NOT_FOUND');
@@ -132,7 +134,7 @@ async function handleRequest(req,res,phaseLease){
   const file=path==='/'?'/index.html':path;
   if(!['/index.html','/app.js','/staff.js','/style.css','/core.css','/Minecraft.woff2','/logo.png'].includes(file))fail(404,'NOT_FOUND');
   const bytes=await readFile(resolve(root,'.'+file)),type=types[extname(file)]||'application/octet-stream';
-  send(res,200,method==='HEAD'?'':bytes,type,{'Cache-Control':file.endsWith('.html')?'no-store':'public, max-age=60','Content-Security-Policy':"default-src 'self'; img-src 'self' data: https://soft-tech-web-production.up.railway.app; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'"});
+  send(res,200,method==='HEAD'?'':bytes,type,{'Cache-Control':file.endsWith('.html')?'no-store':'public, max-age=60','Content-Security-Policy':`default-src 'self'; img-src 'self' data: ${panelImageOrigins}; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'`});
  }catch(e){corePhases.requestError(phaseLease);if(!res.headersSent)send(res,e.status||500,{error:e.code||'INTERNAL_ERROR',message:e instanceof Fault?e.message:'Request failed safely; use original request ID to retry'});else res.destroy();if(!(e instanceof Fault))console.error('provider.error',e?.message);}
  finally{corePhases.handlerDone(phaseLease);}
 }

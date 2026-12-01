@@ -11,6 +11,7 @@ import os from 'node:os';
 import path from 'node:path';
 import {readConfig,args,persist,operatorCall,adminCall,request,must,quantiles,digest} from './client.mjs';
 const games=['uno-luck','mahjong-wild','skygate-5000'];
+export const supportedOperatorGames=Object.freeze([...games,'legend-ball-x1000','gachamon']);
 export const RECONCILIATION_QUERIES=Object.freeze({
  schema:"PRAGMA journal_mode=OFF; CREATE TABLE provider(id TEXT PRIMARY KEY,round_id TEXT,kind TEXT,amount_minor TEXT,currency TEXT,scale INTEGER,expected_wallet_id TEXT NOT NULL); CREATE INDEX provider_expected_wallet_id ON provider(expected_wallet_id); CREATE TABLE wallet(id TEXT PRIMARY KEY,status TEXT,amount_minor TEXT,currency TEXT,scale INTEGER);",
  cardinality:"SELECT round_id,SUM(kind='debit') debits,SUM(kind='credit') credits,SUM(kind='reversal') reversals FROM provider GROUP BY round_id HAVING debits<>1 OR credits<>1 OR reversals<>0 LIMIT 100",
@@ -22,7 +23,7 @@ export async function pool(items,concurrency,fn){let index=0;const results=new A
 function sample(values,n,value,limit){if(values.length<limit)values.push(value);else {const i=randomInt(n);if(i<limit)values[i]=value;}}
 function sampledQuantiles(values,count){return {...quantiles(values),count,sample_count:values.length,estimator:count===values.length?'exact':'uniform_reservoir_sample'};}
 export class Metrics {
- constructor(){this.active=0;this.peak=0;this.calls=[];this.total=0;this.failed=0;this.error_counts={};this.operations=new Map();this.roundSamples=[];this.roundCount=0;this.roundsByGame=new Map(games.map(game=>[game,{count:0,samples:[]}]));}
+ constructor(allowedGames=games){if(!Array.isArray(allowedGames)||!allowedGames.length||allowedGames.some(game=>!supportedOperatorGames.includes(game)))throw Error('UNKNOWN_METRICS_GAME');this.active=0;this.peak=0;this.calls=[];this.total=0;this.failed=0;this.error_counts={};this.operations=new Map();this.roundSamples=[];this.roundCount=0;this.roundsByGame=new Map([...new Set(allowedGames)].map(game=>[game,{count:0,samples:[]}]));}
  recordRound(duration,game){this.roundCount++;sample(this.roundSamples,this.roundCount,duration,100000);const entry=this.roundsByGame.get(game);if(entry){entry.count++;sample(entry.samples,entry.count,duration,100000);}}
  roundSummary(){return sampledQuantiles(this.roundSamples,this.roundCount);}
  roundSummaryByGame(){return Object.fromEntries([...this.roundsByGame].map(([game,entry])=>[game,sampledQuantiles(entry.samples,entry.count)]));}
@@ -32,8 +33,8 @@ export class Metrics {
 export function closeNativeSession(ctx){ctx?.transport?.close();if(ctx&&Object.getOwnPropertyDescriptor(ctx,'transport')?.configurable)delete ctx.transport;}
 function sessionTransport(ctx){if(ctx.native_transport==='per_user_https'&&!ctx.transport)Object.defineProperty(ctx,'transport',{value:new SessionTransport(ctx.origin,{allowLocal:ctx.native_transport_allow_local===true}),configurable:true});return ctx.transport;}
 export async function nativeCall(ctx,pathname,payload,{metrics,recoveryRetries=0,timeout=45000,onFailure}={}){
- const method=payload===undefined?'GET':'POST',headers={'content-type':'application/json',...(ctx.game_id==='uno-luck'?{'X-UNO-Client':'spin-ui'}:ctx.game_id==='mahjong-wild'?{'X-ML-Request':'local-demo'}:{'X-Skygate-Client':'agency-ui'}),...(ctx.cookie?{cookie:ctx.cookie}:{})};
- if(payload!==undefined&&['/api/agency/pick','/api/spin','/api/agency/spin'].includes(pathname))ctx.last_round_request={pathname,payload:structuredClone(payload)};
+ const method=payload===undefined?'GET':'POST',headers={'content-type':'application/json',...(ctx.game_id==='uno-luck'?{'X-UNO-Client':'spin-ui'}:ctx.game_id==='mahjong-wild'?{'X-ML-Request':'local-demo'}:ctx.game_id==='legend-ball-x1000'?{'X-Legend-Client':'agency-ui'}:ctx.game_id==='gachamon'?{}:{'X-Skygate-Client':'agency-ui'}),...(method==='POST'?{Origin:ctx.origin}:{}),...(ctx.session_id&&pathname!=='/api/agency/launch'?{'X-XDPLAY-Session':ctx.session_id}:{}),...(ctx.cookie?{cookie:ctx.cookie}:{})};
+ if(payload!==undefined&&['/api/agency/pick','/api/spin','/api/agency/spin','/api/agency/draw'].includes(pathname))ctx.last_round_request={pathname,payload:structuredClone(payload)};
  let last;
  for(let attempt=0;attempt<=recoveryRetries;attempt++){
   try{const operation=()=>request(ctx.origin+pathname,{method,headers,...(payload===undefined?{}:{body:JSON.stringify(payload)}),timeout,transport:sessionTransport(ctx)});const r=metrics?await metrics.measure(ctx.game_id+':'+pathname,operation):await operation();const cookies=r.headers.getSetCookie?.()||[];if(cookies.length)ctx.cookie=cookies.map(c=>c.split(';')[0]).join('; ');if(r.ok)return r.data;last=new Error('NATIVE_HTTP_'+r.status);if(r.status<500&&r.status!==409)throw last;}catch(e){last=e;if(attempt===recoveryRetries)throw e;}
@@ -47,21 +48,33 @@ export function nativeOutcomeProof(gameId,result){
  let outcome,id;
  if(gameId==='uno-luck'){must(result?.round?.complete===true,'UNO_ROUND_INCOMPLETE');outcome=result.round;id=result.round.id;}
  else if(gameId==='mahjong-wild'){outcome={ticket_id:result.ticket_id,round:result.round,stake:result.stake_virtual_credits,win:result.win_virtual_credits,settlement:result.settlement};id=result.ticket_id;}
- else if(gameId==='skygate-5000'){const {state,...saved}=result;outcome=saved;id=result.id;}
+ else if(['skygate-5000','legend-ball-x1000'].includes(gameId)){const {state,...saved}=result;outcome=saved;id=result.id;}
+ else if(gameId==='gachamon'){outcome=result.round;id=result.round?.id;must(outcome?.status==='settled','GACHAMON_ROUND_INCOMPLETE');}
  else throw Error('UNKNOWN_GAME');
  must(typeof id==='string'&&id.length>0,'NATIVE_OUTCOME_MISSING');
  return {native_round_id:id,outcome_sha256:digest(JSON.stringify(outcome))};
 }
-export async function establishSession(config,index,runId,{metrics,game_id=games[index%games.length]}={}){
- const player_ref=runId+'-p'+index;
+export async function establishSession(config,index,runId,{metrics=new Metrics(),game_id=games[index%games.length],player_ref=runId+'-p'+index,onCreated}={}){
  if(config.operator.wallet_secret){const seed=await metrics.measure('wallet:seed',()=>adminCall(config,'/admin/accounts',{operator_id:config.operator.id,player_ref,amount_minor:config.test_balance_minor||'100000000000'}));must(seed.ok,'WALLET_SEED_FAILED');}
  const launch=await metrics.measure('core:launch',()=>operatorCall(config,'/v1/game-launches',{game_id,player_ref,currency:config.currency||'VCOIN',return_url:config.return_url||config.core_url}));
- must(launch.ok,'LAUNCH_HTTP_'+launch.status);must(launch.data.environment===config.environment,'LAUNCH_ENVIRONMENT_MISMATCH');
- const url=new URL(launch.data.launch_url),token=new URLSearchParams(url.hash.slice(1)).get('softtech_launch');must(token,'LAUNCH_TOKEN_MISSING');
- const allowed=config.engine_origins?.[game_id];if(allowed)must(url.origin===allowed,'ENGINE_ORIGIN_MISMATCH');
- must(url.protocol==='https:'||config.allow_local===true&&url.protocol==='http:','INSECURE_ENGINE_URL');
- const ctx={game_id,origin:url.origin,session_id:launch.data.session_id,player_ref,cookie:'',rounds:[],native_transport:config.native_transport||'shared_fetch',...(config.allow_local===true?{native_transport_allow_local:true}:{}),established_at:new Date().toISOString()};
- try{await nativeCall(ctx,'/api/agency/launch',{token},{metrics});return ctx;}catch(e){closeNativeSession(ctx);throw e;}
+ must(launch.ok,'LAUNCH_HTTP_'+launch.status);must(typeof launch.data.session_id==='string','LAUNCH_SESSION_MISSING');
+ const ctx={game_id,session_id:launch.data.session_id,player_ref,cookie:'',rounds:[],native_transport:config.native_transport||'shared_fetch',...(config.allow_local===true?{native_transport_allow_local:true}:{}),established_at:new Date().toISOString()};
+ try{
+  if(onCreated)await onCreated(ctx);
+  must(launch.data.environment===config.environment,'LAUNCH_ENVIRONMENT_MISMATCH');
+  const url=new URL(launch.data.launch_url),token=new URLSearchParams(url.hash.slice(1)).get('softtech_launch');must(token,'LAUNCH_TOKEN_MISSING');
+  const allowed=config.engine_origins?.[game_id];if(allowed)must(url.origin===allowed,'ENGINE_ORIGIN_MISMATCH');
+  must(url.protocol==='https:'||config.allow_local===true&&url.protocol==='http:'&&['localhost','127.0.0.1','[::1]'].includes(url.hostname),'INSECURE_ENGINE_URL');
+  ctx.origin=url.origin;
+  const redeemed=await nativeCall(ctx,'/api/agency/launch',{token},{metrics});
+  must((redeemed.session_id||redeemed.session?.session_id)===ctx.session_id,'NATIVE_REDEEM_SESSION_MISMATCH');
+  return ctx;
+ }catch(e){
+  closeNativeSession(ctx);
+  try{const revoked=await operatorCall(config,'/v1/sessions/'+encodeURIComponent(ctx.session_id)+'/revoke',{});must(revoked.ok,'REVOKE_FAILED');ctx.setup_revoked=true;}
+  catch{throw new Error('SETUP_FAILED_AND_SESSION_REVOKE_FAILED',{cause:e});}
+  throw e;
+ }
 }
 export async function playRound(ctx,{metrics,recoveryRetries=0,verifyDuplicate=true,onFailure}={}){
  const options={metrics,recoveryRetries,onFailure},started=performance.now();let final,duplicate,native_round_id;
@@ -71,8 +84,10 @@ export async function playRound(ctx,{metrics,recoveryRetries=0,verifyDuplicate=t
   must(final.round?.complete,'UNO_ROUND_INCOMPLETE');if(duplicate)must(final.round.id===duplicate.round?.id&&duplicate.round.complete,'UNO_DUPLICATE_CHANGED');native_round_id=final.round.id;
  }else if(ctx.game_id==='mahjong-wild'){
   const state=await nativeCall(ctx,'/api/state',undefined,options),p={ticket_id:state.ticket?.id,idempotency_key:randomUUID(),bet:state.bet_options?.[0]};must(p.ticket_id&&p.bet!==undefined,'MAHJONG_STATE_INVALID');final=await nativeCall(ctx,'/api/spin',p,options);if(verifyDuplicate){duplicate=await nativeCall(ctx,'/api/spin',p,options);must(final.ticket_id===duplicate.ticket_id,'MAHJONG_DUPLICATE_CHANGED');}native_round_id=final.ticket_id;
- }else if(ctx.game_id==='skygate-5000'){
+ }else if(['skygate-5000','legend-ball-x1000'].includes(ctx.game_id)){
   const state=await nativeCall(ctx,'/api/agency/state',undefined,options),p={request_id:randomUUID(),bet:'2',ante:false,buy_bonus:false,release_id:state.release_id};must(p.release_id,'SKYGATE_RELEASE_MISSING');final=await nativeCall(ctx,'/api/agency/spin',p,options);if(verifyDuplicate){duplicate=await nativeCall(ctx,'/api/agency/spin',p,options);must(final.id===duplicate.id,'SKYGATE_DUPLICATE_CHANGED');}native_round_id=final.id;
+ }else if(ctx.game_id==='gachamon'){
+  const p={quantity:1,buddy:'classic',selected:[0],idempotencyKey:randomUUID()};final=await nativeCall(ctx,'/api/agency/draw',p,options);if(verifyDuplicate)duplicate=await nativeCall(ctx,'/api/agency/draw',p,options);native_round_id=final.round?.id;
  }else throw Error('UNKNOWN_GAME');
  const proof=nativeOutcomeProof(ctx.game_id,final);if(duplicate)must(nativeOutcomeProof(ctx.game_id,duplicate).outcome_sha256===proof.outcome_sha256,'DUPLICATE_OUTCOME_CHANGED');ctx.last_completed_request={...structuredClone(ctx.last_round_request),...proof};
  const summary={native_round_id,duration_ms:performance.now()-started,duplicate_verified:!!duplicate,completed_at:new Date().toISOString()};ctx.round_count=(ctx.round_count||0)+1;ctx.duplicate_verified_count=(ctx.duplicate_verified_count||0)+(summary.duplicate_verified?1:0);sample(ctx.rounds,ctx.round_count,summary,100);metrics?.recordRound(summary.duration_ms,ctx.game_id);return summary;
@@ -102,10 +117,10 @@ export async function runNativeLoad(config,{concurrency=500,roundsPerSession=1,s
  must([500,1000].includes(concurrency)||config.allow_small_test===true&&concurrency>=1,'Load requires 500 or 1000 sessions');
  must(config.environment!=='production','Production qualification forbidden');must(['shared_fetch','per_user_https'].includes(config.native_transport||'shared_fetch'),'Invalid native transport');must(Number.isInteger(roundsPerSession)&&roundsPerSession>=1,'Invalid rounds');
  const report={schema_version:1,run_id:runId,classification:'real_native_session_http_load',environment:config.environment,core_audience:config.core_audience,requested_concurrent_sessions:concurrency,rounds_per_session:roundsPerSession,duration_target_seconds:durationSeconds,minimum_soak_seconds:minSoakSeconds,started_at:new Date().toISOString(),status:'RUNNING',execution_model:'One independently authenticated native session per virtual user; real HTTP engine actions and wallet callbacks; not browser rendering load',thresholds:{request_error_rate:config.thresholds?.request_error_rate??0.01,round_p95_ms:config.thresholds?.round_p95_ms??10000},progress:{phase:'setup',established:0,completed_rounds:0},failures:[],external_operator_certified:false};
- const save=()=>{if(reportFile)persist(reportFile,report);};save();const metrics=new Metrics(),contexts=[],diagnostics=new RunnerDiagnostics();report.native_transport=config.native_transport||'shared_fetch';const origins={};let heartbeat;
+ const save=()=>{if(reportFile)persist(reportFile,report);};save();const metrics=new Metrics(),contexts=[],createdContexts=[],diagnostics=new RunnerDiagnostics();report.native_transport=config.native_transport||'shared_fetch';const origins={};let heartbeat;
  try{
   report.health_before=await probeHealth(config,config.engine_origins||{});must(report.health_before.core?.ok&&report.health_before.wallet?.ok,'QUALIFICATION_SERVICES_UNHEALTHY');
-  const setup=await pool(Array.from({length:concurrency},(_,i)=>i),setupConcurrency,async i=>{const ctx=await establishSession(config,i,runId,{metrics});contexts.push(ctx);origins[ctx.game_id]=ctx.origin;report.progress.established=contexts.length;return ctx;});
+  const setup=await pool(Array.from({length:concurrency},(_,i)=>i),setupConcurrency,async i=>{const ctx=await establishSession(config,i,runId,{metrics,onCreated:ctx=>createdContexts.push(ctx)});contexts.push(ctx);origins[ctx.game_id]=ctx.origin;report.progress.established=contexts.length;return ctx;});
   report.setup_failures=setup.filter(x=>!x.ok).map((x,i)=>({index:i,error:String(x.error.message).slice(0,100)}));report.established_sessions=contexts.length;report.active_sessions_at_barrier=contexts.length;report.established_by_game=Object.fromEntries(games.map(g=>[g,contexts.filter(c=>c.game_id===g).length]));report.barrier_at=new Date().toISOString();report.progress.phase='running';save();
   must(contexts.length===concurrency,'SESSION_SETUP_INCOMPLETE');
   if(onReady)await onReady({contexts,runId,report});
@@ -122,7 +137,7 @@ export async function runNativeLoad(config,{concurrency=500,roundsPerSession=1,s
   report.gates={concurrent_sessions:report.active_sessions_at_barrier===concurrency,all_sessions_played:report.sessions_with_completed_rounds===concurrency,no_round_failures:report.failures.length===0,exactly_once_reconciliation:report.reconciliation.status==='PASS',duplicate_native_results:report.duplicate_results_verified,request_error_rate:report.metrics.request_error_rate<=report.thresholds.request_error_rate,round_latency:report.round_latency.p95_ms<=report.thresholds.round_p95_ms,soak_duration:durationSeconds>0?report.actual_execution_seconds>=minSoakSeconds:null,source_identity_stable:report.source_identity_stable,server_resource_ceilings:null};
   report.status=Object.values(report.gates).some(v=>v===false)?'FAIL':report.gates.server_resource_ceilings===null?'PARTIAL':'PASS';report.resource_note='Server resource ceilings require separately attached Railway metrics for these exact timestamps; client RSS is not server memory evidence.';
  }catch(e){report.status='FAIL';report.error=String(e.message).slice(0,200);report.metrics=metrics.summary();}
- finally{if(heartbeat)clearInterval(heartbeat);diagnostics.setPhase('cleanup');if(!keepSessions){const revoked=await pool(contexts,20,async ctx=>{const r=await operatorCall(config,'/v1/sessions/'+ctx.session_id+'/revoke',{});must(r.ok,'REVOKE_FAILED');});report.cleanup={sessions:contexts.length,revoked:revoked.filter(x=>x.ok).length};}for(const ctx of contexts)closeNativeSession(ctx);report.runner_diagnostics=diagnostics.stop();report.finished_at=new Date().toISOString();report.progress.phase='finished';report.sessions=contexts.map(c=>({session_id:c.session_id,game_id:c.game_id,player_ref:c.player_ref,completed_rounds:c.round_count||0}));save();}
+ finally{if(heartbeat)clearInterval(heartbeat);diagnostics.setPhase('cleanup');if(!keepSessions){const revoked=await pool(createdContexts,20,async ctx=>{const r=await operatorCall(config,'/v1/sessions/'+ctx.session_id+'/revoke',{});must(r.ok,'REVOKE_FAILED');});report.cleanup={sessions:createdContexts.length,revoked:revoked.filter(x=>x.ok).length};if(report.cleanup.revoked!==report.cleanup.sessions){report.status='FAIL';report.error='SESSION_CLEANUP_INCOMPLETE';}}for(const ctx of contexts)closeNativeSession(ctx);report.runner_diagnostics=diagnostics.stop();report.finished_at=new Date().toISOString();report.progress.phase='finished';report.sessions=contexts.map(c=>({session_id:c.session_id,game_id:c.game_id,player_ref:c.player_ref,completed_rounds:c.round_count||0}));save();}
  return report;
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){const a=args(),config=readConfig(a.config);runNativeLoad(config,{concurrency:Number(a.sessions||500),roundsPerSession:Number(a.rounds||1),setupConcurrency:Number(a['setup-concurrency']||40),durationSeconds:Number(a['duration-seconds']||0),minSoakSeconds:Number(a['min-soak-seconds']||3600),thinkTimeMs:Number(a['think-time-ms']||1000),reportFile:a.report||'qualification/reports/native-load.json',runId:a['run-id'],recoveryRetries:Number(a['recovery-retries']||0)}).then(r=>{console.log(JSON.stringify({status:r.status,run_id:r.run_id,sessions:r.established_sessions,rounds:r.completed_rounds,error:r.error||null,failures:r.failures.length}));if(r.status==='FAIL')process.exitCode=1;}).catch(e=>{console.error(e.message);process.exitCode=1;});}

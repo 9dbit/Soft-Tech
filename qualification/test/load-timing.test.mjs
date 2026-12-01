@@ -7,7 +7,7 @@ test('early failed soak reports elapsed seconds and cannot satisfy its minimum d
   if(u.pathname==='/health'){if(u.hostname==='native.fixture')nativeHealth++;return ok({ok:true,source_commit:nativeHealth>1&&u.hostname==='native.fixture'?'b'.repeat(40):'a'.repeat(40),identity:{environment:'preproduction',deployment_id:u.hostname}});}
   if(u.pathname==='/admin/accounts')return ok({seeded:true});
   if(u.pathname==='/v1/game-launches')return ok({environment:'preproduction',session_id:'ss_fixture',launch_url:'https://native.fixture/#softtech_launch=private-fixture-token'});
-  if(u.pathname==='/api/agency/launch')return ok({launched:true});
+  if(u.pathname==='/api/agency/launch')return ok({launched:true,session_id:'ss_fixture'});
   if(u.pathname==='/api/agency/state'){await new Promise(r=>setTimeout(r,200));return new Response('{"error":"unit-fixture-unavailable"}',{status:503});}
   if(u.pathname==='/v1/transactions')return ok({data:[]});
   if(u.pathname==='/v1/reconciliation')return ok({status:'matched'});
@@ -18,6 +18,14 @@ test('early failed soak reports elapsed seconds and cannot satisfy its minimum d
  try{const began=performance.now(),r=await runNativeLoad({allow_small_test:true,allow_local:true,environment:'preproduction',core_audience:'fixture-core',core_url:'https://core.fixture',wallet_url:'https://wallet.fixture',wallet_admin_token:'fixture-admin',operator:{id:'op_qualification_fixture',key_id:'fixture-key',secret:'fixture-secret',wallet_secret:'fixture-wallet-secret',protocol_version:2},engine_origins:{'uno-luck':'https://native.fixture'}},{concurrency:1,durationSeconds:5,minSoakSeconds:5,runId});
   assert.equal(r.status,'FAIL');assert.equal(r.failures.length,1);assert.equal(r.gates.soak_duration,false);assert.ok(r.actual_execution_seconds>0.15);assert.ok(r.actual_execution_seconds<=(performance.now()-began)/1000+0.05,'Elapsed field must use seconds, not milliseconds');assert.equal(r.gates.source_identity_stable,false,'Source changed between health observations must fail');assert.equal(r.cleanup.revoked,1);
  }finally{globalThis.fetch=saved;}
+});
+
+test('operator metrics allow exactly the five known game labels',()=>{
+ const games=['uno-luck','mahjong-wild','skygate-5000','legend-ball-x1000','gachamon'];
+ const metrics=new Metrics(games);for(const game of games)metrics.recordRound(100,game);
+ assert.deepEqual(Object.keys(metrics.roundSummaryByGame()),games);
+ assert.throws(()=>new Metrics(['arbitrary-player-label']),/UNKNOWN_METRICS_GAME/);
+ metrics.recordRound(100,'another-player-label');assert.deepEqual(Object.keys(metrics.roundSummaryByGame()),games);
 });
 
 // Three fixed game labels prevent caller-derived histogram cardinality.

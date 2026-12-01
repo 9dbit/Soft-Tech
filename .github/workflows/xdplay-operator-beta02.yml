@@ -1,0 +1,28 @@
+name: XDPLAY protected operator Beta02
+on:
+  push:
+    branches: [feat/xdplay-operator-beta02-20261201]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  protected-operator:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Core regression and protected operator contracts
+        working-directory: provider-dashboard
+        run: |
+          npm run check
+          npm test
+          npm run test:operator
+      - name: Reference wallet and qualification evidence safeguards
+        run: node --test --test-concurrency=1 reference-wallet/test/*.test.mjs qualification/test/reconciliation-proof.test.mjs qualification/test/load-timing.test.mjs qualification/test/runner-transport.test.mjs
+      - name: State evidence scope
+        run: echo 'This job proves source tests and local HTTP fixtures. Hosted five-game integration and browser qualification require separate evidence.'

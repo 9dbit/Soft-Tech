@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createGameDisplay, decimalToMinor, NATIVE_GAME_IDS} from '../sdk/game-display.mjs';
+import {createGameDisplay, createOperatorGameDisplay, decimalToMinor, NATIVE_GAME_IDS} from '../sdk/game-display.mjs';
 
 const NOW = 1806537600000;
 const session = (game, patch = {}) => ({
@@ -11,6 +11,41 @@ const session = (game, patch = {}) => ({
   currency_display: {version: 1, transaction: {code: 'VCOIN', scale: 2},
     display: {code: 'IDR', scale: 0, symbol: 'Rp', rate: {numerator: '3', denominator: '2'}},
     rounding: 'HALF_EVEN', locale: 'id-ID'}, ...patch
+});
+
+test('protected operator source stays distinct from the synthetic renderer and pins the Core audience', () => {
+  let now = NOW;
+  for (const gameId of NATIVE_GAME_IDS) {
+    const source = session(gameId, {v2_session_kind: 'operator-sandbox', v2_synthetic_only: false,
+      commercial_invoice_eligible: false, provider: 'soft-tech', deployment_id: 'core-sandbox-alpha',
+      core_deployment_id: 'core-sandbox-alpha'});
+    const options = {gameId, operatorId: source.operator_id, sessionId: source.session_id,
+      coreDeploymentId: 'core-sandbox-alpha', clock: () => now};
+    const display = createOperatorGameDisplay(source, options);
+    assert.equal(display.format('9007199254740993'), 'Rp 13.510.798.882.111.490');
+    assert.equal(display.snapshot.v2_synthetic_only, false);
+    assert.equal(display.snapshot.v2_session_kind, 'operator-sandbox');
+    assert.equal(display.snapshot.core_deployment_id, 'core-sandbox-alpha');
+    assert.throws(() => createGameDisplay(source, options), /SYNTHETIC_SANDBOX_REQUIRED/);
+    assert.throws(() => createOperatorGameDisplay(session(gameId), options), /OPERATOR_SANDBOX_REQUIRED/);
+    for (const patch of [{v2_session_kind: undefined}, {v2_synthetic_only: true},
+      {commercial_invoice_eligible: true}, {commercial_invoice_eligible: undefined},
+      {environment: 'preproduction'}, {environment: 'production'}]) {
+      assert.throws(() => createOperatorGameDisplay({...source, ...patch}, options), /OPERATOR_SANDBOX_REQUIRED/);
+    }
+    for (const patch of [{provider: 'unknown'}, {core_deployment_id: 'core-other'},
+      {deployment_id: 'core-other'}, {core_deployment_id: undefined, deployment_id: undefined}]) {
+      assert.throws(() => createOperatorGameDisplay({...source, ...patch}, options), /CORE_BINDING_MISMATCH/);
+    }
+    assert.throws(() => createOperatorGameDisplay(source, {...options, coreDeploymentId: 'core-other'}), /CORE_BINDING_MISMATCH/);
+    assert.throws(() => createOperatorGameDisplay({...source, tenant_id: 'op_other'}, options), /OPERATOR_BINDING_MISMATCH/);
+    source.currency_display.display.rate.numerator = '999';
+    assert.equal(display.format('1000'), 'Rp 1.500');
+    assert.throws(() => { display.snapshot.currency_display.version = 2; }, TypeError);
+    now = NOW + 60000;
+    assert.throws(() => display.format('1000'), /SESSION_EXPIRED/);
+    now = NOW;
+  }
 });
 
 test('all five canonical native contracts render exact units and preserve input', () => {
