@@ -609,3 +609,24 @@ test('finance rehearsal HTTP keeps sample histories isolated and does not enable
  assert.equal(expectStatus(await b.call(root),200).rehearsals.length,1);
  const boot=expectStatus(await b.call('/api/bootstrap'),200);assert.equal(Object.hasOwn(boot,'commercial_v2_finance_events'),false);
 });
+
+test('commercial production control stays locked across all personas and sample release approval',async t=>{
+ const f=await fixture(t),b=f.browser();await b.login('operator');
+ const initial=expectStatus(await b.call('/api/bootstrap'),200).release_readiness;
+ assert.equal(initial.manual_activation_available,false);assert.equal(initial.production_enabled,false);
+ assert.equal(initial.external_operator_integration_ready,false);
+ assert.equal(initial.dashboard_demo_available,true);
+ const release=expectStatus(await b.call('/api/release-requests',{method:'POST',body:{operator_id:'op_dev_alpha',game_id:'mahjong-wild'}}),201);
+ expectStatus(await b.call('/api/release-requests/'+release.id+'/validate',{method:'POST',body:{}}),200);
+ await b.call('/api/development/switch-role',{method:'POST',body:{role:'approver'}});
+ expectStatus(await b.call('/api/release-requests/'+release.id+'/approve',{method:'POST',body:{}}),200);
+ for(const role of ['owner','operator','approver','auditor']){
+  await b.call('/api/development/switch-role',{method:'POST',body:{role}});
+  const boot=expectStatus(await b.call('/api/bootstrap'),200);
+  assert.deepEqual(boot.release_readiness,initial);
+  assert.equal(boot.production_enabled,false);
+  for(const path of ['/api/release-control','/api/release-requests/'+release.id+'/activate','/api/commercial-v2/production/activate']){
+   expectStatus(await b.call(path,{method:'POST',body:{mode:'production',confirmation:'CONFIRM PRODUCTION'}}),403);
+  }
+ }
+});

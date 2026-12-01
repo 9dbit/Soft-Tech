@@ -13,6 +13,7 @@ import {sampleUsageRuns,runSampleUsage} from './usage-v2.mjs';
 import {gameDisplaySamples} from './game-display-preview.mjs';
 import {analyticsFilters,sampleAnalytics,sampleAnalyticsCSV,transactionDetail,sampleInvoicePreview} from './analytics-v2.mjs';
 import {listFinanceRehearsals,financeRehearsal,createFinanceRehearsal,appendFinanceEvent,financeRehearsalCSV} from './finance-v2-rehearsal.mjs';
+import {operatorHandoffReadiness} from './operator-handoff-readiness.mjs';
 
 // This entry point deliberately has no imports from the provider Core, staff
 // authentication, wallets, game adapters, databases or release-control modules.
@@ -234,7 +235,7 @@ export function createDevelopmentServer({env=process.env,clock=Date.now}={}) {
         const finance=ensureFinance(workspace,clock());
         const {commercial_v2_currencies,commercial_v2_profiles,commercial_v2_players,commercial_v2_policies,commercial_v2_approvals,commercial_v2_usage_runs,commercial_v2_finance_rehearsals,commercial_v2_finance_events,...publicWorkspace}=workspace;
         if(path==='/api/bootstrap'&&method==='GET')return reply(res,200,{
-          development:true,environment:'development',production_enabled:false,identity:identity(session),
+          development:true,environment:'development',production_enabled:false,identity:identity(session),release_readiness:operatorHandoffReadiness(),
           summary:{operators:workspace.operators.length,games:workspace.games.length,sessions:workspace.sessions.length,rounds:2,pending_releases:workspace.releases.filter(item=>['requested','validated'].includes(item.status)).length},
           ...publicWorkspace,finance_summary:financeSummary(finance,clock()),finance_source:sourceReadiness(),commercial_v2:commercialV2?{enabled:true,synthetic_only:true,currencies:currencyVersions(workspace),...workspaceV2View(workspace),policies:samplePolicies(workspace),approvals:sampleApprovals(workspace),usage_runs:sampleUsageRuns(workspace)}:{enabled:false},updated_at:clock()
         });

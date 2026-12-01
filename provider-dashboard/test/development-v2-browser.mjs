@@ -139,6 +139,15 @@ try{
   await page.getByText('Read-only role.',{exact:true}).waitFor();
   assert.equal(await page.locator('#v2-usage-run').count(),0);
   await page.getByText('Latest run · matched',{exact:true}).waitFor();
+  await route(page,'releases');
+  await page.locator('#commercial-production-control').waitFor();
+  assert.equal(await page.locator('#commercial-production-activate').isDisabled(),true);
+  assert.equal(await page.locator('#production-lock-status').innerText(),'PRODUCTION LOCKED');
+  await page.locator('#role-switch').selectOption('owner');
+  await page.locator('#commercial-production-control').waitFor();
+  assert.equal(await page.locator('#commercial-production-activate').isDisabled(),true);
+  await overflow(page,name+' production readiness');
+  await page.screenshot({path:out+'/'+name+'-production-readiness.png',fullPage:true});
   assert.deepEqual(errors,[],name+' browser errors');
   proof.viewports.push(name);
   await page.close();

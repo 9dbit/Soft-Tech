@@ -253,8 +253,19 @@ function releaseActions(request) {
   return `<div class="release-actions"><span class="tiny">${note}</span><div class="action-group">${options.join('')}</div></div>`;
 }
 
+function manualProductionPanel(){
+  const readiness=state.data?.release_readiness;
+  const gates=readiness?.gates||[];
+  return '<section class="panel" id="commercial-production-control"><h2>Commercial Production Control</h2><p><strong id="production-lock-status">PRODUCTION LOCKED</strong> · Manual protected release only.</p>'+
+    '<p>Deployment and sample approvals never activate commercial production. This workspace has no live operator credentials, paid play or payable invoicing. The production button remains disabled for every development persona.</p>'+
+    button('ACTIVATE COMMERCIAL PRODUCTION','id="commercial-production-activate" aria-describedby="production-lock-reason" title="Protected qualification required"','primary',true)+
+    '<p id="production-lock-reason">Protected environment, verified independent release evidence and named staff approval are required. No activation route is exposed here.</p><h3>WeTube integration readiness</h3>'+
+    '<p>Dashboard demonstration available. External hosted integration is not yet qualified; do not enter actual credentials or player records here.</p>'+
+    (gates.length?table(['GATE','STATUS','REQUIREMENT'],gates.map(g=>'<tr><td>'+escapeHTML(g.label)+'</td><td>'+escapeHTML(g.status.replaceAll('_',' '))+'</td><td>'+escapeHTML(g.detail)+'</td></tr>')):empty('Readiness unavailable. Production remains locked.'))+
+    '</section>';
+}
 function releasesPage() {
-  return pageHeading('RELEASE <em>REVIEW.</em>','Practice requesting, validating and reviewing releases across development personas.',can('release:request') ? button('New request <span aria-hidden="true">+</span>','data-action="new-release"','primary') : '') + sampleBanner('This is a review simulation. Approving a sample request does not publish a game or pass any production release gate.') +
+  return pageHeading('RELEASE <em>REVIEW.</em>','Practice requesting, validating and reviewing releases across development personas.',can('release:request') ? button('New request <span aria-hidden="true">+</span>','data-action="new-release"','primary') : '') + sampleBanner('This is a review simulation. Approving a sample request does not publish a game or pass any production release gate.') + manualProductionPanel() +
     `<div class="release-list">${state.data.releases.map(request => `<article class="release-card"><div class="release-head"><div><h3>${escapeHTML(gameName(request.game_id))}</h3><p>${escapeHTML(operatorName(request.operator_id))} / ${escapeHTML(request.id)}</p></div>${tag(request.status)}</div><div class="release-meta"><span>Requested by <strong>${escapeHTML(roleLabel(request.requested_by))}</strong></span>${request.approved_by ? `<span>Reviewed by <strong>${escapeHTML(roleLabel(request.approved_by))}</strong></span>` : ''}<span>${escapeHTML(dateLabel(request.created_at))}</span></div>${releaseActions(request)}</article>`).join('')}</div>` + (!state.data.releases.length ? empty('No sample release requests. Owner and Operator can create one.') : '') +
     '<div class="notice-panel space-top"><strong>Try the handoff:</strong> create and validate a request as Operator, then use the role selector to switch to Approver. Your sample workspace stays with you while you switch.</div>';
 }
