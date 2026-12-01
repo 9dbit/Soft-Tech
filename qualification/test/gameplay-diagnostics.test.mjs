@@ -124,7 +124,7 @@ test('real HTTP load fixture captures after setup and before reconciliation with
  },t);
  nativeOrigin=await listen((req,res)=>{
   if(req.url==='/health')return health('native',res);events.push(req.url);
-  if(req.url==='/api/agency/launch'){res.setHeader('set-cookie','fixture_session=private-fixture-cookie; Path=/');return send(res,{ok:true});}
+  if(req.url==='/api/agency/launch'){res.setHeader('set-cookie','fixture_session=private-fixture-cookie; Path=/');return send(res,{ok:true,session_id:'ss_fixture'});}
   assert.equal(req.headers.cookie,'fixture_session=private-fixture-cookie');
   if(req.url==='/api/agency/state')return send(res,{rules:{stake_options:[25]}});
   if(req.url==='/api/agency/pick'){let text='';req.on('data',b=>text+=b);req.on('end',()=>{const p=JSON.parse(text);send(res,{round:{id:'native-round-fixture',complete:p.expected_phase===3,phase:p.expected_phase}});});return;}
@@ -132,7 +132,7 @@ test('real HTTP load fixture captures after setup and before reconciliation with
  },t);
  const report=await runNativeLoad({allow_small_test:true,allow_local:true,environment:'preproduction',core_audience:'fixture-core-identity',core_url:core,wallet_url:wallet,engine_origins:{'uno-luck':nativeOrigin},operator:{id:'op_qualification_fixture',key_id:'fixture-key',secret:'fixture-secret',protocol_version:2}},{concurrency:1,runId:'diagnostic-http-fixture'});
  assert.equal(report.status,'PARTIAL');assert.deepEqual(report.thresholds,{request_error_rate:0.01,round_p95_ms:10000});
- assert.deepEqual(report.gates,{concurrent_sessions:true,all_sessions_played:true,no_round_failures:true,exactly_once_reconciliation:true,duplicate_native_results:true,request_error_rate:true,round_latency:true,soak_duration:null,source_identity_stable:true,server_resource_ceilings:null});
+ assert.deepEqual(report.gates,{concurrent_sessions:true,all_sessions_played:true,no_round_failures:true,exactly_once_reconciliation:true,duplicate_native_results:true,request_error_rate:true,round_latency:true,soak_duration:null,source_identity_stable:true,server_resource_ceilings:null,launch_outcomes_resolved:true});
  assert.equal(report.metrics.requests,9);assert.equal(report.completed_rounds,1);assert.deepEqual(report.cleanup,{sessions:1,revoked:1});
  assert.equal(events.filter(x=>x==='/api/agency/pick').length,4);assert.equal(events.filter(x=>x==='/api/agency/state').length,1);
  assert(events.indexOf('core:health2')>events.indexOf('/api/agency/launch'));assert(events.indexOf('core:health2')<events.indexOf('/api/agency/state'));

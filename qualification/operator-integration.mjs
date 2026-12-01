@@ -4,11 +4,23 @@ import {readFileSync} from 'node:fs';
 import {pathToFileURL} from 'node:url';
 import {randomUUID} from 'node:crypto';
 import {args,readConfig,persist,request,operatorCall,adminCall,signedHeaders,must} from './client.mjs';
-import {Metrics,establishSession,playRound,nativeCall,nativeOutcomeProof,reconcileRun,closeNativeSession} from './native-load.mjs';
+import {Metrics,establishSession,playRound,nativeCall,nativeOutcomeProof,reconcileRun,closeNativeSession,launchRecoverySummary} from './native-load.mjs';
 import {requestPlatformRestart} from './native-chaos.mjs';
 import {createOperatorGameDisplay} from '../provider-dashboard/sdk/game-display.mjs';
 
 export const OPERATOR_GAMES=Object.freeze(['uno-luck','mahjong-wild','skygate-5000','legend-ball-x1000','gachamon']);
+export function verifyPlayerIdentities(contexts,playerRefs){
+ const ids=new Set(),fingerprints=new Set();
+ for(const playerRef of playerRefs){
+  const same=contexts.filter(ctx=>ctx.player_ref===playerRef),games=new Set(same.map(ctx=>ctx.game_id));
+  must(same.length===OPERATOR_GAMES.length&&OPERATOR_GAMES.every(game=>games.has(game)),'PLAYER_GAME_COVERAGE_INCOMPLETE');
+  const playerIds=new Set(same.map(ctx=>ctx.display?.xdplay_player_id)),playerFingerprints=new Set(same.map(ctx=>ctx.display?.player_fingerprint));
+  must(playerIds.size===1&&playerFingerprints.size===1&&typeof same[0].display?.xdplay_player_id==='string'&&typeof same[0].display?.player_fingerprint==='string','CROSS_GAME_PLAYER_IDENTITY_CHANGED');
+  ids.add(same[0].display.xdplay_player_id);fingerprints.add(same[0].display.player_fingerprint);
+ }
+ must(ids.size===playerRefs.length&&fingerprints.size===playerRefs.length,'DISTINCT_PLAYER_IDENTITIES_COLLIDE');
+ return {players:playerRefs.length,games:OPERATOR_GAMES.length,session_snapshots:contexts.length,distinct_player_ids:ids.size,distinct_player_fingerprints:fingerprints.size};
+}
 const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 const equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 function endpoints(config){return {core:config.core_url,wallet:config.wallet_url,...config.engine_origins};}
@@ -79,7 +91,7 @@ export async function runOperatorIntegration(config,{sessionsPerGame=2,roundsPer
  must(Number.isInteger(roundsPerSession)&&roundsPerSession>=1&&roundsPerSession<=10,'INVALID_ROUND_COUNT');
  must(OPERATOR_GAMES.every(game=>config.engine_origins?.[game]),'FIVE_GAME_ORIGINS_REQUIRED');
  const report={schema_version:1,run_id:runId,classification:config.allow_local?'real_local_seven_service_operator_integration':'real_hosted_seven_service_operator_integration',environment:'sandbox',started_at:new Date().toISOString(),status:'RUNNING',external_operator_certified:false,production_enabled:false,commercial_invoice_eligible:false,cases:[],gates:{},faults:[],restarts:[]};
- const contexts=[],created=[],metrics=new Metrics(OPERATOR_GAMES),save=()=>{if(reportFile)persist(reportFile,report);};
+ const contexts=[],created=[],launchAttempts=[],metrics=new Metrics(OPERATOR_GAMES),save=()=>{if(reportFile)persist(reportFile,report);};
  const check=async(name,fn)=>{const began=performance.now();const details=await fn();report.cases.push({name,status:'PASS',duration_ms:Math.round(performance.now()-began),...details});save();};
  save();
  try{
@@ -89,21 +101,15 @@ export async function runOperatorIntegration(config,{sessionsPerGame=2,roundsPer
    const headers=signedHeaders(config,{method:'GET',pathname:'/v1/games'});
    const first=await request(config.core_url+'/v1/games',{headers}),replay=await request(config.core_url+'/v1/games',{headers});
    must(first.ok&&OPERATOR_GAMES.every(game=>first.data.games.some(item=>item.id===game)),'SIGNED_CATALOG_INCOMPLETE');
-   must(replay.status===401,'NONCE_REPLAY_ACCEPTED');
+   must(replay.status===409&&replay.data?.error==='REPLAY_DETECTED','NONCE_REPLAY_ACCEPTED');
    const wrong=await operatorCall(config,'/v1/games',undefined,{audience:'wrong_core_audience'});must(wrong.status===401,'WRONG_AUDIENCE_ACCEPTED');
    return {unsigned_status:unsigned.status,replay_status:replay.status,wrong_audience_status:wrong.status};
   });
   for(const game_id of OPERATOR_GAMES)for(let index=0;index<sessionsPerGame;index++){
-   const ctx=await establishSession(config,index,runId,{metrics,game_id,player_ref:runId+'-p'+index,onCreated:ctx=>created.push(ctx)});
+   const ctx=await establishSession(config,index,runId,{metrics,game_id,player_ref:runId+'-p'+index,onCreated:ctx=>created.push(ctx),onLaunchAttempt:attempt=>launchAttempts.push(attempt)});
    ctx.display=await displaySnapshot(config,ctx);contexts.push(ctx);report.established_sessions=contexts.length;save();
   }
-  await check('stable_player_identity_across_five_games',async()=>{
-   for(let index=0;index<sessionsPerGame;index++){
-    const same=contexts.filter(ctx=>ctx.player_ref===runId+'-p'+index);
-    must(same.length===5&&new Set(same.map(ctx=>ctx.display.xdplay_player_id)).size===1&&new Set(same.map(ctx=>ctx.display.player_fingerprint)).size===1,'CROSS_GAME_PLAYER_IDENTITY_CHANGED');
-   }
-   return {players:sessionsPerGame,games:5,session_snapshots:contexts.length};
-  });
+  await check('stable_and_distinct_player_identities_across_five_games',async()=>verifyPlayerIdentities(contexts,Array.from({length:sessionsPerGame},(_,index)=>runId+'-p'+index)));
   await check('native_session_binding',async()=>{
    const evidence=[];
    for(const game of OPERATOR_GAMES){const [a,b]=contexts.filter(ctx=>ctx.game_id===game);
@@ -146,7 +152,7 @@ export async function runOperatorIntegration(config,{sessionsPerGame=2,roundsPer
   report.usage=await usageProof(config,contexts,report.started_at,periodEnd);
   report.health_after=await health(config);
   const stable=Object.keys(report.health_before).every(name=>report.health_before[name].source_commit===report.health_after[name].source_commit&&equal(report.health_before[name].identity,report.health_after[name].identity));
-  report.gates={five_games:contexts.length===sessionsPerGame*5,protected_session_bindings:true,stable_player_identity:true,exactly_once_ledger:report.reconciliation.status==='PASS',immutable_duplicate_outcomes:contexts.every(ctx=>ctx.round_count>0&&ctx.round_count===ctx.duplicate_verified_count),ambiguous_debit_credit_recovery:report.faults.length===10&&report.faults.every(f=>f.status==='PASS'),seven_service_restarts:restart?report.restarts.length===7:null,source_identity_stable:stable,usage_matches_ledger:report.usage.status==='PASS'};
+  report.gates={five_games:contexts.length===sessionsPerGame*5,protected_session_bindings:true,stable_player_identity:true,distinct_player_identities:true,exactly_once_ledger:report.reconciliation.status==='PASS',immutable_duplicate_outcomes:contexts.every(ctx=>ctx.round_count>0&&ctx.round_count===ctx.duplicate_verified_count),ambiguous_debit_credit_recovery:report.faults.length===10&&report.faults.every(f=>f.status==='PASS'),seven_service_restarts:restart?report.restarts.length===7:null,source_identity_stable:stable,usage_matches_ledger:report.usage.status==='PASS'};
   report.status=Object.values(report.gates).some(v=>v===false)?'FAIL':Object.values(report.gates).some(v=>v===null)?'PARTIAL':'PASS';
  }catch(error){report.status='FAIL';report.error=String(error.message).slice(0,250);}
  finally{
@@ -156,6 +162,9 @@ export async function runOperatorIntegration(config,{sessionsPerGame=2,roundsPer
   report.completed_by_game=Object.fromEntries(OPERATOR_GAMES.map(game=>[game,contexts.filter(ctx=>ctx.game_id===game).reduce((n,ctx)=>n+(ctx.round_count||0),0)]));
   report.cleanup={sessions:created.length,revoked:results.filter(Boolean).length,faults_cleared:faultsCleared};
   if(report.cleanup.sessions!==report.cleanup.revoked||!faultsCleared){report.status='FAIL';report.cleanup.error='CLEANUP_INCOMPLETE';}
+  report.launch_recovery=launchRecoverySummary(launchAttempts);const unresolved=report.launch_recovery.unresolved.length;
+  report.gates.launch_outcomes_resolved=unresolved===0;
+  if(unresolved){report.status='FAIL';report.error='LAUNCH_OUTCOME_UNKNOWN';report.cleanup.unresolved_launches=unresolved;report.cleanup.error='LAUNCH_OUTCOME_UNKNOWN';}
   report.metrics=metrics.summary();report.round_latency=metrics.roundSummary();report.finished_at=new Date().toISOString();save();
  }
  return report;

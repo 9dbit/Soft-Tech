@@ -23,6 +23,6 @@ jobs:
           npm test
           npm run test:operator
       - name: Reference wallet and qualification evidence safeguards
-        run: node --test --test-concurrency=1 reference-wallet/test/*.test.mjs qualification/test/reconciliation-proof.test.mjs qualification/test/load-timing.test.mjs qualification/test/runner-transport.test.mjs
+        run: node --test --test-concurrency=1 reference-wallet/test/*.test.mjs qualification/test/reconciliation-proof.test.mjs qualification/test/load-timing.test.mjs qualification/test/runner-transport.test.mjs qualification/test/operator-runner-recovery.test.mjs
       - name: State evidence scope
         run: echo 'This job proves source tests and local HTTP fixtures. Hosted five-game integration and browser qualification require separate evidence.'
