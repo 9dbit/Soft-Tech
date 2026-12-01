@@ -3,7 +3,7 @@
   "milestone": "Beta 01",
   "record_kind": "internal_sandbox_evidence_consolidation",
   "recorded_at": "2026-12-01T04:28:46Z",
-  "status": "internal_beta01_evidence_consolidated",
+  "status": "internal_beta01_evidence_consolidated_with_live_development_http_smoke",
   "scope": {
     "internal_contract_qualification": true,
     "actual_native_ui_display_games": 5,
@@ -18,7 +18,12 @@
     "commercial": false,
     "commercial_invoice_eligible": false,
     "production_enabled": false,
-    "rng_distribution_qualified": false
+    "rng_distribution_qualified": false,
+    "live_deployment_tested_scope": "native_game_deployments_only; Development HTTP observations are recorded separately",
+    "native_game_live_deployment_tested": false,
+    "development_live_deployment_observed": true,
+    "development_live_http_smoke_passed": true,
+    "development_live_browser_rendering_tested": false
   },
   "core": {
     "repository": "9dbit/Soft-Tech",
@@ -2003,35 +2008,170 @@
     "from_tradevicepc": false,
     "hosted_railway_screenshot": false,
     "original_pngs_in_cited_artifacts": true,
-    "native_game_jpeg_log_previews": "UNO, Mahjong and Skygate also emit chunked JPEG previews from the same captures for review when the executor is unavailable."
+    "native_game_jpeg_log_previews": "UNO, Mahjong and Skygate also emit chunked JPEG previews from the same captures for review when the executor is unavailable.",
+    "live_http_requests_are_screenshots": false,
+    "live_http_evidence_note": "Development HTTP/source/session observations came from authorized external HTTP reads. Existing screenshots remain CI loopback captures, with no live hosted browser rendering claim."
   },
   "development_deployment": {
-    "status": "pending",
+    "status": "success",
+    "created_at": "2026-12-01T04:59:14.513Z",
+    "updated_at": "2026-12-01T04:59:32.752Z",
     "requested_source_commit": "7d6339453a07dbcb9efa86a4810a56c9d2a1c167",
-    "successful_deployment_observed": false,
-    "live_source_verified": false,
-    "live_beta01_url": null,
-    "reporting_basis": "Task-owner status at consolidation: staged 7d633945; no successful Development deployment observation supplied.",
-    "older_build_accepted_as_beta01": false
+    "configured_source_commit": "7d6339453a07dbcb9efa86a4810a56c9d2a1c167",
+    "actual_deployed_commit": "004768fb3a9d53d878724a321a41d96ed33938b9",
+    "actual_deployed_commit_url": "https://github.com/9dbit/Soft-Tech/commit/004768fb3a9d53d878724a321a41d96ed33938b9",
+    "successful_deployment_observed": true,
+    "live_source_verified": true,
+    "staged_changes": false,
+    "live_beta01_url": "https://xdplay-dashboard-development-development.up.railway.app/",
+    "reporting_basis": "Task-owner direct Railway deployment observations and successful external HTTP tool outputs. The release-record reviewer independently verified the deployed commit parent and complete GitHub comparison.",
+    "source_identification": "Railway config.source.commitSha names the tested runtime commit; actual deployment metadata and the live /health response identify the docs-only child as the deployed commit.",
+    "runtime_equivalence": {
+      "tested_commit": "7d6339453a07dbcb9efa86a4810a56c9d2a1c167",
+      "deployed_commit": "004768fb3a9d53d878724a321a41d96ed33938b9",
+      "verified_at": "2026-12-01T05:37:58Z",
+      "direct_parent_verified": true,
+      "compare_url": "https://github.com/9dbit/Soft-Tech/compare/7d6339453a07dbcb9efa86a4810a56c9d2a1c167...004768fb3a9d53d878724a321a41d96ed33938b9",
+      "commits_ahead": 1,
+      "commits_behind": 0,
+      "changed_paths": [
+        "provider-dashboard/development/BETA01_RELEASE_RECORD.json",
+        "provider-dashboard/development/BETA01_RELEASE_RECORD.md"
+      ],
+      "all_runtime_files_unchanged": true,
+      "all_non_record_files_unchanged": true,
+      "tested_tree_sha": "e681d1383b6412d971466da7f3c5f4a04e2ca674",
+      "deployed_tree_sha": "2b54bf6fc98db062fe5dd9ba707e66a276f6e63c",
+      "verification_method": "GitHub commit parent plus complete compare response: one direct child commit, exactly two added documentation files, no runtime changes."
+    },
+    "deployment_health_log": {
+      "successful_at": "2026-12-01T04:59:30.200199737Z",
+      "endpoint": "/health",
+      "container_started": true,
+      "listening_port": 8080,
+      "evidence": "Task-owner observed Railway build/container logs."
+    },
+    "external_http_reads": {
+      "collection_method": "Task-owner external HTTP requests from an authorized endpoint",
+      "observer": "task_owner",
+      "browser_rendering_tested": false,
+      "health": {
+        "endpoint": "/health",
+        "response": {
+          "ok": true,
+          "app": "xdplay-dashboard-development",
+          "environment": "development",
+          "data_mode": "sample",
+          "milestone": "beta01-internal",
+          "production_enabled": false,
+          "source_commit": "004768fb3a9d53d878724a321a41d96ed33938b9"
+        },
+        "url": "https://xdplay-dashboard-development-development.up.railway.app/health"
+      },
+      "root_document": {
+        "endpoint": "/",
+        "correct_development_html_observed": true
+      },
+      "served_source_comparison": {
+        "reference_commit": "7d6339453a07dbcb9efa86a4810a56c9d2a1c167",
+        "comparison": "The task owner compared complete returned source strings with files at the tested commit; all three matched exactly.",
+        "files": [
+          {
+            "endpoint": "/sdk/game-display.mjs",
+            "git_blob_sha": "4b9f0c23cd13797de7446cc68fe24dd30e513a3f",
+            "content_characters": 5228,
+            "exact_source_match": true
+          },
+          {
+            "endpoint": "/sdk/currency-display.mjs",
+            "git_blob_sha": "60609d7475543da434ceba9539bc501668bbf562",
+            "content_characters": 4114,
+            "exact_source_match": true
+          },
+          {
+            "endpoint": "/display-lab.js",
+            "git_blob_sha": "139cb743399a664e9e971df39d2115f1be76952c",
+            "content_characters": 4019,
+            "exact_source_match": true
+          }
+        ]
+      },
+      "base_url": "https://xdplay-dashboard-development-development.up.railway.app/"
+    },
+    "live_http_smoke": {
+      "evidence_collection": {
+        "observer": "task_owner",
+        "method": "Task-owner bounded external HTTP smoke using Invoke-RestMethod",
+        "provenance": "Actual command output observed during this task; only outcome fields are published. No separate browser or filesystem artifact was created.",
+        "separate_artifact_created": false
+      },
+      "passed": true,
+      "observed_output": {
+        "checked_at_utc": "2026-12-01T05:35:28.0344688Z",
+        "scope": "live_development_http_smoke",
+        "unauthenticated_status": 401,
+        "login_authenticated": true,
+        "environment": "development",
+        "commercial_v2_enabled": true,
+        "game_ids": [
+          "uno-luck",
+          "mahjong-wild",
+          "skygate-5000",
+          "legend-ball-x1000",
+          "gachamon"
+        ],
+        "distinct_sessions": 5,
+        "shared_player_identity": true,
+        "shared_fingerprint": true,
+        "synthetic_only": true,
+        "live_game_launch": false,
+        "production_enabled": false,
+        "commercial_invoice_eligible": false,
+        "logout_completed": true,
+        "browser_rendering_tested": false
+      },
+      "qualification_boundary": "Development authentication and synthetic five-game session HTTP smoke only; no native live-game launch, hosted Core-to-game integration, production admission, or commercial eligibility is established.",
+      "observed_output_redactions": [
+        "Authenticated role value omitted; login outcome retained."
+      ]
+    },
+    "live_browser_smoke": {
+      "status": "not_verified",
+      "browser_rendering_tested": false,
+      "reason": "The browser extension had no originating context. A prior Hekaton open returned OPERATION_UNCERTAIN, and the later tab list had no XDPLAY tab. The uncertain action was not replayed.",
+      "ci_browser_evidence_remains_local": true
+    },
+    "older_build_accepted_as_beta01": false,
+    "publication_redaction": "Device identifiers and infrastructure deployment, environment and service UUIDs are omitted from this published record. Task-owner source and outcome observations are retained."
   },
   "pending_qualification": [
     "Authenticated Provider Core adapters and end-to-end provider evidence for Legend Ball and Gachamon.",
     "Protected hosted Core-to-native staging with independently verified identities, ingress and credential controls.",
     "Actual Cloudflare R2 encrypted backup/recovery and independent storage-provider validation.",
     "Real Railway volume-loss recovery with measured restore behavior and retained evidence.",
-    "Live Development deployment success and source-identified browser smoke; current staged deployment remains pending.",
+    "Live Development visual browser smoke against the source-identified deployed build; deployment success and authenticated synthetic HTTP smoke have passed.",
     "Any production admission, live-wallet/commercial billing activation, or RNG-distribution qualification requires its separate gate."
   ],
   "publication": {
-    "parent_commit": "7d6339453a07dbcb9efa86a4810a56c9d2a1c167",
-    "expected_branch_head": "7d6339453a07dbcb9efa86a4810a56c9d2a1c167",
+    "parent_commit": "004768fb3a9d53d878724a321a41d96ed33938b9",
+    "documentation_branch": "docs/xdplay-beta01-live-development-record-20261201",
+    "documentation_branch_created_from_final_record_commit": true,
+    "deployed_feature_branch": "feat/xdplay-commercial-v2-sandbox-20261130",
+    "deployed_feature_head_preserved": "004768fb3a9d53d878724a321a41d96ed33938b9",
     "documents_only": true,
     "runtime_files_changed": false,
     "paths": [
       "provider-dashboard/development/BETA01_RELEASE_RECORD.json",
       "provider-dashboard/development/BETA01_RELEASE_RECORD.md"
     ],
-    "branch_advance_policy": "Fast-forward only with expected head; no force update.",
-    "release_activated": false
-  }
+    "branch_advance_policy": "Create an isolated documentation branch at the reviewed docs-only successor. Do not advance the deployed feature branch; no force update.",
+    "commit_message_ci_directive": "[skip ci]",
+    "deployment_requested_by_this_update": false,
+    "deployment_configuration_changed": false,
+    "documentation_revision_is_deployed": false,
+    "release_activated": false,
+    "prior_record_commit": "004768fb3a9d53d878724a321a41d96ed33938b9",
+    "prior_record_parent_commit": "7d6339453a07dbcb9efa86a4810a56c9d2a1c167"
+  },
+  "updated_at": "2026-12-01T05:37:58Z"
 }

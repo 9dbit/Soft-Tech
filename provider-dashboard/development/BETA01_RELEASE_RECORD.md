@@ -1,8 +1,8 @@
 # Beta 01 release record
 
-Recorded at **2026-12-01T04:28:46Z**. The [machine-readable record](BETA01_RELEASE_RECORD.json) preserves exact commits, runs, jobs, artifact SHA256 digests, proof fields, runtime/SDK hashes, generated-file hashes, and evidence retrieval methods.
+Originally recorded at **2026-12-01T04:28:46Z**; updated at **2026-12-01T05:37:58Z**. The [machine-readable record](BETA01_RELEASE_RECORD.json) preserves exact commits, runs, jobs, artifact SHA256 digests, proof fields, runtime/SDK hashes, generated-file hashes, and evidence retrieval methods.
 
-**Internal Beta 01 evidence is consolidated. This record does not activate production, commercial invoicing, or a hosted deployment.** Every game is explicitly marked `live_deployment_tested: false`, `commercial: false`, and `commercial_invoice_eligible: false`.
+**Internal Beta 01 evidence is consolidated, and the Development deployment and authenticated HTTP smoke have passed.** Every native game remains explicitly marked `live_deployment_tested: false`, `commercial: false`, and `commercial_invoice_eligible: false`. The live Development observations cover the dashboard and synthetic session API; no live native game was launched.
 
 ## Tested game revisions
 
@@ -44,11 +44,23 @@ Screenshots originate from **GitHub Actions Playwright/Chromium loading the exac
 - Authenticated Provider Core adapters and end-to-end evidence for Legend Ball and Gachamon.
 - Protected hosted staging across Core and native games.
 - Actual Cloudflare R2 recovery and real Railway volume-loss recovery.
-- Live Development deployment success and source-identified browser smoke.
+- Live Development visual browser smoke against the source-identified deployed build; deployment and authenticated synthetic HTTP smoke have passed.
 - Separate production, commercial, live-wallet and RNG qualification where required.
 
-**Development deployment is pending as of this record.** The staged source is `7d6339453a07dbcb9efa86a4810a56c9d2a1c167`; no successful deployment or matching live build was observed for consolidation. No older build is accepted as Beta 01.
+No older build is accepted as Beta 01. The successful Development deployment and its precise source relationship are recorded below.
+
+## Observed Development deployment and HTTP smoke
+
+The [Development dashboard](https://xdplay-dashboard-development-development.up.railway.app/) has a deployment observed **SUCCESS**, created at **2026-12-01T04:59:14.513Z** and updated at **04:59:32.752Z**. Its actual deployed commit is [`004768fb3a9d53d878724a321a41d96ed33938b9`](https://github.com/9dbit/Soft-Tech/commit/004768fb3a9d53d878724a321a41d96ed33938b9). Railway configuration still names tested `7d633945`; deployment metadata and [live health](https://xdplay-dashboard-development-development.up.railway.app/health) identify the actual `004768fb` build.
+
+Independent GitHub verification confirmed that `004768fb` is the direct child of tested `7d633945` and [changes only the two release-record documents](https://github.com/9dbit/Soft-Tech/compare/7d6339453a07dbcb9efa86a4810a56c9d2a1c167...004768fb3a9d53d878724a321a41d96ed33938b9). All runtime files are identical. External reads of `/sdk/game-display.mjs`, `/sdk/currency-display.mjs`, and `/display-lab.js` also matched the tested source exactly; their Git blob IDs and content lengths are retained in the JSON.
+
+The task owner observed successful external HTTP reads from an authorized endpoint, plus the Railway health/container logs. `/health` reported `ok: true`, `environment: development`, `data_mode: sample`, `milestone: beta01-internal`, `production_enabled: false`, and deployed source `004768fb`. The root URL returned the correct Development HTML.
+
+A bounded PowerShell HTTP smoke at **2026-12-01T05:35:28.0344688Z** verified an unauthenticated **401**, successful authenticated login, Development mode with Commercial V2 enabled, all five expected game IDs, **five distinct synthetic sessions** with shared player identity and fingerprint, and completed logout. The observed outcome fields are preserved in the JSON; device and infrastructure identifiers and the authenticated role value are omitted from the published record. It explicitly reported `synthetic_only: true`, `live_game_launch: false`, `production_enabled: false`, `commercial_invoice_eligible: false`, and `browser_rendering_tested: false`. No separate browser or filesystem artifact was created for this HTTP smoke.
+
+**Hosted visual browser smoke remains unverified.** The browser extension lacked its originating context; a prior Hekaton open returned `OPERATION_UNCERTAIN`, and the later tab list contained no XDPLAY tab. The uncertain action was not replayed. The authorized external HTTP reads supplied these observations, while the screenshots cited above remain CI loopback captures.
 
 ## Publication boundary
 
-This publication adds only `BETA01_RELEASE_RECORD.json` and `BETA01_RELEASE_RECORD.md` under `provider-dashboard/development/`, using `7d6339453a07dbcb9efa86a4810a56c9d2a1c167` as the expected parent. It changes no runtime, wallet, infrastructure, or release-activation code. The successful execution evidence remains bound to the exact tested revisions above.
+This update changes only `BETA01_RELEASE_RECORD.json` and `BETA01_RELEASE_RECORD.md` under `provider-dashboard/development/`, with deployed `004768fb3a9d53d878724a321a41d96ed33938b9` as its direct parent. It is published on isolated branch `docs/xdplay-beta01-live-development-record-20261201` with `[skip ci]`. The deployed feature branch `feat/xdplay-commercial-v2-sandbox-20261130` remains at `004768fb`; this documentation revision is not claimed to be deployed. No runtime, wallet, infrastructure, deployment configuration, or release-activation code changes, and this publication requests no deployment. The execution evidence remains bound to the exact tested revisions above.
