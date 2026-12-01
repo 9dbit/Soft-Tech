@@ -12,6 +12,7 @@ import {samplePolicies,sampleApprovals,draftPolicy,approvePolicy,simulatePolicy}
 import {sampleUsageRuns,runSampleUsage} from './usage-v2.mjs';
 import {gameDisplaySamples} from './game-display-preview.mjs';
 import {analyticsFilters,sampleAnalytics,sampleAnalyticsCSV,transactionDetail,sampleInvoicePreview} from './analytics-v2.mjs';
+import {listFinanceRehearsals,financeRehearsal,createFinanceRehearsal,appendFinanceEvent,financeRehearsalCSV} from './finance-v2-rehearsal.mjs';
 
 // This entry point deliberately has no imports from the provider Core, staff
 // authentication, wallets, game adapters, databases or release-control modules.
@@ -231,7 +232,7 @@ export function createDevelopmentServer({env=process.env,clock=Date.now}={}) {
         const workspace=session.workspace;
         ensureGameSettings(workspace,clock());
         const finance=ensureFinance(workspace,clock());
-        const {commercial_v2_currencies,commercial_v2_profiles,commercial_v2_players,commercial_v2_policies,commercial_v2_approvals,commercial_v2_usage_runs,...publicWorkspace}=workspace;
+        const {commercial_v2_currencies,commercial_v2_profiles,commercial_v2_players,commercial_v2_policies,commercial_v2_approvals,commercial_v2_usage_runs,commercial_v2_finance_rehearsals,commercial_v2_finance_events,...publicWorkspace}=workspace;
         if(path==='/api/bootstrap'&&method==='GET')return reply(res,200,{
           development:true,environment:'development',production_enabled:false,identity:identity(session),
           summary:{operators:workspace.operators.length,games:workspace.games.length,sessions:workspace.sessions.length,rounds:2,pending_releases:workspace.releases.filter(item=>['requested','validated'].includes(item.status)).length},
@@ -302,6 +303,31 @@ export function createDevelopmentServer({env=process.env,clock=Date.now}={}) {
           if(method==='GET'&&previewMatch){
             try{return reply(res,200,sampleInvoicePreview(workspace,previewMatch[1]));}
             catch(e){fail(e.message==='RUN_NOT_FOUND'?404:409,e.message);}
+          }
+          if(path==='/api/commercial-v2/finance-rehearsals'&&method==='GET')return reply(res,200,{rehearsals:listFinanceRehearsals(workspace),synthetic_only:true,nonpayable:true,commercial_invoice_eligible:false});
+          if(path==='/api/commercial-v2/finance-rehearsals'&&method==='POST'){
+            const data=await body(req);let result;
+            try{result=createFinanceRehearsal(workspace,data,session.role,clock());}
+            catch(e){fail(e.message==='DEVELOPMENT_PERMISSION_DENIED'?403:e.message==='RUN_NOT_FOUND'?404:['INVALID_FIELDS','INVALID_REQUEST_ID','INVALID_TIME'].includes(e.message)?422:409,e.message);}
+            if(result.created){audit(workspace,'development.commercial_v2.finance_rehearsal_drafted',session.role,clock());saveSession(hash(raw));}
+            return reply(res,result.created?201:200,result);
+          }
+          const rehearsalMatch=path.match(/^\/api\/commercial-v2\/finance-rehearsals\/(fr_[a-f0-9-]{36})(?:\/(events|detail\.csv))?$/);
+          if(rehearsalMatch){
+            const [,rid,action]=rehearsalMatch;
+            if(method==='GET'&&(!action||action==='detail.csv')){
+              try{
+                if(action==='detail.csv')return reply(res,200,financeRehearsalCSV(workspace,rid),{'Content-Type':'text/csv; charset=utf-8','Content-Disposition':'attachment; filename="xdplay-nonpayable-rehearsal.csv"'});
+                return reply(res,200,financeRehearsal(workspace,rid));
+              }catch(e){fail(e.message==='REHEARSAL_NOT_FOUND'?404:409,e.message);}
+            }
+            if(method==='POST'&&action==='events'){
+              const data=await body(req);let result;
+              try{result=appendFinanceEvent(workspace,rid,data,session.role,clock());}
+              catch(e){fail(e.message==='DEVELOPMENT_PERMISSION_DENIED'?403:e.message==='REHEARSAL_NOT_FOUND'?404:['INVALID_FIELDS','INVALID_REQUEST_ID','INVALID_ACTION','INVALID_AMOUNT','INVALID_TIME'].includes(e.message)?422:409,e.message);}
+              if(result.created){audit(workspace,'development.commercial_v2.finance_rehearsal_'+data.action,session.role,clock());saveSession(hash(raw));}
+              return reply(res,result.created?201:200,result);
+            }
           }
           if(path==='/api/commercial-v2/game-display-samples'&&method==='GET'){
             const entries=[...url.searchParams.entries()];

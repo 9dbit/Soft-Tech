@@ -8,7 +8,7 @@ const DEFAULT_ROLES = [
   {id:'approver',label:'Approver',description:'Review requests and simulate independent approval.',mark:'AP'},
   {id:'auditor',label:'Auditor',description:'Explore sample sessions, activity and reports with read access.',mark:'AU'}
 ];
-const ROUTES = {overview:'Overview',games:'Games',operators:'Operators',ledger:'Sessions & Ledger',releases:'Releases',finance:'Finance & Billing',commercial:'Commercial V2',displayLab:'Game Display Lab',identityV2:'Operators & Identity V2',policyV2:'Billing Policies V2',usageV2:'Usage & Reconciliation',analyticsV2:'Usage Analytics V2',staff:'Staff Roles'};
+const ROUTES = {overview:'Overview',games:'Games',operators:'Operators',ledger:'Sessions & Ledger',releases:'Releases',finance:'Finance & Billing',commercial:'Commercial V2',displayLab:'Game Display Lab',identityV2:'Operators & Identity V2',policyV2:'Billing Policies V2',usageV2:'Usage & Reconciliation',analyticsV2:'Usage Analytics V2',financeV2:'Finance Rehearsal V2',staff:'Staff Roles'};
 const PERMISSION_GROUPS = [
   ['View sample reports',null],['Manage operators','operators:write'],['Manage game settings','games:write'],
   ['Request & validate releases','release:request'],['Approve & reject releases','release:approve'],['Manage demo billing','finance:manage'],['Issue demo invoices','finance:issue'],['Reset sample workspace','workspace:reset']
@@ -534,6 +534,51 @@ document.addEventListener('click',async event=>{
   catch(e){if(current())status.textContent='Invoice preview unavailable: '+e.message;}
  }catch(e){if(current())proof.textContent=e.message;}
 });
+function financeRehearsalPage(){
+ if(!state.data?.commercial_v2?.enabled)return pageHeading('FINANCE <em>REHEARSAL.</em>','Feature disabled.')+empty('Preview unavailable.');
+ return pageHeading('FINANCE <em>REHEARSAL.</em>','Practice draft, approval, corrections and record tracking without real payment.')+
+ sampleBanner('NONPAYABLE SAMPLE ONLY. No actual invoices, funds received, tax liability, bank details or commercial activation.')+
+ '<section id="finance-v2"><p role="status" id="finance-v2-status">Loading rehearsal records…</p><div id="finance-v2-content"></div></section>';
+}
+async function loadFinanceV2(root){
+ const status=root.querySelector('#finance-v2-status'),content=root.querySelector('#finance-v2-content');
+ status.textContent='Loading rehearsal records…';
+ const generation=String(Number(root.dataset.generation||0)+1);root.dataset.generation=generation;
+ try{
+  const result=await api('/api/commercial-v2/finance-rehearsals');
+  if(!root.isConnected||root.dataset.generation!==generation)return;
+  const records=result.rehearsals,owner=state.identity.role==='owner',approver=state.identity.role==='approver';
+  const runs=(state.data.commercial_v2.usage_runs||[]).filter(r=>r.result.status==='matched'&&r.result.matched_count>0&&r.policy_snapshot&&['gross_usage','net_consumption'].includes(r.policy_snapshot.model)&&!records.some(x=>x.snapshot.run_id===r.run_id));
+  const form=owner&&runs.length?'<form class="v2-form" data-finance-v2-create><h2>Create nonpayable rehearsal</h2><div class="v2-fields"><label>Complete synthetic run<select name="run_id">'+runs.map(r=>'<option value="'+escapeHTML(r.run_id)+'">'+escapeHTML(r.game_id+' / '+r.run_id)+'</option>').join('')+'</select></label></div><button type="submit" class="button button-primary">Save sample draft</button></form>':'<section class="panel">'+empty(owner?'Generate a fully matched usage run after simulated policy approval.':'Switch to Owner to save a sample draft.')+'</section>';
+  const action=(r,a,label,monetary=false)=>'<form class="v2-form" data-finance-v2-event="'+escapeHTML(r.id)+'" data-event-action="'+a+'">'+(monetary?'<label>Sample amount (minor units)<input name="amount_minor" required pattern="[1-9][0-9]{0,47}" inputmode="numeric"></label>':'')+'<button type="submit" class="button button-secondary">'+label+'</button></form>';
+  content.innerHTML=form+(records.length?records.map(r=>{
+   const s=r.snapshot,cur=escapeHTML(s.invoice_currency+' / '+s.invoice_scale);
+   const actions=(owner&&r.phase==='draft'?action(r,'submit','Submit for sample approval'):'')+(approver&&r.phase==='pending_approval'?action(r,'approve','Approve sample'):'')+(owner&&['draft','pending_approval'].includes(r.phase)?action(r,'void','Void sample'):'')+(r.phase==='approved_sample'&&r.sample_remaining_minor!=='0'?(owner?action(r,'record_sample_payment','Record simulated payment',true):approver?action(r,'record_sample_credit','Record sample credit note',true):''):'');
+   return '<section class="panel"><h2>'+escapeHTML(r.number)+' · '+escapeHTML(r.status)+'</h2><p>NONPAYABLE · '+escapeHTML(s.operator_id)+' / '+escapeHTML(s.game_id)+'</p><p>Currency / scale: '+cur+' · Policy v'+escapeHTML(s.policy_version)+' · Currency v'+escapeHTML(s.currency_version)+'</p>'+
+    table(['ORIGINAL MINOR','SIMULATED PAYMENT','SAMPLE CREDIT','REMAINING SAMPLE'],['<tr><td>'+escapeHTML(r.original_minor)+'</td><td>'+escapeHTML(r.simulated_payment_minor)+'</td><td>'+escapeHTML(r.simulated_credit_minor)+'</td><td>'+escapeHTML(r.sample_remaining_minor)+'</td></tr>'])+
+    '<p><a class="button button-secondary" href="/api/commercial-v2/finance-rehearsals/'+escapeHTML(r.id)+'/detail.csv">Download sample detail CSV</a></p>'+actions+
+    '<h3>Append-only rehearsal history</h3>'+(r.events.length?table(['ACTION','PERSONA','AMOUNT MINOR','TIME'],r.events.map(e=>'<tr><td>'+escapeHTML(e.action)+'</td><td>'+escapeHTML(e.actor)+'</td><td>'+escapeHTML(e.amount_minor??'')+'</td><td>'+escapeHTML(dateLabel(e.created_at))+'</td></tr>')):empty('No transitions yet.'))+'</section>';
+  }).join(''):empty('No sample finance records.'));
+  status.textContent=records.length+' nonpayable rehearsal records';
+ }catch(e){if(root.isConnected&&root.dataset.generation===generation)status.textContent=e.message;}
+}
+document.addEventListener('submit',async event=>{
+ const form=event.target,root=$('finance-v2');
+ if(!root||!form.matches('[data-finance-v2-create],[data-finance-v2-event]'))return;
+ event.preventDefault();if(!form.reportValidity())return;
+ const submit=form.querySelector('[type=submit]');if(submit.disabled)return;submit.disabled=true;
+ const payload=Object.fromEntries(new FormData(form));
+ const id=form.dataset.financeV2Event;
+ if(id)payload.action=form.dataset.eventAction;
+ const key=JSON.stringify(payload);
+ if(form.dataset.requestKey!==key){form.dataset.requestKey=key;form.dataset.requestId='test_'+crypto.randomUUID();}
+ payload.request_id=form.dataset.requestId;
+ try{
+  await post('/api/commercial-v2/finance-rehearsals'+(id?'/'+encodeURIComponent(id)+'/events':''),payload);
+  if(root.isConnected)await loadFinanceV2(root);
+ }catch(e){if(root.isConnected)$('finance-v2-status').textContent=e.message;}
+ finally{submit.disabled=false;}
+});
 function displayLabPage(){
   if(!state.data?.commercial_v2?.enabled)return pageHeading('GAME <em>DISPLAY LAB.</em>','Feature disabled.')+empty('This preview is unavailable.');
   return pageHeading('GAME <em>DISPLAY LAB.</em>','Compare one transaction amount across five game currency displays.')+
@@ -541,7 +586,7 @@ function displayLabPage(){
     '<section id="display-lab"><form class="v2-form" id="display-lab-form"><h2>Choose your display</h2><p>Amounts below are original transaction minor units. Changing the display keeps those units intact.</p><div class="v2-fields"><label>Currency snapshot<select name="snapshot"><option value="">Built-in example · VCOIN to IDR</option></select></label><label>Balance<input name="balance" value="10000" inputmode="numeric" required></label><label>Selected stake<input name="stake" value="1000" inputmode="numeric" required></label><label>Settled win<input name="win" value="200" inputmode="numeric" required></label></div><button class="button button-primary" type="submit">Format sample amounts</button><p id="display-lab-status" role="status">Preparing five sample displays…</p></form><div class="display-game-grid" data-display-cards></div><p class="tiny display-lab-note">Display previews use synthetic sessions. Native engine connections and hosted recovery have separate qualification records.</p></section>';
 }
 
-const renderers = {overview:overviewPage,games:gamesPage,operators:operatorsPage,ledger:ledgerPage,releases:releasesPage,finance:financePage,commercial:commercialPage,displayLab:displayLabPage,identityV2:identityV2Page,policyV2:policyV2Page,usageV2:usageV2Page,analyticsV2:analyticsV2Page,staff:staffPage};
+const renderers = {overview:overviewPage,games:gamesPage,operators:operatorsPage,ledger:ledgerPage,releases:releasesPage,finance:financePage,commercial:commercialPage,displayLab:displayLabPage,identityV2:identityV2Page,policyV2:policyV2Page,usageV2:usageV2Page,analyticsV2:analyticsV2Page,financeV2:financeRehearsalPage,staff:staffPage};
 
 function renderPage() {
   if (!state.data || !state.identity) return;
@@ -552,6 +597,7 @@ function renderPage() {
     if (element.classList.contains('nav-link')) { if (current) element.setAttribute('aria-current','page'); else element.removeAttribute('aria-current'); }
   });
   document.title = `XDPLAY — ${ROUTES[state.page]} · ${roleLabel(state.identity.role)} · Development`;
+  if(state.page==='financeV2'){const root=$('finance-v2');if(root)loadFinanceV2(root);}
   if(state.page==='analyticsV2'){const root=$('analytics-v2');if(root)loadAnalyticsV2(root);}
   if(state.page==='displayLab'){
     const root=$('display-lab');
