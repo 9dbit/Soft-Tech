@@ -545,3 +545,34 @@ test('synthetic usage runs: workspace scope, permissions, mismatch persistence a
  expectStatus(await b.call('/api/commercial-v2/usage-runs',{method:'POST',body:data}),403);
  const bootstrap=expectStatus(await b.call('/api/bootstrap'),200);assert.equal(bootstrap.commercial_v2.usage_runs.length,1);assert.equal(Object.hasOwn(bootstrap,'commercial_v2_usage_runs'),false);
 });
+
+test('V2 analytics and invoice previews use only workspace records; no issuance or live evidence',async t=>{
+ const f=await fixture(t),b=f.browser(),other=f.browser();
+ const root='/api/commercial-v2/analytics';
+ expectStatus(await b.call(root),401);
+ await b.login('owner');await other.login('auditor');
+ expectStatus(await b.call('/api/commercial-v2/currencies',{method:'POST',body:v2Config()}),201);
+ const p=expectStatus(await b.call('/api/commercial-v2/players/resolve',{method:'POST',body:v2Player()}),200).player;
+ const pol=expectStatus(await b.call('/api/commercial-v2/policies',{method:'POST',body:{operator_id:null,game_id:null,expected_version:0,model:'net_consumption',fee_bps:2000,fixed_invoice_minor:'0',effective_at:null}}),201).policy;
+ await b.call('/api/development/switch-role',{method:'POST',body:{role:'approver'}});
+ expectStatus(await b.call('/api/commercial-v2/policies/approve',{method:'POST',body:{policy_id:pol.policy_id}}),200);
+ await b.call('/api/development/switch-role',{method:'POST',body:{role:'owner'}});
+ const run=expectStatus(await b.call('/api/commercial-v2/usage-runs',{method:'POST',body:{request_id:'test_12345678-1234-4234-8234-123456789abc',operator_id:'op_dev_alpha',game_id:'uno-luck',currency_version:1,scenario:'matched',player_id:p.player_id}}),201).run;
+ const reference=run.result.results[0].reference;
+ const data=expectStatus(await b.call(root+'?player_id='+p.player_id),200);
+ assert.equal(data.total_rows,1);assert.equal(data.rows[0].net_eligible_minor,'800');
+ assert.equal(data.raw_totals[0].net_minor,'800');assert.equal(data.commercial_invoice_eligible,false);
+ assert.equal(expectStatus(await other.call(root),200).total_rows,0);
+ expectStatus(await other.call(root+'/transactions/'+reference),404);
+ const detail=expectStatus(await b.call(root+'/transactions/'+reference),200);
+ assert.equal(detail.row.fingerprint,p.fingerprint);
+ const preview=expectStatus(await b.call('/api/commercial-v2/invoice-previews/'+run.run_id),200);
+ assert.equal(preview.fee_minor,'16000');assert.equal(preview.commercial_invoice_eligible,false);
+ expectStatus(await other.call('/api/commercial-v2/invoice-previews/'+run.run_id),404);
+ const csv=await b.call(root+'.csv?status=matched');expectStatus(csv,200);
+ assert.match(csv.headers.get('content-type'),/text\/csv/);assert.ok(csv.text.includes(reference));
+ expectStatus(await b.call(root+'?limit=0'),422);expectStatus(await b.call(root+'?page=1&page=2'),422);
+ await b.call('/api/development/switch-role',{method:'POST',body:{role:'auditor'}});
+ assert.equal(expectStatus(await b.call(root),200).total_rows,1);
+ expectStatus(await b.call('/api/commercial-v2/invoices',{method:'POST',body:{run_id:run.run_id}}),403);
+});

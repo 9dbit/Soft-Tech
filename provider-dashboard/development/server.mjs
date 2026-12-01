@@ -11,6 +11,7 @@ import {saveSampleProfile,resolveSamplePlayer,displaySampleAmount,workspaceV2Vie
 import {samplePolicies,sampleApprovals,draftPolicy,approvePolicy,simulatePolicy} from './policy-v2.mjs';
 import {sampleUsageRuns,runSampleUsage} from './usage-v2.mjs';
 import {gameDisplaySamples} from './game-display-preview.mjs';
+import {analyticsFilters,sampleAnalytics,sampleAnalyticsCSV,transactionDetail,sampleInvoicePreview} from './analytics-v2.mjs';
 
 // This entry point deliberately has no imports from the provider Core, staff
 // authentication, wallets, game adapters, databases or release-control modules.
@@ -283,6 +284,25 @@ export function createDevelopmentServer({env=process.env,clock=Date.now}={}) {
         // Isolated sample-only V2; no real evidence, contract activation or billing ledger.
         if(path.startsWith('/api/commercial-v2/')) {
           if(!commercialV2)fail(404,'COMMERCIAL_V2_DISABLED');
+          if(method==='GET'&&(path==='/api/commercial-v2/analytics'||path==='/api/commercial-v2/analytics.csv')){
+            throttle(req,'development-analytics',180);
+            try{
+              const filters=analyticsFilters(url.searchParams.entries());
+              if(path.endsWith('.csv'))return reply(res,200,sampleAnalyticsCSV(workspace,filters),{'Content-Type':'text/csv; charset=utf-8','Content-Disposition':'attachment; filename="xdplay-synthetic-analytics.csv"'});
+              return reply(res,200,sampleAnalytics(workspace,filters));
+            }catch(e){if(e instanceof DevelopmentError)throw e;fail(422,e.message);}
+          }
+          const transactionMatch=path.match(/^\/api\/commercial-v2\/analytics\/transactions\/([A-Za-z0-9_-]{1,120})$/);
+          if(method==='GET'&&transactionMatch){
+            throttle(req,'development-analytics',180);
+            try{return reply(res,200,transactionDetail(workspace,transactionMatch[1]));}
+            catch(e){fail(e.message==='TRANSACTION_NOT_FOUND'?404:422,e.message);}
+          }
+          const previewMatch=path.match(/^\/api\/commercial-v2\/invoice-previews\/(test_[a-f0-9-]{36})$/);
+          if(method==='GET'&&previewMatch){
+            try{return reply(res,200,sampleInvoicePreview(workspace,previewMatch[1]));}
+            catch(e){fail(e.message==='RUN_NOT_FOUND'?404:409,e.message);}
+          }
           if(path==='/api/commercial-v2/game-display-samples'&&method==='GET'){
             const entries=[...url.searchParams.entries()];
             if(new Set(entries.map(([key])=>key)).size!==entries.length)fail(422,'INVALID_FIELDS');

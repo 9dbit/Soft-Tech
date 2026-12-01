@@ -101,6 +101,17 @@ try{
   for(const code of ['MISSING_RECEIPT','DUPLICATE_RECEIPT','AMOUNT_MISMATCH','CURRENCY_MISMATCH','PENDING_EVIDENCE','UNEXPECTED_RECEIPT'])await page.getByText(code,{exact:true}).waitFor();
   await overflow(page,name+' reconciliation');
   await page.screenshot({path:out+'/'+name+'-reconciliation.png',fullPage:true});
+  await route(page,'analyticsV2');
+  await page.locator('#analytics-v2-status').getByText('8 synthetic transaction records',{exact:false}).waitFor();
+  await page.locator('#analytics-v2-form [name="status"]').selectOption('matched');
+  await page.locator('#analytics-v2-form button[type=submit]').click();
+  await page.waitForFunction(()=>document.getElementById('analytics-v2-status')?.textContent.startsWith('1 synthetic transaction'));
+  await page.locator('[data-analytics-detail]').click();
+  await page.waitForFunction(()=>document.getElementById('analytics-v2-proof')?.textContent.includes('net_eligible_minor'));
+  await page.waitForFunction(()=>document.getElementById('analytics-v2-invoice-status')?.textContent.includes('Invoice preview unavailable'));
+  await overflow(page,name+' analytics');
+  await page.screenshot({path:out+'/'+name+'-analytics.png',fullPage:true});
+  await route(page,'usageV2');
   await page.reload();
   await page.getByText('Latest run · attention',{exact:true}).waitFor();
   await page.locator('#role-switch').selectOption('auditor');

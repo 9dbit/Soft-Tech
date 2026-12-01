@@ -8,7 +8,7 @@ const DEFAULT_ROLES = [
   {id:'approver',label:'Approver',description:'Review requests and simulate independent approval.',mark:'AP'},
   {id:'auditor',label:'Auditor',description:'Explore sample sessions, activity and reports with read access.',mark:'AU'}
 ];
-const ROUTES = {overview:'Overview',games:'Games',operators:'Operators',ledger:'Sessions & Ledger',releases:'Releases',finance:'Finance & Billing',commercial:'Commercial V2',displayLab:'Game Display Lab',identityV2:'Operators & Identity V2',policyV2:'Billing Policies V2',usageV2:'Usage & Reconciliation',staff:'Staff Roles'};
+const ROUTES = {overview:'Overview',games:'Games',operators:'Operators',ledger:'Sessions & Ledger',releases:'Releases',finance:'Finance & Billing',commercial:'Commercial V2',displayLab:'Game Display Lab',identityV2:'Operators & Identity V2',policyV2:'Billing Policies V2',usageV2:'Usage & Reconciliation',analyticsV2:'Usage Analytics V2',staff:'Staff Roles'};
 const PERMISSION_GROUPS = [
   ['View sample reports',null],['Manage operators','operators:write'],['Manage game settings','games:write'],
   ['Request & validate releases','release:request'],['Approve & reject releases','release:approve'],['Manage demo billing','finance:manage'],['Issue demo invoices','finance:issue'],['Reset sample workspace','workspace:reset']
@@ -459,8 +459,9 @@ document.addEventListener('submit',async event=>{
 function usageV2Page(){
  const v2=state.data?.commercial_v2;if(!v2?.enabled)return pageHeading('USAGE <em>RECONCILIATION.</em>','Feature disabled.')+empty('Preview unavailable.');
  const runs=v2.usage_runs||[],configs=v2.currencies||[];
+ const playerChoices='<option value="">Unattributed sample</option>'+(v2.players||[]).map(p=>'<option value="'+escapeHTML(p.player_id)+'">'+escapeHTML(operatorName(p.operator_id)+' / '+p.sample_ref)+'</option>').join('');
  const options=configs.flatMap(c=>{const op=state.data.operators.find(o=>o.id===c.operator_id);return (op?.games||[]).map(g=>'<option value="'+escapeHTML(c.operator_id+'|'+g+'|'+c.version)+'">'+escapeHTML(operatorName(c.operator_id)+' / '+g+' / currency v'+c.version)+'</option>');}).join('');
- const form=can('operators:write')&&options?'<form id="v2-usage-run" class="v2-form"><h2>Controlled reconciliation rehearsal</h2><p>Generate isolated synthetic provider and operator fixture records. No wallet, actual game round, signed operator evidence or payment is involved.</p><div class="v2-fields"><label>Operator / game / snapshot<select name="scope">'+options+'</select></label><label>Evidence scenario<select name="scenario"><option value="mixed">Mixed scenarios</option><option value="matched">Matched</option><option value="missing">Missing receipt</option><option value="duplicate">Duplicate receipt</option><option value="amount">Amount mismatch</option><option value="currency">Currency mismatch</option><option value="pending">Pending</option><option value="reversed">Reversed</option><option value="unexpected">Unexpected receipt</option></select></label></div><button type="submit" class="button button-primary">Generate & reconcile test records</button><p id="v2-usage-status" role="status"></p></form>':empty(options?'Read-only role.':'Configure a sample currency snapshot first.');
+ const form=can('operators:write')&&options?'<form id="v2-usage-run" class="v2-form"><h2>Controlled reconciliation rehearsal</h2><p>Generate isolated synthetic provider and operator fixture records. No wallet, actual game round, signed operator evidence or payment is involved.</p><div class="v2-fields"><label>Operator / game / snapshot<select name="scope">'+options+'</select></label><label>Sample player<select name="player_id">'+playerChoices+'</select></label><label>Evidence scenario<select name="scenario"><option value="mixed">Mixed scenarios</option><option value="matched">Matched</option><option value="missing">Missing receipt</option><option value="duplicate">Duplicate receipt</option><option value="amount">Amount mismatch</option><option value="currency">Currency mismatch</option><option value="pending">Pending</option><option value="reversed">Reversed</option><option value="unexpected">Unexpected receipt</option></select></label></div><button type="submit" class="button button-primary">Generate & reconcile test records</button><p id="v2-usage-status" role="status"></p></form>':empty(options?'Read-only role.':'Configure a sample currency snapshot first.');
  const history=runs.length?table(['RUN','OPERATOR / GAME','SCENARIO','STATUS','MATCHED','ISSUES'],[...runs].reverse().map(r=>'<tr><td>'+escapeHTML(r.run_id.slice(0,18))+'<small>'+escapeHTML(dateLabel(r.created_at))+'</small></td><td>'+escapeHTML(operatorName(r.operator_id))+'<small>'+escapeHTML(r.game_id)+'</small></td><td>'+escapeHTML(r.scenario)+'</td><td>'+escapeHTML(r.result.status)+'</td><td>'+escapeHTML(r.result.matched_count)+'</td><td>'+escapeHTML(r.result.issues.length)+'</td></tr>')):empty('No reconciliation rehearsals yet.');
  const last=runs.at(-1);
  const details=last?'<section class="panel"><h2>Latest run · '+escapeHTML(last.result.status)+'</h2><p>Currency snapshot v'+escapeHTML(last.currency_version)+' · Commercial invoice eligible: NO</p>'+table(['REFERENCE','STATUS','ISSUES'],last.result.results.map(r=>'<tr><td>'+escapeHTML(r.reference)+'</td><td>'+escapeHTML(r.status)+'</td><td>'+escapeHTML(r.codes.join(', ')||'None')+'</td></tr>'))+'<h3>Matched amounts by currency (minor units)</h3>'+table(['CURRENCY','COUNT','GROSS','RETURNS','NET'],last.result.matched_totals_by_currency.map(t=>'<tr><td>'+escapeHTML(t.currency)+' / '+escapeHTML(t.scale)+'</td><td>'+escapeHTML(t.count)+'</td><td>'+escapeHTML(t.gross_minor)+'</td><td>'+escapeHTML(t.returns_minor)+'</td><td>'+escapeHTML(t.net_minor)+'</td></tr>'))+'</section>':'';
@@ -473,15 +474,66 @@ document.addEventListener('submit',async event=>{
  const values=Object.fromEntries(new FormData(form));
  const [operator_id,game_id,version]=values.scope.split('|');
  // Keep the same key when retrying an uncertain request with the same inputs.
- const requestKey=JSON.stringify([operator_id,game_id,version,values.scenario]);
+ const requestKey=JSON.stringify([operator_id,game_id,version,values.scenario,values.player_id]);
  if(form.dataset.requestKey!==requestKey){form.dataset.requestKey=requestKey;form.dataset.requestId='test_'+crypto.randomUUID();}
  try{
-  await post('/api/commercial-v2/usage-runs',{operator_id,game_id,currency_version:Number(version),scenario:values.scenario,request_id:form.dataset.requestId});
+  await post('/api/commercial-v2/usage-runs',{operator_id,game_id,currency_version:Number(version),scenario:values.scenario,...(values.player_id?{player_id:values.player_id}:{}),request_id:form.dataset.requestId});
   await loadWorkspace();notice('Synthetic reconciliation saved.');
  }catch(e){const status=$('v2-usage-status');if(status)status.textContent=e.message;notice(e.message,true);}
  finally{submit.disabled=false;}
 });
 
+function analyticsV2Page(){
+ if(!state.data?.commercial_v2?.enabled)return pageHeading('USAGE <em>ANALYTICS.</em>','Feature disabled.')+empty('Preview unavailable.');
+ const choices=(items,key,label)=>'<option value="">All</option>'+items.map(x=>'<option value="'+escapeHTML(x[key])+'">'+escapeHTML(label(x))+'</option>').join('');
+ return pageHeading('USAGE <em>ANALYTICS.</em>','Reconciled synthetic transaction records, grouped by operator, game and player.')+
+ sampleBanner('SAMPLE DATA ONLY. No live wallet, revenue, commercial invoice, or production eligibility.')+
+ '<section id="analytics-v2"><form class="v2-form" id="analytics-v2-form"><h2>Filter usage records</h2><div class="v2-fields">'+
+ '<label>Operator<select name="operator_id">'+choices(state.data.operators,'id',x=>x.name)+'</select></label>'+
+ '<label>Game<select name="game_id">'+choices(state.data.games,'id',x=>x.name)+'</select></label>'+
+ '<label>Player<select name="player_id">'+choices(state.data.commercial_v2.players||[],'player_id',x=>x.fingerprint)+'</select></label>'+
+ '<label>Reconciliation<select name="status"><option value="">All</option><option>matched</option><option>attention</option><option>pending</option><option>excluded</option></select></label>'+
+ '<label>Search<input name="q" maxlength="120" placeholder="Usage, session or reference"></label><label>From (UTC)<input type="date" name="from"></label><label>Through (UTC)<input type="date" name="to"></label></div>'+
+ '<button type="submit" class="button button-primary">Apply filters</button> <a id="analytics-v2-csv" class="button button-secondary" href="/api/commercial-v2/analytics.csv">Download CSV</a><p id="analytics-v2-status" role="status">Loading sample records…</p></form><div id="analytics-v2-results"></div><section class="panel" id="analytics-v2-detail" hidden><h2>Transaction evidence</h2><pre class="v2-result" id="analytics-v2-proof"></pre><p id="analytics-v2-invoice-status" role="status"></p><pre class="v2-result" id="analytics-v2-invoice"></pre></section></section>';
+}
+async function loadAnalyticsV2(root,page=1){
+ const form=root.querySelector('form'),status=root.querySelector('#analytics-v2-status'),output=root.querySelector('#analytics-v2-results');
+ const q=new URLSearchParams([...new FormData(form)].filter(([,v])=>v!==''));
+ const csv=new URLSearchParams(q);q.set('page',String(page));
+ const generation=String(Number(root.dataset.generation||0)+1);root.dataset.generation=generation;
+ status.textContent='Loading sample records…';output.innerHTML='';root.querySelector('#analytics-v2-detail').hidden=true;
+ try{
+  const data=await api('/api/commercial-v2/analytics?'+q);
+  if(!root.isConnected||root.dataset.generation!==generation)return;
+  root.querySelector('#analytics-v2-csv').href='/api/commercial-v2/analytics.csv?'+csv;
+  status.textContent=data.total_rows+' synthetic transaction records · '+data.status_counts.matched+' matched · '+data.attributed_players+' attributed players';
+  const totals=(heading,items,group)=>'<section class="panel"><h2>'+heading+'</h2>'+ (items.length?table([group,'CURRENCY / SCALE','MATCHED','GROSS','RETURNS','NET'],items.map(t=>'<tr><td>'+escapeHTML(t.group??'Unattributed / all')+'</td><td>'+escapeHTML(t.currency+' / '+t.scale)+'</td><td>'+escapeHTML(t.matched_count)+'</td><td>'+escapeHTML(t.gross_minor)+'</td><td>'+escapeHTML(t.returns_minor)+'</td><td>'+escapeHTML(t.net_minor)+'</td></tr>')):empty('No matched sample records.'))+'</section>';
+  output.innerHTML=totals('Matched totals by currency',data.raw_totals,'SCOPE')+totals('Operator analytics',data.by_operator,'OPERATOR')+totals('Game analytics',data.by_game,'GAME')+totals('Player analytics',data.by_player,'PLAYER')+
+   '<section class="panel"><h2>Reference valuation (per-event snapshot rounding)</h2>'+ (data.reference_totals.length?table(['REFERENCE CURRENCY','SCALE','NET MINOR'],data.reference_totals.map(t=>'<tr><td>'+escapeHTML(t.currency)+'</td><td>'+escapeHTML(t.scale)+'</td><td>'+escapeHTML(t.net_minor)+'</td></tr>')):empty('No matched valuation.'))+'</section>'+
+   '<section class="panel"><h2>Transaction records</h2>'+ (data.rows.length?table(['REFERENCE','OPERATOR / GAME','CURRENCY','STATUS','NET MINOR','EVIDENCE'],data.rows.map(r=>'<tr><td>'+escapeHTML(r.reference)+'</td><td>'+escapeHTML(r.operator_id)+'<small>'+escapeHTML(r.game_id)+'</small></td><td>'+escapeHTML(r.currency+' / '+r.scale)+'</td><td>'+escapeHTML(r.reconciliation_status)+'</td><td>'+escapeHTML(r.net_eligible_minor??'Excluded')+'</td><td><button type="button" class="button button-secondary" data-analytics-detail="'+escapeHTML(r.reference)+'">View</button></td></tr>')):empty('No matching records.'))+
+   '<p>Page '+data.page+' · '+data.total_rows+' records</p>'+ (page>1?'<button type="button" class="button button-secondary" data-analytics-page="'+(page-1)+'">Previous</button> ':'')+(data.page*data.limit<data.total_rows?'<button type="button" class="button button-secondary" data-analytics-page="'+(page+1)+'">Next</button>':'')+'</section>';
+ }catch(e){if(root.isConnected&&root.dataset.generation===generation){status.textContent=e.message;root.querySelector('#analytics-v2-csv').removeAttribute('href');}}
+}
+document.addEventListener('submit',event=>{
+ if(event.target.id!=='analytics-v2-form')return;
+ event.preventDefault();loadAnalyticsV2($('analytics-v2'));
+});
+document.addEventListener('click',async event=>{
+ const target=event.target.closest('[data-analytics-page],[data-analytics-detail]'),root=$('analytics-v2');
+ if(!target||!root)return;
+ if(target.dataset.analyticsPage){loadAnalyticsV2(root,Number(target.dataset.analyticsPage));return;}
+ const detail=root.querySelector('#analytics-v2-detail'),proof=root.querySelector('#analytics-v2-proof'),preview=root.querySelector('#analytics-v2-invoice'),status=root.querySelector('#analytics-v2-invoice-status');
+ const reference=target.dataset.analyticsDetail,generation=root.dataset.generation;detail.dataset.reference=reference;
+ const current=()=>root.isConnected&&root.dataset.generation===generation&&detail.dataset.reference===reference;
+ detail.hidden=false;proof.textContent='Loading…';preview.textContent='';status.textContent='';
+ try{
+  const r=await api('/api/commercial-v2/analytics/transactions/'+encodeURIComponent(reference));if(!current())return;
+  proof.textContent=JSON.stringify(r,null,2);
+  status.textContent='Checking sample invoice calculation…';
+  try{const invoice=await api('/api/commercial-v2/invoice-previews/'+encodeURIComponent(r.row.run_id));if(!current())return;preview.textContent=JSON.stringify(invoice,null,2);status.textContent='NONPAYABLE SAMPLE CALCULATION';}
+  catch(e){if(current())status.textContent='Invoice preview unavailable: '+e.message;}
+ }catch(e){if(current())proof.textContent=e.message;}
+});
 function displayLabPage(){
   if(!state.data?.commercial_v2?.enabled)return pageHeading('GAME <em>DISPLAY LAB.</em>','Feature disabled.')+empty('This preview is unavailable.');
   return pageHeading('GAME <em>DISPLAY LAB.</em>','Compare one transaction amount across five game currency displays.')+
@@ -489,7 +541,7 @@ function displayLabPage(){
     '<section id="display-lab"><form class="v2-form" id="display-lab-form"><h2>Choose your display</h2><p>Amounts below are original transaction minor units. Changing the display keeps those units intact.</p><div class="v2-fields"><label>Currency snapshot<select name="snapshot"><option value="">Built-in example · VCOIN to IDR</option></select></label><label>Balance<input name="balance" value="10000" inputmode="numeric" required></label><label>Selected stake<input name="stake" value="1000" inputmode="numeric" required></label><label>Settled win<input name="win" value="200" inputmode="numeric" required></label></div><button class="button button-primary" type="submit">Format sample amounts</button><p id="display-lab-status" role="status">Preparing five sample displays…</p></form><div class="display-game-grid" data-display-cards></div><p class="tiny display-lab-note">Display previews use synthetic sessions. Native engine connections and hosted recovery have separate qualification records.</p></section>';
 }
 
-const renderers = {overview:overviewPage,games:gamesPage,operators:operatorsPage,ledger:ledgerPage,releases:releasesPage,finance:financePage,commercial:commercialPage,displayLab:displayLabPage,identityV2:identityV2Page,policyV2:policyV2Page,usageV2:usageV2Page,staff:staffPage};
+const renderers = {overview:overviewPage,games:gamesPage,operators:operatorsPage,ledger:ledgerPage,releases:releasesPage,finance:financePage,commercial:commercialPage,displayLab:displayLabPage,identityV2:identityV2Page,policyV2:policyV2Page,usageV2:usageV2Page,analyticsV2:analyticsV2Page,staff:staffPage};
 
 function renderPage() {
   if (!state.data || !state.identity) return;
@@ -500,6 +552,7 @@ function renderPage() {
     if (element.classList.contains('nav-link')) { if (current) element.setAttribute('aria-current','page'); else element.removeAttribute('aria-current'); }
   });
   document.title = `XDPLAY — ${ROUTES[state.page]} · ${roleLabel(state.identity.role)} · Development`;
+  if(state.page==='analyticsV2'){const root=$('analytics-v2');if(root)loadAnalyticsV2(root);}
   if(state.page==='displayLab'){
     const root=$('display-lab');
     import('/display-lab.js').then(module=>{if(root?.isConnected)return module.mountDisplayLab(root,{api,configurations:state.data.commercial_v2?.currencies||[],operatorName});}).catch(error=>{if(root?.isConnected)$('display-lab-status').textContent=error.message;});
