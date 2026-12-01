@@ -15,6 +15,7 @@ import {ReferenceEvidenceSource} from '../../reference-wallet/evidence-v2-test.m
 import {verifyEvidence} from '../sdk/evidence-signature.mjs';
 import {createEncryptedBackup,restoreEncryptedBackup} from '../scripts/sqlite-backup.mjs';
 import {startReferenceReconciliationWorker} from '../lib/evidence-v2-worker-test.mjs';
+import {startReferenceOffsiteFixture} from './fixtures/reference-offsite-tls.mjs';
 
 const OP='op_v2test_refalpha',GAME='uno-luck',PLAYER='TEST-P000001';
 const DEPLOY='xdplay-local-reference-qa';
@@ -232,4 +233,55 @@ test('local scheduled worker and independent encrypted backup/restore preserve e
   const out='qa-artifacts/xdplay-recovery';mkdirSync(out,{recursive:true});
   writeFileSync(join(out,'recovery-proof.json'),JSON.stringify(proof,null,2)+'\n',{mode:0o600});
  }
+});
+
+test('TLS object storage recovery uses role-scoped encrypted archives and preserves both independent databases',async t=>{
+ const f=await fixture(t),start=f.now;
+ launch(f);f.advance();
+ const p=packet(f,start),nonce=random(18);
+ const received=await f.call({packet:p,nonce});assert.equal(received.status,201);
+ const id=received.data.statement_id,path='/test/v2/evidence/statements/'+id+'/latest-check';
+ const report=f.core.evidenceRehearsal.reconcile(OP,id);assert.equal(report.status,'matched');
+ const before=f.wallet.reconcile(OP),identity=f.core.deploymentIdentity;
+ const providerPassword=random(40),walletPassword=random(40);
+ const providerArchive=join(f.dir,'outgoing','provider.stbk'),walletArchive=join(f.dir,'outgoing','operator.stbk');
+ const a=await createEncryptedBackup({source:f.env.CORE_DB_PATH,destination:providerArchive,password:providerPassword});
+ const b=await createEncryptedBackup({source:f.envW.WALLET_DB_PATH,destination:walletArchive,password:walletPassword});
+ const storage=await startReferenceOffsiteFixture(join(f.dir,'tls-storage-fixture'));
+ try{
+  const up=await storage.upload('provider',providerArchive),uw=await storage.upload('operator',walletArchive);
+  assert.equal(up.sha256,a.sha256);assert.equal(uw.sha256,b.sha256);
+  assert.equal(up.bytes,a.bytes);assert.equal(uw.bytes,b.bytes);
+  await storage.assertEncrypted('provider',PLAYER);await storage.assertEncrypted('operator',PLAYER);
+  const denied=join(f.dir,'denied.stbk');
+  await assert.rejects(storage.wrongScope('provider',denied),e=>e.httpStatus===403);
+  assert.equal(existsSync(denied),false);
+  await assert.rejects(storage.untrustedTLS('provider',join(f.dir,'untrusted.stbk')));
+  assert.equal(existsSync(join(f.dir,'untrusted.stbk')),false);
+  rmSync(providerArchive);rmSync(walletArchive);
+  assert.equal(existsSync(providerArchive),false);assert.equal(existsSync(walletArchive),false);
+  const downP=join(f.dir,'download','provider.stbk'),downW=join(f.dir,'download','operator.stbk');
+  const rp=await storage.download('provider',downP),rw=await storage.download('operator',downW);
+  assert.equal(rp.sha256,up.sha256);assert.equal(rw.sha256,uw.sha256);
+  assert.equal(rp.bytes,up.bytes);assert.equal(rw.bytes,uw.bytes);
+  const originalProvider=f.env.CORE_DB_PATH,originalWallet=f.envW.WALLET_DB_PATH;
+  await f.recoverBoth({providerArchive:downP,walletArchive:downW,providerPassword,walletPassword});
+  assert.equal(existsSync(originalProvider),false);assert.equal(existsSync(originalWallet),false);
+  assert.deepEqual(f.core.deploymentIdentity,identity);assert.deepEqual(f.wallet.reconcile(OP),before);
+  assert.equal((await f.call({method:'GET',path})).data.report.id,report.id);
+  assert.equal((await f.call({packet:p,nonce})).data.error,'REPLAY_DETECTED');
+  assert.equal((await f.call({packet:p})).data.replayed,true);
+  assert.equal(f.core.get('PRAGMA integrity_check').integrity_check,'ok');
+  assert.equal(f.wallet.get('PRAGMA integrity_check').integrity_check,'ok');
+  assert.equal(f.core.all('PRAGMA foreign_key_check').length,0);
+  assert.equal(f.wallet.all('PRAGMA foreign_key_check').length,0);
+  const stats=storage.stats();
+  assert.equal(stats.puts,2);assert.equal(stats.gets,2);assert.equal(stats.authenticated,4);assert.equal(stats.denied,1);
+  const proof={scope:'local synthetic TLS S3 fixture, not an external cloud service',tls_verified:true,untrusted_certificate_rejected:true,cross_role_storage_credential_denied:true,encrypted_archive_checksums_verified:true,local_archive_copies_removed_before_download:true,independent_databases_restored:true,provider_identity_preserved:true,reference_reconciliation:before.status,replay_preserved:true,provider_integrity:'ok',wallet_integrity:'ok',provider_archive_sha256:up.sha256,operator_archive_sha256:uw.sha256,provider_archive_bytes:up.bytes,operator_archive_bytes:uw.bytes,storage_requests:stats,actual_cloudflare_r2_tested:false,railway_volume_loss_tested:false,commercial_invoice_eligible:false};
+  t.diagnostic(JSON.stringify(proof));
+  if(process.env.XDPLAY_QA_EXPORT==='1'){
+   const out='qa-artifacts/xdplay-offsite-tls';mkdirSync(out,{recursive:true});
+   writeFileSync(join(out,'tls-object-storage-recovery-proof.json'),JSON.stringify(proof,null,2)+'\n',{mode:0o600});
+  }
+ }finally{await storage.close();}
 });

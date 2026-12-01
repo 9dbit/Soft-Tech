@@ -1,6 +1,7 @@
 // Local HTTP fixture: object bodies stay on disk, including request and response
 // transport. This deliberately does not collect uploads or downloads in memory.
 import {createServer} from 'node:http';
+import {createServer as createSecureServer} from 'node:https';
 import {createReadStream,createWriteStream} from 'node:fs';
 import {mkdir,rm,stat} from 'node:fs/promises';
 import {createHash,randomUUID} from 'node:crypto';
@@ -8,11 +9,12 @@ import {join} from 'node:path';
 import {Transform} from 'node:stream';
 import {pipeline} from 'node:stream/promises';
 
-export async function startDiskS3Fixture(directory){
+export async function startDiskS3Fixture(directory,{tls=null,authorize=null}={}){
  await mkdir(directory,{recursive:true,mode:0o700});
  const objects=new Map(),stats={puts:0,gets:0,lists:0,conditional_rejections:0,deletes:0,max_upload_chunk_bytes:0,uploaded_bytes:0};
  const handle=async(request,response)=>{
   const url=new URL(request.url,'http://fixture'),key=decodeURIComponent(url.pathname.slice('/stream-test/'.length));
+  if(authorize&&!authorize(request,url,key)){request.resume();response.writeHead(403);response.end();return;}
   if(request.method==='GET'&&url.searchParams.get('list-type')==='2'){
    stats.lists++;const keys=[...objects.keys()].filter(k=>k.startsWith(url.searchParams.get('prefix'))).sort();
    response.writeHead(200,{'Content-Type':'application/xml'});response.end('<ListBucketResult><IsTruncated>false</IsTruncated>'+keys.map(k=>'<Contents><Key>'+k+'</Key></Contents>').join('')+'</ListBucketResult>');return;
@@ -39,8 +41,9 @@ export async function startDiskS3Fixture(directory){
   }
   response.writeHead(405);response.end();
  };
- const server=createServer((request,response)=>{handle(request,response).catch(()=>{if(!response.headersSent)response.writeHead(500);response.destroy();});});
+ const listener=(request,response)=>{handle(request,response).catch(()=>{if(!response.headersSent)response.writeHead(500);response.destroy();});};
+ const server=tls?createSecureServer(tls,listener):createServer(listener);
  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
- return {objects,stats,endpoint:'http://127.0.0.1:'+server.address().port,
+ return {objects,stats,endpoint:(tls?'https':'http')+'://127.0.0.1:'+server.address().port,
   close:async()=>{server.closeIdleConnections();await new Promise((resolve,reject)=>server.close(error=>error?reject(error):resolve()));}};
 }
