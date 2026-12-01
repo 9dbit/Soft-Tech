@@ -1,0 +1,2037 @@
+{
+  "schema_version": 1,
+  "milestone": "Beta 01",
+  "record_kind": "internal_sandbox_evidence_consolidation",
+  "recorded_at": "2026-12-01T04:28:46Z",
+  "status": "internal_beta01_evidence_consolidated",
+  "scope": {
+    "internal_contract_qualification": true,
+    "actual_native_ui_display_games": 5,
+    "authenticated_native_adapter_loopback_games": 3,
+    "ui_only_loopback_harness_games": 2,
+    "all_five_authenticated_native_adapters_qualified": false,
+    "hosted_provider_core_end_to_end_qualified": false,
+    "protected_hosted_staging_qualified": false,
+    "actual_cloudflare_r2_recovery_qualified": false,
+    "railway_volume_loss_recovery_qualified": false,
+    "live_deployment_tested": false,
+    "commercial": false,
+    "commercial_invoice_eligible": false,
+    "production_enabled": false,
+    "rng_distribution_qualified": false
+  },
+  "core": {
+    "repository": "9dbit/Soft-Tech",
+    "branch": "feat/xdplay-commercial-v2-sandbox-20261130",
+    "tested_code_and_sdk_commit": "7d6339453a07dbcb9efa86a4810a56c9d2a1c167",
+    "tested_tree_sha": "e681d1383b6412d971466da7f3c5f4a04e2ca674",
+    "commit_url": "https://github.com/9dbit/Soft-Tech/commit/7d6339453a07dbcb9efa86a4810a56c9d2a1c167",
+    "sdk_sha256": {
+      "game-display.mjs": "a50304dd788f13b95ba59e08a1f4309c0f61da37fa51a50d8cfee0cbdce638ed",
+      "currency-display.mjs": "9fad7d9c3d696acdbf52985ddcb71633f75ab53c6e445f6e68854463c6b8ec94"
+    },
+    "workflows": [
+      {
+        "run_id": 46545008748,
+        "job_id": 142293307246,
+        "workflow_name": "XDPLAY Commercial V2 sandbox QA",
+        "workflow_path": ".github/workflows/xdplay-commercial-v2-sandbox.yml",
+        "run_attempt": 1,
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "7d6339453a07dbcb9efa86a4810a56c9d2a1c167",
+        "head_branch": "feat/xdplay-commercial-v2-sandbox-20261130",
+        "run_url": "https://github.com/9dbit/Soft-Tech/actions/runs/46545008748",
+        "job_url": "https://github.com/9dbit/Soft-Tech/actions/runs/46545008748/job/142293307246",
+        "completed_at": "2026-12-01T00:25:49Z",
+        "scope": "synthetic internal contracts, signed reference evidence, local/TLS recovery and Development browser QA",
+        "node_test_groups_passed": [
+          85,
+          34,
+          10
+        ]
+      },
+      {
+        "run_id": 46545008778,
+        "job_id": 142293307491,
+        "workflow_name": "Provider wallet and qualification safeguards",
+        "workflow_path": ".github/workflows/provider-qualification.yml",
+        "run_attempt": 1,
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "7d6339453a07dbcb9efa86a4810a56c9d2a1c167",
+        "head_branch": "feat/xdplay-commercial-v2-sandbox-20261130",
+        "run_url": "https://github.com/9dbit/Soft-Tech/actions/runs/46545008778",
+        "job_url": "https://github.com/9dbit/Soft-Tech/actions/runs/46545008778/job/142293307491",
+        "completed_at": "2026-12-01T00:25:31Z",
+        "scope": "safeguard regression tests; not a hosted load/soak or volume-loss qualification",
+        "node_tests_passed": 96
+      }
+    ],
+    "internal_qualification": {
+      "status": "passed",
+      "artifact_id": 15437582746,
+      "verified_cli_summary": {
+        "passed": true,
+        "milestone": "Beta 01",
+        "source_commit": "7d6339453a07dbcb9efa86a4810a56c9d2a1c167",
+        "output": "/home/runner/work/Soft-Tech/Soft-Tech/provider-dashboard/qa-artifacts/xdplay-beta01/qualification.json",
+        "internal_contract_qualification": true,
+        "production_enabled": false
+      },
+      "verification_method": "Successful exact-commit job log and GitHub artifact metadata; full qualification ZIP not freshly extracted during consolidation.",
+      "full_manifest_freshly_extracted_during_consolidation": false,
+      "policy_source_url": "https://github.com/9dbit/Soft-Tech/blob/7d6339453a07dbcb9efa86a4810a56c9d2a1c167/provider-dashboard/development/COMMERCIAL_V2_BETA01.md",
+      "original_external_qualification_flags_not_rewritten": true
+    },
+    "browser_qa": {
+      "artifact_id": 15438627037,
+      "scope": "local_browser_qa",
+      "viewports": [
+        "desktop",
+        "mobile"
+      ],
+      "pages": [
+        "commercial",
+        "identity",
+        "policies",
+        "reconciliation",
+        "display_lab"
+      ],
+      "five_game_display_contracts": true,
+      "source": "Successful exact-commit Development Playwright job; does not attest a hosted deployment."
+    },
+    "artifacts": [
+      {
+        "artifact_id": 15438627037,
+        "name": "xdplay-v2-browser-qa",
+        "sha256": "49fe8103e88f6fca66f38253fdb3d50a61641468f5ca9b0563b78adf73fe9a26",
+        "digest_scope": "GitHub Actions artifact ZIP archive",
+        "size_bytes": 1818004,
+        "created_at": "2026-12-01T00:25:43Z",
+        "expires_at": "2027-03-01T00:24:58Z",
+        "expired_at_verification": false,
+        "artifact_url": "https://github.com/9dbit/Soft-Tech/actions/runs/46545008748/artifacts/15438627037",
+        "metadata_url": "https://api.github.com/repos/9dbit/Soft-Tech/actions/artifacts/15438627037"
+      },
+      {
+        "artifact_id": 15438457314,
+        "name": "xdplay-v2-recovery-proof",
+        "sha256": "95a83e6ca70e581aa43062b6e714ad603962182371e5066824dfb8892a42dab9",
+        "digest_scope": "GitHub Actions artifact ZIP archive",
+        "size_bytes": 705,
+        "created_at": "2026-12-01T00:25:46Z",
+        "expires_at": "2027-03-01T00:24:58Z",
+        "expired_at_verification": false,
+        "artifact_url": "https://github.com/9dbit/Soft-Tech/actions/runs/46545008748/artifacts/15438457314",
+        "metadata_url": "https://api.github.com/repos/9dbit/Soft-Tech/actions/artifacts/15438457314"
+      },
+      {
+        "artifact_id": 15438057778,
+        "name": "xdplay-v2-tls-object-storage-recovery-proof",
+        "sha256": "bc130f55f7240588d103a2d95c4f82184fa5b75037e614f2e0034e7743aac94d",
+        "digest_scope": "GitHub Actions artifact ZIP archive",
+        "size_bytes": 867,
+        "created_at": "2026-12-01T00:25:46Z",
+        "expires_at": "2027-03-01T00:24:58Z",
+        "expired_at_verification": false,
+        "artifact_url": "https://github.com/9dbit/Soft-Tech/actions/runs/46545008748/artifacts/15438057778",
+        "metadata_url": "https://api.github.com/repos/9dbit/Soft-Tech/actions/artifacts/15438057778"
+      },
+      {
+        "artifact_id": 15437662608,
+        "name": "xdplay-v2-signed-evidence-rehearsal",
+        "sha256": "fe433779352f9ac964b27c40578d74d3d24c655f38e5426cbdd08a5caec2e827",
+        "digest_scope": "GitHub Actions artifact ZIP archive",
+        "size_bytes": 1557,
+        "created_at": "2026-12-01T00:25:44Z",
+        "expires_at": "2027-03-01T00:24:58Z",
+        "expired_at_verification": false,
+        "artifact_url": "https://github.com/9dbit/Soft-Tech/actions/runs/46545008748/artifacts/15437662608",
+        "metadata_url": "https://api.github.com/repos/9dbit/Soft-Tech/actions/artifacts/15437662608"
+      },
+      {
+        "artifact_id": 15437657567,
+        "name": "xdplay-v2-reference-integration-proof",
+        "sha256": "d096b1b14b2d82760109b7523dfbe08d9be18d4e59312617104ae3c01e59a1ca",
+        "digest_scope": "GitHub Actions artifact ZIP archive",
+        "size_bytes": 1688,
+        "created_at": "2026-12-01T00:25:45Z",
+        "expires_at": "2027-03-01T00:24:58Z",
+        "expired_at_verification": false,
+        "artifact_url": "https://github.com/9dbit/Soft-Tech/actions/runs/46545008748/artifacts/15437657567",
+        "metadata_url": "https://api.github.com/repos/9dbit/Soft-Tech/actions/artifacts/15437657567"
+      },
+      {
+        "artifact_id": 15437582746,
+        "name": "xdplay-beta01-internal-qualification",
+        "sha256": "96106609ad506b1fba91ff9858387bd67a3c2f6159ad038534cc40b16e346aca",
+        "digest_scope": "GitHub Actions artifact ZIP archive",
+        "size_bytes": 1457,
+        "created_at": "2026-12-01T00:25:41Z",
+        "expires_at": "2027-03-01T00:24:58Z",
+        "expired_at_verification": false,
+        "artifact_url": "https://github.com/9dbit/Soft-Tech/actions/runs/46545008748/artifacts/15437582746",
+        "metadata_url": "https://api.github.com/repos/9dbit/Soft-Tech/actions/artifacts/15437582746"
+      }
+    ],
+    "signed_evidence_scope": "Core rehearsal/reference statements and reports use ephemeral test Ed25519 keys and are checked by the fail-closed internal qualifier. This is not production trust-registry or independent operator certification."
+  },
+  "games": [
+    {
+      "game_id": "uno-luck",
+      "repository": "9dbit/uno-luck",
+      "branch": "feat/xdplay-v2-native-beta01-20261201",
+      "tested_commit": "d88c3b89d02ed8aae5c3eb82ef575c1938601309",
+      "commit_url": "https://github.com/9dbit/uno-luck/commit/d88c3b89d02ed8aae5c3eb82ef575c1938601309",
+      "observed_branch_head": "d88c3b89d02ed8aae5c3eb82ef575c1938601309",
+      "branch_head_matches_tested_commit": true,
+      "qualification_scope": "authenticated_native_adapter_with_loopback_synthetic_wallet",
+      "actual_native_ui_tested": true,
+      "authenticated_native_adapter_exercised": true,
+      "real_native_http_sqlite_engine_exercised": true,
+      "hosted_provider_core_end_to_end_tested": false,
+      "wallet_backend": "loopback synthetic wallet fixture",
+      "live_deployment_tested": false,
+      "commercial": false,
+      "commercial_invoice_eligible": false,
+      "production_enabled": false,
+      "workflow": {
+        "run_id": 46558526367,
+        "job_id": 142339664118,
+        "workflow_name": "XDPLAY native Beta01 display qualification",
+        "workflow_path": ".github/workflows/xdplay-native-beta01.yml",
+        "run_attempt": 1,
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "d88c3b89d02ed8aae5c3eb82ef575c1938601309",
+        "head_branch": "feat/xdplay-v2-native-beta01-20261201",
+        "run_url": "https://github.com/9dbit/uno-luck/actions/runs/46558526367",
+        "job_url": "https://github.com/9dbit/uno-luck/actions/runs/46558526367/job/142339664118",
+        "completed_at": "2026-12-01T02:08:02Z"
+      },
+      "regression_tests": {
+        "python_passed": 69,
+        "node_passed": 3
+      },
+      "artifact": {
+        "artifact_id": 15444591625,
+        "name": "xdplay-beta01-uno-luck",
+        "sha256": "19ad58f007fa41570ee064cc3988e7f7013f48f3263d5605a323d433115b8d01",
+        "digest_scope": "GitHub Actions artifact ZIP archive",
+        "size_bytes": 9546768,
+        "created_at": "2026-12-01T02:07:59Z",
+        "expires_at": "2026-12-31T02:07:58Z",
+        "expired_at_verification": false,
+        "artifact_url": "https://github.com/9dbit/uno-luck/actions/runs/46558526367/artifacts/15444591625",
+        "metadata_url": "https://api.github.com/repos/9dbit/uno-luck/actions/artifacts/15444591625"
+      },
+      "proof": {
+        "producer_output_path": "qa-artifacts/xdplay-beta01/native-display-proof.json",
+        "retrieval_method": "Full JSON parsed directly from the exact successful GitHub Actions job log",
+        "log_marker": "XDPLAY_PROOF ",
+        "independently_signature_verified": false,
+        "signature_note": "This browser proof has commit and SHA256 bindings, not an independent digital signature.",
+        "document": {
+          "schema_version": 1,
+          "passed": true,
+          "game_id": "uno-luck",
+          "source_commit": "d88c3b89d02ed8aae5c3eb82ef575c1938601309",
+          "source_tree_dirty": false,
+          "source_tree_dirty_before_build": false,
+          "source_changes_after_build": [],
+          "only_expected_generated_changes": true,
+          "generated_files_after_build": [],
+          "generated_tracked_files": [],
+          "runtime_assets_sha256": {
+            "app/static/orbit.js": "f6a5035e84c3b83902bb4763a409587628ff2cd22f9d50b73739ebaacacb2ae7",
+            "app/static/provider-client.js": "63c8391ac171c8a2357e63bd4199a386d95144e7c7f1d1f36ff77af41fca1f62",
+            "app/static/art/celebrations.js": "fa409bc0bd4f5b19434518b5e2d2a2f5f317fa9ebf66dd44f0188d6272c02a4e",
+            "app/static/art/motion.js": "c7821d9a51b6fc632370c511c0d199c6f9566233ffc94d4545eca4a764f6efe4"
+          },
+          "sdk_sha256": {
+            "game-display.mjs": "a50304dd788f13b95ba59e08a1f4309c0f61da37fa51a50d8cfee0cbdce638ed",
+            "currency-display.mjs": "9fad7d9c3d696acdbf52985ddcb71633f75ab53c6e445f6e68854463c6b8ec94"
+          },
+          "renderer": "actual-native-game",
+          "transport": "loopback fixture",
+          "results": [
+            {
+              "name": "desktop-v2",
+              "original_stake_minor": "25",
+              "settled_payout_minor": "50",
+              "balance_minor": "10025",
+              "settled_rounds": 1,
+              "source": "actual native HTTP + SQLite + engine; synthetic wallet fixture",
+              "outcome_source": "actual native engine outcome"
+            },
+            {
+              "name": "mobile-v2",
+              "original_stake_minor": "25",
+              "settled_payout_minor": "50",
+              "balance_minor": "10025",
+              "settled_rounds": 1,
+              "source": "actual native HTTP + SQLite + engine; synthetic wallet fixture",
+              "outcome_source": "actual native engine outcome"
+            },
+            {
+              "name": "winning-v2",
+              "original_stake_minor": "25",
+              "settled_payout_minor": "50",
+              "balance_minor": "10025",
+              "settled_rounds": 1,
+              "source": "actual native HTTP + SQLite + engine; synthetic wallet fixture",
+              "outcome_source": "fixture-only replay of native-generated rank5 hand; not RNG qualification"
+            },
+            {
+              "name": "mobile-winning-v2",
+              "original_stake_minor": "25",
+              "settled_payout_minor": "50",
+              "balance_minor": "10025",
+              "settled_rounds": 1,
+              "source": "actual native HTTP + SQLite + engine; synthetic wallet fixture",
+              "outcome_source": "fixture-only replay of native-generated rank5 hand; not RNG qualification"
+            },
+            {
+              "name": "desktop-legacy",
+              "original_stake_minor": "25",
+              "settled_payout_minor": "50",
+              "balance_minor": "10025",
+              "settled_rounds": 1,
+              "source": "actual native HTTP + SQLite + engine; synthetic wallet fixture",
+              "outcome_source": "actual native engine outcome"
+            },
+            {
+              "name": "malformed-v2",
+              "rejected_before_wallet": true,
+              "wallet_calls": 0
+            }
+          ],
+          "commercial_invoice_eligible": false,
+          "live_deployment_tested": false
+        }
+      },
+      "visual_review": {
+        "reported_by": "native integration agent",
+        "source": "Actual PNG artifact screenshots and JPEG previews reconstructed from the same CI log captures",
+        "result": "Desktop/mobile wallet text fits before the plus control; positive overlays captured at full opacity."
+      }
+    },
+    {
+      "game_id": "mahjong-wild",
+      "repository": "9dbit/Mahjong-legend",
+      "branch": "feat/xdplay-v2-native-beta01-20261201",
+      "tested_commit": "88668e06ec93f9baf066ba0f73dee71e458ef253",
+      "commit_url": "https://github.com/9dbit/Mahjong-legend/commit/88668e06ec93f9baf066ba0f73dee71e458ef253",
+      "observed_branch_head": "88668e06ec93f9baf066ba0f73dee71e458ef253",
+      "branch_head_matches_tested_commit": true,
+      "qualification_scope": "authenticated_native_adapter_with_loopback_synthetic_wallet",
+      "actual_native_ui_tested": true,
+      "authenticated_native_adapter_exercised": true,
+      "real_native_http_sqlite_engine_exercised": true,
+      "hosted_provider_core_end_to_end_tested": false,
+      "wallet_backend": "loopback synthetic wallet fixture",
+      "live_deployment_tested": false,
+      "commercial": false,
+      "commercial_invoice_eligible": false,
+      "production_enabled": false,
+      "workflow": {
+        "run_id": 46558969010,
+        "job_id": 142341185716,
+        "workflow_name": "XDPLAY native Beta01 display qualification",
+        "workflow_path": ".github/workflows/xdplay-native-beta01.yml",
+        "run_attempt": 1,
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "88668e06ec93f9baf066ba0f73dee71e458ef253",
+        "head_branch": "feat/xdplay-v2-native-beta01-20261201",
+        "run_url": "https://github.com/9dbit/Mahjong-legend/actions/runs/46558969010",
+        "job_url": "https://github.com/9dbit/Mahjong-legend/actions/runs/46558969010/job/142341185716",
+        "completed_at": "2026-12-01T02:11:50Z"
+      },
+      "regression_tests": {
+        "python_passed": 58,
+        "node_passed": 3
+      },
+      "artifact": {
+        "artifact_id": 15445610439,
+        "name": "xdplay-beta01-mahjong-wild",
+        "sha256": "e8aa257904979dd0ffd2ac4ae94302aded52e469f7fc7de2e970b657993a52ab",
+        "digest_scope": "GitHub Actions artifact ZIP archive",
+        "size_bytes": 4530527,
+        "created_at": "2026-12-01T02:11:46Z",
+        "expires_at": "2026-12-31T02:11:44Z",
+        "expired_at_verification": false,
+        "artifact_url": "https://github.com/9dbit/Mahjong-legend/actions/runs/46558969010/artifacts/15445610439",
+        "metadata_url": "https://api.github.com/repos/9dbit/Mahjong-legend/actions/artifacts/15445610439"
+      },
+      "proof": {
+        "producer_output_path": "qa-artifacts/xdplay-beta01/native-display-proof.json",
+        "retrieval_method": "Full JSON parsed directly from the exact successful GitHub Actions job log",
+        "log_marker": "XDPLAY_PROOF ",
+        "independently_signature_verified": false,
+        "signature_note": "This browser proof has commit and SHA256 bindings, not an independent digital signature.",
+        "document": {
+          "schema_version": 1,
+          "passed": true,
+          "game_id": "mahjong-wild",
+          "source_commit": "88668e06ec93f9baf066ba0f73dee71e458ef253",
+          "source_tree_dirty": true,
+          "source_tree_dirty_before_build": false,
+          "source_changes_after_build": [
+            " M mahjong_legend/server.py",
+            " M web/assets/approved-v082/frame.webp",
+            " M web/assets/approved-v082/icon-180.png",
+            " M web/assets/approved-v082/icon-192.png",
+            " M web/assets/approved-v082/icon-512.png",
+            " M web/assets/approved-v082/manifest.json",
+            " M web/index.html",
+            " M web/sw.js",
+            "?? web/assets/fullframe-v086/board-center.webp",
+            "?? web/assets/fullframe-v086/board-left.webp",
+            "?? web/assets/fullframe-v086/board-right.webp",
+            "?? web/assets/fullframe-v086/controls-center.webp",
+            "?? web/assets/fullframe-v086/controls-left.webp",
+            "?? web/assets/fullframe-v086/controls-right.webp",
+            "?? web/assets/fullframe-v086/crown-center.webp",
+            "?? web/assets/fullframe-v086/crown-left.webp",
+            "?? web/assets/fullframe-v086/crown-right.webp",
+            "?? web/assets/fullframe-v086/hud.webp",
+            "?? web/assets/fullframe-v086/manifest.json",
+            "?? web/assets/fullframe-v086/mobile-cloud-left.webp",
+            "?? web/assets/fullframe-v086/mobile-cloud-right.webp",
+            "?? web/assets/fullframe-v086/mobile-dragon-left.webp",
+            "?? web/assets/fullframe-v086/mobile-dragon-right.webp",
+            "?? web/assets/fullframe-v086/mobile-lantern-left.webp",
+            "?? web/assets/fullframe-v086/mobile-lantern-right.webp",
+            "?? web/assets/fullframe-v086/notice-center.webp",
+            "?? web/assets/fullframe-v086/notice-left.webp",
+            "?? web/assets/fullframe-v086/notice-right.webp",
+            "?? web/assets/fullframe-v086/rail.webp",
+            "?? web/assets/fullframe-v086/release.json",
+            "?? web/assets/fullframe-v086/tail-left.webp",
+            "?? web/assets/fullframe-v086/tail-right.webp",
+            "?? web/assets/locked-v08/effects/crack.webp",
+            "?? web/assets/locked-v08/effects/logo-emission.webp",
+            "?? web/assets/locked-v08/effects/logo-mask.webp",
+            "?? web/assets/locked-v08/effects/shard-0.webp",
+            "?? web/assets/locked-v08/effects/shard-1.webp",
+            "?? web/assets/locked-v08/effects/shard-2.webp",
+            "?? web/assets/locked-v08/effects/shard-3.webp",
+            "?? web/assets/locked-v08/effects/shard-4.webp",
+            "?? web/assets/locked-v08/effects/shard-5.webp",
+            "?? web/assets/locked-v08/effects/shard-6.webp",
+            "?? web/assets/locked-v08/effects/shard-7.webp",
+            "?? web/assets/locked-v08/frame.webp",
+            "?? web/assets/locked-v08/manifest.json",
+            "?? web/assets/locked-v08/presentation-manifest.json",
+            "?? web/assets/locked-v08/release.json",
+            "?? web/assets/locked-v08/spin-disc.webp",
+            "?? web/assets/locked-v08/symbols/A.webp",
+            "?? web/assets/locked-v08/symbols/B.webp",
+            "?? web/assets/locked-v08/symbols/C.webp",
+            "?? web/assets/locked-v08/symbols/D.webp",
+            "?? web/assets/locked-v08/symbols/E.webp",
+            "?? web/assets/locked-v08/symbols/F.webp",
+            "?? web/assets/locked-v08/symbols/G.webp",
+            "?? web/assets/locked-v08/symbols/H.webp",
+            "?? web/assets/locked-v08/symbols/I.webp",
+            "?? web/assets/locked-v08/symbols/J.webp",
+            "?? web/assets/locked-v08/symbols/K.webp",
+            "?? web/assets/locked-v08/symbols/L.webp",
+            "?? web/assets/locked-v08/symbols/M.webp",
+            "?? web/assets/locked-v08/symbols/N.webp",
+            "?? web/assets/locked-v08/symbols/O.webp",
+            "?? web/assets/locked-v08/tiles/A-gold.webp",
+            "?? web/assets/locked-v08/tiles/A-normal.webp",
+            "?? web/assets/locked-v08/tiles/B-gold.webp",
+            "?? web/assets/locked-v08/tiles/B-normal.webp",
+            "?? web/assets/locked-v08/tiles/C-gold.webp",
+            "?? web/assets/locked-v08/tiles/C-normal.webp",
+            "?? web/assets/locked-v08/tiles/D-gold.webp",
+            "?? web/assets/locked-v08/tiles/D-normal.webp",
+            "?? web/assets/locked-v08/tiles/E-gold.webp",
+            "?? web/assets/locked-v08/tiles/E-normal.webp",
+            "?? web/assets/locked-v08/tiles/F-gold.webp",
+            "?? web/assets/locked-v08/tiles/F-normal.webp",
+            "?? web/assets/locked-v08/tiles/G-gold.webp",
+            "?? web/assets/locked-v08/tiles/G-normal.webp",
+            "?? web/assets/locked-v08/tiles/H-gold.webp",
+            "?? web/assets/locked-v08/tiles/H-normal.webp",
+            "?? web/assets/locked-v08/tiles/I-gold.webp",
+            "?? web/assets/locked-v08/tiles/I-normal.webp",
+            "?? web/assets/locked-v08/tiles/J-gold.webp",
+            "?? web/assets/locked-v08/tiles/J-normal.webp",
+            "?? web/assets/locked-v08/tiles/K-gold.webp",
+            "?? web/assets/locked-v08/tiles/K-normal.webp",
+            "?? web/assets/locked-v08/tiles/L-gold.webp",
+            "?? web/assets/locked-v08/tiles/L-normal.webp",
+            "?? web/assets/locked-v08/tiles/M-gold.webp",
+            "?? web/assets/locked-v08/tiles/M-normal.webp",
+            "?? web/assets/locked-v08/tiles/N-gold.webp",
+            "?? web/assets/locked-v08/tiles/N-normal.webp",
+            "?? web/assets/locked-v08/tiles/O-gold.webp",
+            "?? web/assets/locked-v08/tiles/O-normal.webp",
+            "?? web/assets/locked-v08/tiles/S-gold.webp",
+            "?? web/assets/locked-v08/tiles/S-normal.webp",
+            "?? web/assets/locked-v08/tiles/W-gold.webp",
+            "?? web/assets/locked-v08/tiles/W-normal.webp",
+            "?? web/assets/locked-v08/tiles/base-gold.webp",
+            "?? web/assets/locked-v08/tiles/base-ivory.webp",
+            "?? web/assets/portrait-v085/frame.webp",
+            "?? web/assets/portrait-v085/game.js",
+            "?? web/assets/portrait-v085/manifest.json",
+            "?? web/assets/portrait-v085/reels.js",
+            "?? web/assets/portrait-v085/release.json",
+            "?? web/assets/portrait-v085/tiles/A-gold.webp",
+            "?? web/assets/portrait-v085/tiles/A-normal.webp",
+            "?? web/assets/portrait-v085/tiles/B-gold.webp",
+            "?? web/assets/portrait-v085/tiles/B-normal.webp",
+            "?? web/assets/portrait-v085/tiles/C-gold.webp",
+            "?? web/assets/portrait-v085/tiles/C-normal.webp",
+            "?? web/assets/portrait-v085/tiles/D-gold.webp",
+            "?? web/assets/portrait-v085/tiles/D-normal.webp",
+            "?? web/assets/portrait-v085/tiles/E-gold.webp",
+            "?? web/assets/portrait-v085/tiles/E-normal.webp",
+            "?? web/assets/portrait-v085/tiles/F-gold.webp",
+            "?? web/assets/portrait-v085/tiles/F-normal.webp",
+            "?? web/assets/portrait-v085/tiles/G-gold.webp",
+            "?? web/assets/portrait-v085/tiles/G-normal.webp",
+            "?? web/assets/portrait-v085/tiles/H-gold.webp",
+            "?? web/assets/portrait-v085/tiles/H-normal.webp",
+            "?? web/assets/portrait-v085/tiles/I-gold.webp",
+            "?? web/assets/portrait-v085/tiles/I-normal.webp",
+            "?? web/assets/portrait-v085/tiles/J-gold.webp",
+            "?? web/assets/portrait-v085/tiles/J-normal.webp",
+            "?? web/assets/portrait-v085/tiles/K-gold.webp",
+            "?? web/assets/portrait-v085/tiles/K-normal.webp",
+            "?? web/assets/portrait-v085/tiles/L-gold.webp",
+            "?? web/assets/portrait-v085/tiles/L-normal.webp",
+            "?? web/assets/portrait-v085/tiles/M-gold.webp",
+            "?? web/assets/portrait-v085/tiles/M-normal.webp",
+            "?? web/assets/portrait-v085/tiles/N-gold.webp",
+            "?? web/assets/portrait-v085/tiles/N-normal.webp",
+            "?? web/assets/portrait-v085/tiles/O-gold.webp",
+            "?? web/assets/portrait-v085/tiles/O-normal.webp",
+            "?? web/assets/portrait-v085/tiles/S-gold.webp",
+            "?? web/assets/portrait-v085/tiles/S-normal.webp",
+            "?? web/assets/portrait-v085/tiles/W-gold.webp",
+            "?? web/assets/portrait-v085/tiles/W-normal.webp",
+            "?? web/assets/studio-v090/reels.js",
+            "?? web/assets/studio-v090/splash.js"
+          ],
+          "only_expected_generated_changes": true,
+          "generated_files_after_build": [
+            {
+              "path": "mahjong_legend/server.py",
+              "status": " M",
+              "sha256": "bb999a76ea26b7278752c89dcaaa34f0f5d5970afe5615bc9320bebc65e0e546"
+            },
+            {
+              "path": "web/assets/approved-v082/frame.webp",
+              "status": " M",
+              "sha256": "d03cf4c0305ff41e29a5284293942e0f55a0e49b356cc2973a4896fd0d6fd3e9"
+            },
+            {
+              "path": "web/assets/approved-v082/icon-180.png",
+              "status": " M",
+              "sha256": "0ab42a755f29aa1109be24db79dd75a6a8c140b6c74f2f5519c2723eaf4cb753"
+            },
+            {
+              "path": "web/assets/approved-v082/icon-192.png",
+              "status": " M",
+              "sha256": "1afec0af102e7539792ec8edbd34959419d0ff55d6e37b3d32a944556af3076e"
+            },
+            {
+              "path": "web/assets/approved-v082/icon-512.png",
+              "status": " M",
+              "sha256": "88c7435a380f7f2c7ca68b99f0752ae4c41a37529d94e9e518c19c298a2ce6f6"
+            },
+            {
+              "path": "web/assets/approved-v082/manifest.json",
+              "status": " M",
+              "sha256": "37471078655412e9b9f32e3578b503e2e1d4dbd8ec930cad1bc484b1c8149d20"
+            },
+            {
+              "path": "web/index.html",
+              "status": " M",
+              "sha256": "058ee04c99bc5af3c9716477ad03f1a38f2c050822112fee3087a818641741a6"
+            },
+            {
+              "path": "web/sw.js",
+              "status": " M",
+              "sha256": "0eacf88ccdad8dafd3c42df9f0654b66cff3af0bf9974e6738b9c44e2cb58ae2"
+            },
+            {
+              "path": "web/assets/fullframe-v086/board-center.webp",
+              "status": "??",
+              "sha256": "41fa41a8fb6fceb2b9e87612aefb2ce9de6370e9bb080edf092acf9645f88c71"
+            },
+            {
+              "path": "web/assets/fullframe-v086/board-left.webp",
+              "status": "??",
+              "sha256": "b1561c3b27db23fd745a04da9eab9c2d358bf8197dbc2aa6e7cd852b25023ef9"
+            },
+            {
+              "path": "web/assets/fullframe-v086/board-right.webp",
+              "status": "??",
+              "sha256": "87f935f4eedaf75b688bd5d2e6c0014326f127f0a86d6a70ee371dce1e802b48"
+            },
+            {
+              "path": "web/assets/fullframe-v086/controls-center.webp",
+              "status": "??",
+              "sha256": "d09700e3a252134ae309df823a709b7bfede0332b03953ec124660a110082ad9"
+            },
+            {
+              "path": "web/assets/fullframe-v086/controls-left.webp",
+              "status": "??",
+              "sha256": "813f3f81c9645a4209ca72e2849b75ba908c2a8dfc053fade2b479ec6858bafd"
+            },
+            {
+              "path": "web/assets/fullframe-v086/controls-right.webp",
+              "status": "??",
+              "sha256": "74e00dbf31004d4e3e6b097026e46689f1d967dc61737aee44bf6d497a66b6a6"
+            },
+            {
+              "path": "web/assets/fullframe-v086/crown-center.webp",
+              "status": "??",
+              "sha256": "74bba58c5e50b83488041cf8f0a091897d94369bf502a4463973c7aafdca172d"
+            },
+            {
+              "path": "web/assets/fullframe-v086/crown-left.webp",
+              "status": "??",
+              "sha256": "dec30b3a3b2c177ddf73e0d83f7658029b68e4f59010c39b147ea6ba2e417ee8"
+            },
+            {
+              "path": "web/assets/fullframe-v086/crown-right.webp",
+              "status": "??",
+              "sha256": "39680a0d6a31e58e38a89df0c79414ca6e086d56d93697bbdf57b6075f77d851"
+            },
+            {
+              "path": "web/assets/fullframe-v086/hud.webp",
+              "status": "??",
+              "sha256": "54ea4d3682d22e4d7df3f70770e15117fa2693f96188061936881ffd93e09486"
+            },
+            {
+              "path": "web/assets/fullframe-v086/manifest.json",
+              "status": "??",
+              "sha256": "b8a9f974fb37b0326c71695499db65610a565937cac7da89e10473e7b1dd31d2"
+            },
+            {
+              "path": "web/assets/fullframe-v086/mobile-cloud-left.webp",
+              "status": "??",
+              "sha256": "ff7d57ac55b42ee070ec10af1e6d6fa0ce2819429687953ca408d13380903656"
+            },
+            {
+              "path": "web/assets/fullframe-v086/mobile-cloud-right.webp",
+              "status": "??",
+              "sha256": "94ff66f127a6bea8a5b39a22cb89a4e023ffe8eb0fce210c061151fca5844c58"
+            },
+            {
+              "path": "web/assets/fullframe-v086/mobile-dragon-left.webp",
+              "status": "??",
+              "sha256": "9bb0d8580315f91c257691a09a770ccccf86b6a9bd359e02dec0eb6722cf3322"
+            },
+            {
+              "path": "web/assets/fullframe-v086/mobile-dragon-right.webp",
+              "status": "??",
+              "sha256": "d0a99eaaf851c1e56adb0e95caa3d8ebf18c9f7c34e03d9b52f947981ae27e04"
+            },
+            {
+              "path": "web/assets/fullframe-v086/mobile-lantern-left.webp",
+              "status": "??",
+              "sha256": "facc78bce66c8f7173398c1902e992645d43a50f964700ac2f112754a7b54eb7"
+            },
+            {
+              "path": "web/assets/fullframe-v086/mobile-lantern-right.webp",
+              "status": "??",
+              "sha256": "98cbf5119ad28e27784f4d71fa4462012b62fd992c20f53894d597103bb48fad"
+            },
+            {
+              "path": "web/assets/fullframe-v086/notice-center.webp",
+              "status": "??",
+              "sha256": "ecfdd36ddecc27374f950af1845ed3557a51c7e3ce1bdd33de6273ecd404c487"
+            },
+            {
+              "path": "web/assets/fullframe-v086/notice-left.webp",
+              "status": "??",
+              "sha256": "9039a779d49f00f0cb796881d527194010ffc5f923f847023734d59ef67d6f35"
+            },
+            {
+              "path": "web/assets/fullframe-v086/notice-right.webp",
+              "status": "??",
+              "sha256": "ed0d298ee9a9fdcbeefd038dba2092231780d0baa9b4648b25b8c775af452d48"
+            },
+            {
+              "path": "web/assets/fullframe-v086/rail.webp",
+              "status": "??",
+              "sha256": "c81d35afb9803569765cc92cf3c4401018b05959d27eccf4bcdcf9f6ff7067da"
+            },
+            {
+              "path": "web/assets/fullframe-v086/release.json",
+              "status": "??",
+              "sha256": "475e74ed0dfb1a7d4c53c947269063273cdf58cfb235343059bbd6e11eed6cb3"
+            },
+            {
+              "path": "web/assets/fullframe-v086/tail-left.webp",
+              "status": "??",
+              "sha256": "b5f5c1fe5ae14c01bd7246611c684bf8e8b87a93625eaec441cf1f992b48b88d"
+            },
+            {
+              "path": "web/assets/fullframe-v086/tail-right.webp",
+              "status": "??",
+              "sha256": "e92f8a6b05f5c209def346515bb154da07040abb01c9001e00253a1432a1d395"
+            },
+            {
+              "path": "web/assets/locked-v08/effects/crack.webp",
+              "status": "??",
+              "sha256": "6ef7b1f2accf4c591abe1da349b88ffb5f5550c95af882620cb3ea7c4c5a3362"
+            },
+            {
+              "path": "web/assets/locked-v08/effects/logo-emission.webp",
+              "status": "??",
+              "sha256": "537721ced9c2d0b083c49f25bd8a6d5eb03e1b4c62088bc83d06c9156feb8d33"
+            },
+            {
+              "path": "web/assets/locked-v08/effects/logo-mask.webp",
+              "status": "??",
+              "sha256": "9b4b8eefe7db391f7d761104c9fa49339b048839b719ab302973e54e8c36a328"
+            },
+            {
+              "path": "web/assets/locked-v08/effects/shard-0.webp",
+              "status": "??",
+              "sha256": "80d0ef92e412df5b1e84011b34b6a6cc0ff828415d7e6d9c7375b7f2cfa46fd7"
+            },
+            {
+              "path": "web/assets/locked-v08/effects/shard-1.webp",
+              "status": "??",
+              "sha256": "e502d4ab1c9bc87c4e5002811d38064cb588a786a76b0d57f9b5a4c5405da6ed"
+            },
+            {
+              "path": "web/assets/locked-v08/effects/shard-2.webp",
+              "status": "??",
+              "sha256": "54d9d77f8ece56a760682de6aad050cd645302dc3d744d6016816bfe15053471"
+            },
+            {
+              "path": "web/assets/locked-v08/effects/shard-3.webp",
+              "status": "??",
+              "sha256": "f656bdb7fd68f10e205c8fdc6f788506a5b22f898f7720bb6ab41e29389e6223"
+            },
+            {
+              "path": "web/assets/locked-v08/effects/shard-4.webp",
+              "status": "??",
+              "sha256": "88f929b0e48b8ba119eb37570c15160b8af7d24c6fcb9f25064d94a5e1dd6ed7"
+            },
+            {
+              "path": "web/assets/locked-v08/effects/shard-5.webp",
+              "status": "??",
+              "sha256": "09623422205d23fee7773b0c9ea763a60ecee788c0ac934dfe2a016bfe231fdc"
+            },
+            {
+              "path": "web/assets/locked-v08/effects/shard-6.webp",
+              "status": "??",
+              "sha256": "391164400bd51e497cdf44e48b22aaa291f22d740d90e6997e10192c5d4f44ee"
+            },
+            {
+              "path": "web/assets/locked-v08/effects/shard-7.webp",
+              "status": "??",
+              "sha256": "42afaf52f4d5bc5c06c7aba794a13a1f11b482cc0a448154eccab04d2103023e"
+            },
+            {
+              "path": "web/assets/locked-v08/frame.webp",
+              "status": "??",
+              "sha256": "8f7d2ace940e5bfedb6334e6c81b8d509c55179e43ec66baab09d23e83aefe21"
+            },
+            {
+              "path": "web/assets/locked-v08/manifest.json",
+              "status": "??",
+              "sha256": "ed0fb68dcb2ea99bcf8e34234176ac821559804c3ccef800df14a8da4eecac1b"
+            },
+            {
+              "path": "web/assets/locked-v08/presentation-manifest.json",
+              "status": "??",
+              "sha256": "065a1cd88fba8fa2fa1faa7bc80aa3da5346af9de8e73cd93425e60cbcf63cb0"
+            },
+            {
+              "path": "web/assets/locked-v08/release.json",
+              "status": "??",
+              "sha256": "a8b2310e408482e5d641b1c6e0e4b060a1d8322958cfa4b01383cf17d03e9f74"
+            },
+            {
+              "path": "web/assets/locked-v08/spin-disc.webp",
+              "status": "??",
+              "sha256": "7d02710b6e7831517120af8bee31374094abb62f6a2eaa55b92670ce659d9bfc"
+            },
+            {
+              "path": "web/assets/locked-v08/symbols/A.webp",
+              "status": "??",
+              "sha256": "912a15ad7199854569d6c9d1939ae4c03237dde441e3db002d34d6cab3c03e3c"
+            },
+            {
+              "path": "web/assets/locked-v08/symbols/B.webp",
+              "status": "??",
+              "sha256": "e518fe7cd8c5c46f7dae1fd0e967437fcabaf5c203996a5141c3b52c6757c066"
+            },
+            {
+              "path": "web/assets/locked-v08/symbols/C.webp",
+              "status": "??",
+              "sha256": "b55e73d0142dc03e2aa75276e857beccde82793ec798af7c643604a9582a10d3"
+            },
+            {
+              "path": "web/assets/locked-v08/symbols/D.webp",
+              "status": "??",
+              "sha256": "7afe364ed3de2ce574b6b9c1df232d4d1ac5ec56a54405c9f7a3072ffcc9f297"
+            },
+            {
+              "path": "web/assets/locked-v08/symbols/E.webp",
+              "status": "??",
+              "sha256": "1975aaa77723ab08f0d56b5d87b5fe2956de2df22dc55e78c0c0a86d4a2bb669"
+            },
+            {
+              "path": "web/assets/locked-v08/symbols/F.webp",
+              "status": "??",
+              "sha256": "9839e661e38ae0b888dbb3d82bc0e71bb80e14370e4c4f237eed0320ef6da018"
+            },
+            {
+              "path": "web/assets/locked-v08/symbols/G.webp",
+              "status": "??",
+              "sha256": "337790f562bd9523c86de30fa321ec98af95235c615a931a51d4288bf84aa637"
+            },
+            {
+              "path": "web/assets/locked-v08/symbols/H.webp",
+              "status": "??",
+              "sha256": "0db57b4ecd52b047b3fca7ab58cb8c2bdf74018dbe6a9c7700807b67ec05f896"
+            },
+            {
+              "path": "web/assets/locked-v08/symbols/I.webp",
+              "status": "??",
+              "sha256": "3205f5040f3f4c00db15e2133bf6d7d3edb9c9d65aaa874a50ff095ac22bc2f6"
+            },
+            {
+              "path": "web/assets/locked-v08/symbols/J.webp",
+              "status": "??",
+              "sha256": "d9b5341c7cb4ad6c68fe538c26d9175f26d740b7be783e44fe6f898648300f45"
+            },
+            {
+              "path": "web/assets/locked-v08/symbols/K.webp",
+              "status": "??",
+              "sha256": "e97efcbb289d1ac5ba278001593d10d7ff8c88ea10ac911fbae8f84ec0d6af87"
+            },
+            {
+              "path": "web/assets/locked-v08/symbols/L.webp",
+              "status": "??",
+              "sha256": "3d5d6092c0c082e6ef268caf50061f1d5558c7fc17ec9124f2daa77197325923"
+            },
+            {
+              "path": "web/assets/locked-v08/symbols/M.webp",
+              "status": "??",
+              "sha256": "1a1f193dac201c27f1bf9b58f3a31ad7136fb0ac015c06ce3b6930bbd01d1c2f"
+            },
+            {
+              "path": "web/assets/locked-v08/symbols/N.webp",
+              "status": "??",
+              "sha256": "6d28ce9a25dc2267ec9e775a871484d373e81d0b768e9968439dc4ec0ced3408"
+            },
+            {
+              "path": "web/assets/locked-v08/symbols/O.webp",
+              "status": "??",
+              "sha256": "1dd4d35550b67fbf833c6501bd24554193e7a81b1821883fe7064fed34e78866"
+            },
+            {
+              "path": "web/assets/locked-v08/tiles/A-gold.webp",
+              "status": "??",
+              "sha256": "e515fac03aaac27b572e826ede2b291da017e051b1016eae86a03cac6481a583"
+            },
+            {
+              "path": "web/assets/locked-v08/tiles/A-normal.webp",
+              "status": "??",
+              "sha256": "a18cd2dca7eb17b8fe1408933422333f652128eb9531f4e7bd66a70079aa8e64"
+            },
+            {
+              "path": "web/assets/locked-v08/tiles/B-gold.webp",
+              "status": "??",
+              "sha256": "e222d8f9ff6b8b7ae6ad1c1b015ed7053060a2d627a270b30b09521c696bcf87"
+            },
+            {
+              "path": "web/assets/locked-v08/tiles/B-normal.webp",
+              "status": "??",
+              "sha256": "140badba4f36f86eb0fe5f932e94b6177e644db7c44410b8a568956348b3b655"
+            },
+            {
+              "path": "web/assets/locked-v08/tiles/C-gold.webp",
+              "status": "??",
+              "sha256": "0e7360bf37f6bd8f8059911153cb388936bb9661750c394b5d003b53444295d4"
+            },
+            {
+              "path": "web/assets/locked-v08/tiles/C-normal.webp",
+              "status": "??",
+              "sha256": "26243f54966a9da64c7b085205bccfde2789031cc3971bafe542b79acd5c5246"
+            },
+            {
+              "path": "web/assets/locked-v08/tiles/D-gold.webp",
+              "status": "??",
+              "sha256": "bad3783a6d9003d79efb62f35417615476b05d5bc20efced7d6a486db47bc582"
+            },
+            {
+              "path": "web/assets/locked-v08/tiles/D-normal.webp",
+              "status": "??",
+              "sha256": "a22601f3f76df0c8cdf60690207b29b53567a1560c68c4a4f2a1acd2d045ada7"
+            },
+            {
+              "path": "web/assets/locked-v08/tiles/E-gold.webp",
+              "status": "??",
+              "sha256": "0664fc640e393a5892b69e9d7987161d36f61b9b556951c1cd940491c2589b13"
+            },
+            {
+              "path": "web/assets/locked-v08/tiles/E-normal.webp",
+              "status": "??",
+              "sha256": "21212d09d02362fad290381d2a250a4373f1439aa23a4afaa4a3dccb7a5d9b64"
+            },
+            {
+              "path": "web/assets/locked-v08/tiles/F-gold.webp",
+              "status": "??",
+              "sha256": "299358d120584de6cc98413e39b4989db5b53513027231dae19d822dd5515513"
+            },
+            {
+              "path": "web/assets/locked-v08/tiles/F-normal.webp",
+              "status": "??",
+              "sha256": "6d90cb57d7166d3f381da52263417293be5ef0026dd7a7b888d7bcbed7e8b228"
+            },
+            {
+              "path": "web/assets/locked-v08/tiles/G-gold.webp",
+              "status": "??",
+              "sha256": "f0b92a8f5dc898b10dba141a1a7c2101703e0009a8fa73cf1c0d34e1b44759b6"
+            },
+            {
+              "path": "web/assets/locked-v08/tiles/G-normal.webp",
+              "status": "??",
+              "sha256": "e285772c296d66a36035504171a14a05d93165773af7f03dd10a8c8b31d32f71"
+            },
+            {
+              "path": "web/assets/locked-v08/tiles/H-gold.webp",
+              "status": "??",
+              "sha256": "ea27e440b34fbe2084a9393a2b40a8e570cf7bfe61f85167ff700a35c36a2a2f"
+            },
+            {
+              "path": "web/assets/locked-v08/tiles/H-normal.webp",
+              "status": "??",
+              "sha256": "906f00e2154cf4fbcf505ce754b364d4932cc69f8ddeb98a5df14d24dc7e2a96"
+            },
+            {
+              "path": "web/assets/locked-v08/tiles/I-gold.webp",
+              "status": "??",
+              "sha256": "edd3ca87ec8d10b3139b0a44bec946e7906cf556d58508a9d1d5a9caec4e3c49"
+            },
+            {
+              "path": "web/assets/locked-v08/tiles/I-normal.webp",
+              "status": "??",
+              "sha256": "3f29c049508a767c4ad15db09ef72533ed7b82ba6023d8bd5741b77804001b0c"
+            },
+            {
+              "path": "web/assets/locked-v08/tiles/J-gold.webp",
+              "status": "??",
+              "sha256": "3d5924eb5a152d817cfda07ce13e12e23df7f06883acc502cc6cb2419a7816dd"
+            },
+            {
+              "path": "web/assets/locked-v08/tiles/J-normal.webp",
+              "status": "??",
+              "sha256": "fc134e47d5bfc4e870271c86c46d7e0b4dbd869e46c71263307981c253c0d299"
+            },
+            {
+              "path": "web/assets/locked-v08/tiles/K-gold.webp",
+              "status": "??",
+              "sha256": "f328e3dc6b212d6c82d623e7485f1e3367747d31eb98a3fb7da8a571118b7f8c"
+            },
+            {
+              "path": "web/assets/locked-v08/tiles/K-normal.webp",
+              "status": "??",
+              "sha256": "8f9dd8369ebbf728b45c4b0b195e789796c35205ea46cf20f0d39feccf8632e3"
+            },
+            {
+              "path": "web/assets/locked-v08/tiles/L-gold.webp",
+              "status": "??",
+              "sha256": "4098e793f286c7144aa56abecaeebe3699fb3610d78d98dd15585e956e60a5c2"
+            },
+            {
+              "path": "web/assets/locked-v08/tiles/L-normal.webp",
+              "status": "??",
+              "sha256": "b50feb3f20ec4bbbac245aa2259f2bd3b31a6793bf1ef3611e2ca0d2587aa283"
+            },
+            {
+              "path": "web/assets/locked-v08/tiles/M-gold.webp",
+              "status": "??",
+              "sha256": "604f41ce81cdf960264dbe8b9e27e345962bbb234d02b84b5a2f85e8d09aa47d"
+            },
+            {
+              "path": "web/assets/locked-v08/tiles/M-normal.webp",
+              "status": "??",
+              "sha256": "ad2d27d67ad3f473d9d3329beca2bc4c58c36e6c86969e4911cd8e5138344924"
+            },
+            {
+              "path": "web/assets/locked-v08/tiles/N-gold.webp",
+              "status": "??",
+              "sha256": "f8a55d61baa283f2e9f2b7b4f0f724786d5b39e62a40b9f584a1f5322b03ae51"
+            },
+            {
+              "path": "web/assets/locked-v08/tiles/N-normal.webp",
+              "status": "??",
+              "sha256": "60ad98d69f709deeede99357b2da14df4e91c780d9821bdc7b02040a711a8378"
+            },
+            {
+              "path": "web/assets/locked-v08/tiles/O-gold.webp",
+              "status": "??",
+              "sha256": "0dd3cf0db53aafa9b6cc1df2048cd52bc8f5adf8a74f25d570a3e17aba080e47"
+            },
+            {
+              "path": "web/assets/locked-v08/tiles/O-normal.webp",
+              "status": "??",
+              "sha256": "3bad1713e37bbd73d4a897657da526a452c79955ab16d5b751be91f23de51e05"
+            },
+            {
+              "path": "web/assets/locked-v08/tiles/S-gold.webp",
+              "status": "??",
+              "sha256": "cbb23e2dd50b1244e2e82659fe96c5802fc2fd45a77a6c7ea72058e84e5d35dd"
+            },
+            {
+              "path": "web/assets/locked-v08/tiles/S-normal.webp",
+              "status": "??",
+              "sha256": "cbb23e2dd50b1244e2e82659fe96c5802fc2fd45a77a6c7ea72058e84e5d35dd"
+            },
+            {
+              "path": "web/assets/locked-v08/tiles/W-gold.webp",
+              "status": "??",
+              "sha256": "3686e9eee13e9f23e53285fe57b831f5eb5c47f7915af6fa7f95e234143ac0d7"
+            },
+            {
+              "path": "web/assets/locked-v08/tiles/W-normal.webp",
+              "status": "??",
+              "sha256": "3686e9eee13e9f23e53285fe57b831f5eb5c47f7915af6fa7f95e234143ac0d7"
+            },
+            {
+              "path": "web/assets/locked-v08/tiles/base-gold.webp",
+              "status": "??",
+              "sha256": "fdb9aed946d18ad428347fa17e7ec0643ffae2fcf73d25497c31e054e6305f8b"
+            },
+            {
+              "path": "web/assets/locked-v08/tiles/base-ivory.webp",
+              "status": "??",
+              "sha256": "27db66c02ce5b9a47c82a2f17e0c223fc85ef541256f593d74a9339d081b8e80"
+            },
+            {
+              "path": "web/assets/portrait-v085/frame.webp",
+              "status": "??",
+              "sha256": "e77e6d4ec198b8647c09ae0355629dd949fd7a83ae5ce03849dd27c6ca5935d1"
+            },
+            {
+              "path": "web/assets/portrait-v085/game.js",
+              "status": "??",
+              "sha256": "5ce6f8bd86873d686ad4fb4139be5175cdb1d51916ccdd4c075951323f116e67"
+            },
+            {
+              "path": "web/assets/portrait-v085/manifest.json",
+              "status": "??",
+              "sha256": "552ed95396dd0c2e549a3c333002b2d63aa0262c6dbbe2f08e30cec904e283b5"
+            },
+            {
+              "path": "web/assets/portrait-v085/reels.js",
+              "status": "??",
+              "sha256": "c5f6327cdcfdbd83c15c3528cf1ef4468bc61ee7ae46841f06a708de5a2f0444"
+            },
+            {
+              "path": "web/assets/portrait-v085/release.json",
+              "status": "??",
+              "sha256": "4ea718a85e6e90b8f3f41f49c418b95f6b44c50646810e902391495ada5f2aab"
+            },
+            {
+              "path": "web/assets/portrait-v085/tiles/A-gold.webp",
+              "status": "??",
+              "sha256": "5420b152a9e6747ccafddb2d483c33d5b927bdfaa19c7682506fef81b4b97b2f"
+            },
+            {
+              "path": "web/assets/portrait-v085/tiles/A-normal.webp",
+              "status": "??",
+              "sha256": "b74918719bcd3dc09c080895ac7edc9dc539940e3a8275a4ca76c685f807f58a"
+            },
+            {
+              "path": "web/assets/portrait-v085/tiles/B-gold.webp",
+              "status": "??",
+              "sha256": "51a879ffa0f04110d668bb561cfabc87afbc9720cc640f246ad110a5b73f305a"
+            },
+            {
+              "path": "web/assets/portrait-v085/tiles/B-normal.webp",
+              "status": "??",
+              "sha256": "36bd0cdd0866cc30cce2c690e373d2a98435b0522a23b0dc231de4f7db354faa"
+            },
+            {
+              "path": "web/assets/portrait-v085/tiles/C-gold.webp",
+              "status": "??",
+              "sha256": "05cc3a33324490c76800bc35fd6df4061887791cf1f802e93459e0e07e1f1b73"
+            },
+            {
+              "path": "web/assets/portrait-v085/tiles/C-normal.webp",
+              "status": "??",
+              "sha256": "ef9e4032231177cd0dd6591c1f4e3c6beb1ed27ea9fbac1a9d1bd5c1554befef"
+            },
+            {
+              "path": "web/assets/portrait-v085/tiles/D-gold.webp",
+              "status": "??",
+              "sha256": "d8db2e3209c2c59bff322ef0bbbb3d2e750477a5b301b57a7ff5068725854154"
+            },
+            {
+              "path": "web/assets/portrait-v085/tiles/D-normal.webp",
+              "status": "??",
+              "sha256": "bb2e799b6d6b07d4013946e63df229da53930b02bc209cd80fc762391963273e"
+            },
+            {
+              "path": "web/assets/portrait-v085/tiles/E-gold.webp",
+              "status": "??",
+              "sha256": "4f03506d628d3bb0dd9ec1e1c5deedd2d0d8c5d655d66e682a7b0b93add8e39c"
+            },
+            {
+              "path": "web/assets/portrait-v085/tiles/E-normal.webp",
+              "status": "??",
+              "sha256": "9702500d90645e5ac56c7cb2935f798b2b919fae3630ecc8ecc4074b8aafbc28"
+            },
+            {
+              "path": "web/assets/portrait-v085/tiles/F-gold.webp",
+              "status": "??",
+              "sha256": "e29b0dbb51d4faa4c4e045a6d815dea413c336d87172d30e34c7788223c89768"
+            },
+            {
+              "path": "web/assets/portrait-v085/tiles/F-normal.webp",
+              "status": "??",
+              "sha256": "eeca8fae0bcf6c1fa4ef08da2654383eb1f8cd14398caf00ab67874f49b82f43"
+            },
+            {
+              "path": "web/assets/portrait-v085/tiles/G-gold.webp",
+              "status": "??",
+              "sha256": "8e49a599d2c17a5ceb1cad58d79b24af3d1aa6ae7ddeedc205c0b9bad8e67f36"
+            },
+            {
+              "path": "web/assets/portrait-v085/tiles/G-normal.webp",
+              "status": "??",
+              "sha256": "56a0a9e8ba49e87baab8f0854f8ff494ce6e74393638ffd066b5272417ec0332"
+            },
+            {
+              "path": "web/assets/portrait-v085/tiles/H-gold.webp",
+              "status": "??",
+              "sha256": "bb7a64e9e768e8cac440d5bb2c0f04c41a3a347b370a3e9f0a47cf3744c74982"
+            },
+            {
+              "path": "web/assets/portrait-v085/tiles/H-normal.webp",
+              "status": "??",
+              "sha256": "a2f1aca44fe3a6b6c58325d5ce8cd0198b7800424aee6845c1c85a9190abae65"
+            },
+            {
+              "path": "web/assets/portrait-v085/tiles/I-gold.webp",
+              "status": "??",
+              "sha256": "18d08ab3939d447df082b2a35b8b6a4d4d7799a18162e14df030cd2c0dfffdb8"
+            },
+            {
+              "path": "web/assets/portrait-v085/tiles/I-normal.webp",
+              "status": "??",
+              "sha256": "96a6ebbb2bfac5960620349b5da603bdc1a012a70df98eebb5b6842826f9ac07"
+            },
+            {
+              "path": "web/assets/portrait-v085/tiles/J-gold.webp",
+              "status": "??",
+              "sha256": "a142f9f627eef9978ca81899e475a7140343685d5b7885dbf0523124e411b176"
+            },
+            {
+              "path": "web/assets/portrait-v085/tiles/J-normal.webp",
+              "status": "??",
+              "sha256": "5dcfec897a6ce129c056bbc3447b38486d8d0984ecef245366d55e8d0d260c1b"
+            },
+            {
+              "path": "web/assets/portrait-v085/tiles/K-gold.webp",
+              "status": "??",
+              "sha256": "a57647dfeb27d1fa6dfa6e77a7ea55021df7f031415c3eacdb4bb37a2f0e2051"
+            },
+            {
+              "path": "web/assets/portrait-v085/tiles/K-normal.webp",
+              "status": "??",
+              "sha256": "c0b49fd3146c7dd791e1bd6d3aa4c4607e88ca164f11b8dfbc12121b963eb181"
+            },
+            {
+              "path": "web/assets/portrait-v085/tiles/L-gold.webp",
+              "status": "??",
+              "sha256": "232ba510279517c10aa10c76aba14ecd8250cfadde2c5ec623d819694cb6d322"
+            },
+            {
+              "path": "web/assets/portrait-v085/tiles/L-normal.webp",
+              "status": "??",
+              "sha256": "2504ec2eb5affbc8bd399b7eee0c5aac90cfdd285afff1f6391fdbb9ef490e9b"
+            },
+            {
+              "path": "web/assets/portrait-v085/tiles/M-gold.webp",
+              "status": "??",
+              "sha256": "7b9b3ca08c7235088e77f3eb3555cf25636fdd700911c248ea8e62514876a1a2"
+            },
+            {
+              "path": "web/assets/portrait-v085/tiles/M-normal.webp",
+              "status": "??",
+              "sha256": "aa9867fa93301ac3bc2d738eff38269b8b230fd3bf7c967f8f73cd5edde3b4eb"
+            },
+            {
+              "path": "web/assets/portrait-v085/tiles/N-gold.webp",
+              "status": "??",
+              "sha256": "1918951e0090892a6e61a80a23137ddff00381004c8f167c1d3b22acb468747d"
+            },
+            {
+              "path": "web/assets/portrait-v085/tiles/N-normal.webp",
+              "status": "??",
+              "sha256": "2ec11a9416dac28700ca4f6bf5eaefe6fab8f8b71d99ebe729ab65c270479eee"
+            },
+            {
+              "path": "web/assets/portrait-v085/tiles/O-gold.webp",
+              "status": "??",
+              "sha256": "c111b700d575534d90a2692546e9b45dc4d71f41bfe312d273d0659310981084"
+            },
+            {
+              "path": "web/assets/portrait-v085/tiles/O-normal.webp",
+              "status": "??",
+              "sha256": "9651dc8f157d8a2d9a2747525214cc70f6c3b732eb42dea4f9030d2b85098700"
+            },
+            {
+              "path": "web/assets/portrait-v085/tiles/S-gold.webp",
+              "status": "??",
+              "sha256": "d5ac928f7c3db80461b63f36ca7ff9353d2e2adda7fb25b51c4fa60de8a7a426"
+            },
+            {
+              "path": "web/assets/portrait-v085/tiles/S-normal.webp",
+              "status": "??",
+              "sha256": "d5ac928f7c3db80461b63f36ca7ff9353d2e2adda7fb25b51c4fa60de8a7a426"
+            },
+            {
+              "path": "web/assets/portrait-v085/tiles/W-gold.webp",
+              "status": "??",
+              "sha256": "ed8e42cfc4746d73ba1dfb544eb42fe9992fdce6ea94c3abec82ffa407287f24"
+            },
+            {
+              "path": "web/assets/portrait-v085/tiles/W-normal.webp",
+              "status": "??",
+              "sha256": "ed8e42cfc4746d73ba1dfb544eb42fe9992fdce6ea94c3abec82ffa407287f24"
+            },
+            {
+              "path": "web/assets/studio-v090/reels.js",
+              "status": "??",
+              "sha256": "f5f064160ea168dead349adba5b47c6412912410f8c360df07c697f25955decf"
+            },
+            {
+              "path": "web/assets/studio-v090/splash.js",
+              "status": "??",
+              "sha256": "34f7d7143c3ebf1e6d8a06eb648311a593cb209b2a71025da5a06c41e6e091c3"
+            }
+          ],
+          "generated_tracked_files": [
+            {
+              "path": "mahjong_legend/server.py",
+              "status": " M",
+              "sha256": "bb999a76ea26b7278752c89dcaaa34f0f5d5970afe5615bc9320bebc65e0e546"
+            },
+            {
+              "path": "web/assets/approved-v082/frame.webp",
+              "status": " M",
+              "sha256": "d03cf4c0305ff41e29a5284293942e0f55a0e49b356cc2973a4896fd0d6fd3e9"
+            },
+            {
+              "path": "web/assets/approved-v082/icon-180.png",
+              "status": " M",
+              "sha256": "0ab42a755f29aa1109be24db79dd75a6a8c140b6c74f2f5519c2723eaf4cb753"
+            },
+            {
+              "path": "web/assets/approved-v082/icon-192.png",
+              "status": " M",
+              "sha256": "1afec0af102e7539792ec8edbd34959419d0ff55d6e37b3d32a944556af3076e"
+            },
+            {
+              "path": "web/assets/approved-v082/icon-512.png",
+              "status": " M",
+              "sha256": "88c7435a380f7f2c7ca68b99f0752ae4c41a37529d94e9e518c19c298a2ce6f6"
+            },
+            {
+              "path": "web/assets/approved-v082/manifest.json",
+              "status": " M",
+              "sha256": "37471078655412e9b9f32e3578b503e2e1d4dbd8ec930cad1bc484b1c8149d20"
+            },
+            {
+              "path": "web/index.html",
+              "status": " M",
+              "sha256": "058ee04c99bc5af3c9716477ad03f1a38f2c050822112fee3087a818641741a6"
+            },
+            {
+              "path": "web/sw.js",
+              "status": " M",
+              "sha256": "0eacf88ccdad8dafd3c42df9f0654b66cff3af0bf9974e6738b9c44e2cb58ae2"
+            }
+          ],
+          "runtime_assets_sha256": {
+            "web/assets/studio-v090/game.js": "4b0fd129c306bbc6567fa8916e7c5648f590722c2ac9b9a441c37d15d64a5bbd",
+            "agency-client.js": "e8cd9d943315d236a77fb26be137e31cef0068bb885bdf5eefb52c6544ece321",
+            "web/index.html": "058ee04c99bc5af3c9716477ad03f1a38f2c050822112fee3087a818641741a6"
+          },
+          "sdk_sha256": {
+            "game-display.mjs": "a50304dd788f13b95ba59e08a1f4309c0f61da37fa51a50d8cfee0cbdce638ed",
+            "currency-display.mjs": "9fad7d9c3d696acdbf52985ddcb71633f75ab53c6e445f6e68854463c6b8ec94"
+          },
+          "renderer": "actual-native-game",
+          "transport": "loopback fixture",
+          "results": [
+            {
+              "name": "desktop-v2",
+              "original_stake_minor": "1",
+              "settled_payout_minor": "0",
+              "balance_minor": "9999",
+              "settled_rounds": 1,
+              "source": "actual native HTTP + SQLite + engine; synthetic wallet fixture",
+              "outcome_source": "actual native engine outcome"
+            },
+            {
+              "name": "mobile-v2",
+              "original_stake_minor": "1",
+              "settled_payout_minor": "0",
+              "balance_minor": "9999",
+              "settled_rounds": 1,
+              "source": "actual native HTTP + SQLite + engine; synthetic wallet fixture",
+              "outcome_source": "actual native engine outcome"
+            },
+            {
+              "name": "winning-v2",
+              "original_stake_minor": "1",
+              "settled_payout_minor": "1",
+              "balance_minor": "10000",
+              "settled_rounds": 1,
+              "source": "actual native HTTP + SQLite + engine; synthetic wallet fixture",
+              "outcome_source": "fixture-only replay of native-generated and verified winning seed; not RNG qualification"
+            },
+            {
+              "name": "desktop-legacy",
+              "original_stake_minor": "1",
+              "settled_payout_minor": "0",
+              "balance_minor": "9999",
+              "settled_rounds": 1,
+              "source": "actual native HTTP + SQLite + engine; synthetic wallet fixture",
+              "outcome_source": "actual native engine outcome"
+            },
+            {
+              "name": "malformed-v2",
+              "rejected_before_wallet": true,
+              "wallet_calls": 0
+            }
+          ],
+          "commercial_invoice_eligible": false,
+          "live_deployment_tested": false
+        }
+      },
+      "visual_review": {
+        "reported_by": "native integration agent",
+        "source": "Actual PNG artifact screenshots and JPEG previews reconstructed from the same CI log captures",
+        "result": "Positive settled win captured before reload; generated native runtime and original asset pipeline exercised."
+      }
+    },
+    {
+      "game_id": "skygate-5000",
+      "repository": "9dbit/Skygate",
+      "branch": "feat/xdplay-v2-native-beta01-20261201",
+      "tested_commit": "b63d2155c201eedc33d03955a24b0614a946e2b3",
+      "commit_url": "https://github.com/9dbit/Skygate/commit/b63d2155c201eedc33d03955a24b0614a946e2b3",
+      "observed_branch_head": "b63d2155c201eedc33d03955a24b0614a946e2b3",
+      "branch_head_matches_tested_commit": true,
+      "qualification_scope": "authenticated_native_adapter_with_loopback_synthetic_wallet",
+      "actual_native_ui_tested": true,
+      "authenticated_native_adapter_exercised": true,
+      "real_native_http_sqlite_engine_exercised": true,
+      "hosted_provider_core_end_to_end_tested": false,
+      "wallet_backend": "loopback synthetic wallet fixture",
+      "live_deployment_tested": false,
+      "commercial": false,
+      "commercial_invoice_eligible": false,
+      "production_enabled": false,
+      "workflow": {
+        "run_id": 46560187282,
+        "job_id": 142345376817,
+        "workflow_name": "XDPLAY native Beta01 display qualification",
+        "workflow_path": ".github/workflows/xdplay-native-beta01.yml",
+        "run_attempt": 1,
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "b63d2155c201eedc33d03955a24b0614a946e2b3",
+        "head_branch": "feat/xdplay-v2-native-beta01-20261201",
+        "run_url": "https://github.com/9dbit/Skygate/actions/runs/46560187282",
+        "job_url": "https://github.com/9dbit/Skygate/actions/runs/46560187282/job/142345376817",
+        "completed_at": "2026-12-01T02:20:05Z"
+      },
+      "regression_tests": {
+        "node_passed": 25
+      },
+      "artifact": {
+        "artifact_id": 15446036206,
+        "name": "xdplay-beta01-skygate-5000",
+        "sha256": "d0b1e21af87105fb5606c0e77079b68a298d8354964885efd1891d4919ea912b",
+        "digest_scope": "GitHub Actions artifact ZIP archive",
+        "size_bytes": 4382099,
+        "created_at": "2026-12-01T02:20:03Z",
+        "expires_at": "2026-12-31T02:20:02Z",
+        "expired_at_verification": false,
+        "artifact_url": "https://github.com/9dbit/Skygate/actions/runs/46560187282/artifacts/15446036206",
+        "metadata_url": "https://api.github.com/repos/9dbit/Skygate/actions/artifacts/15446036206"
+      },
+      "proof": {
+        "producer_output_path": "qa-artifacts/xdplay-beta01/native-display-proof.json",
+        "retrieval_method": "Full JSON parsed directly from the exact successful GitHub Actions job log",
+        "log_marker": "XDPLAY_PROOF ",
+        "independently_signature_verified": false,
+        "signature_note": "This browser proof has commit and SHA256 bindings, not an independent digital signature.",
+        "document": {
+          "schema_version": 1,
+          "passed": true,
+          "game_id": "skygate-5000",
+          "source_commit": "b63d2155c201eedc33d03955a24b0614a946e2b3",
+          "source_tree_dirty": true,
+          "source_tree_dirty_before_build": false,
+          "source_changes_after_build": [
+            "?? studio/assets/audio/ambient_thunder.mp3",
+            "?? studio/assets/audio/ambient_thunder.ogg",
+            "?? studio/assets/audio/bgm_celestial_loop.mp3",
+            "?? studio/assets/audio/bgm_celestial_loop.ogg",
+            "?? studio/assets/audio/big_win.mp3",
+            "?? studio/assets/audio/big_win.ogg",
+            "?? studio/assets/audio/bonus_intro.mp3",
+            "?? studio/assets/audio/bonus_intro.ogg",
+            "?? studio/assets/audio/free_spin_start.mp3",
+            "?? studio/assets/audio/free_spin_start.ogg",
+            "?? studio/assets/audio/jackpot.mp3",
+            "?? studio/assets/audio/jackpot.ogg",
+            "?? studio/assets/audio/mega_win.mp3",
+            "?? studio/assets/audio/mega_win.ogg",
+            "?? studio/assets/audio/multiplier.mp3",
+            "?? studio/assets/audio/multiplier.ogg",
+            "?? studio/assets/audio/reel_stop.mp3",
+            "?? studio/assets/audio/reel_stop.ogg",
+            "?? studio/assets/audio/spin_start.mp3",
+            "?? studio/assets/audio/spin_start.ogg",
+            "?? studio/assets/audio/symbol_win.mp3",
+            "?? studio/assets/audio/symbol_win.ogg",
+            "?? studio/assets/audio/tumble.mp3",
+            "?? studio/assets/audio/tumble.ogg",
+            "?? studio/assets/audio/ui_click.mp3",
+            "?? studio/assets/audio/ui_click.ogg",
+            "?? studio/assets/scene/bottom_controls_reference.jpg",
+            "?? studio/assets/scene/column_left.png",
+            "?? studio/assets/scene/column_right.png",
+            "?? studio/assets/scene/controls_reference.jpg",
+            "?? studio/assets/scene/guardian.png",
+            "?? studio/assets/scene/hero_composite_reference.jpg",
+            "?? studio/assets/scene/logo.png",
+            "?? studio/assets/scene/reference_original.jpg",
+            "?? studio/assets/scene/sky_background.jpg",
+            "?? studio/assets/symbols/amber.png",
+            "?? studio/assets/symbols/amethyst.png",
+            "?? studio/assets/symbols/chalice.png",
+            "?? studio/assets/symbols/crown.png",
+            "?? studio/assets/symbols/emerald.png",
+            "?? studio/assets/symbols/hourglass.png",
+            "?? studio/assets/symbols/orb.png",
+            "?? studio/assets/symbols/pearl.png",
+            "?? studio/assets/symbols/ring.png",
+            "?? studio/assets/symbols/ruby.png",
+            "?? studio/assets/symbols/sapphire.png",
+            "?? studio/assets/symbols/scatter.png",
+            "?? studio/assets/symbols/topaz.png"
+          ],
+          "only_expected_generated_changes": true,
+          "generated_files_after_build": [
+            {
+              "path": "studio/assets/audio/ambient_thunder.mp3",
+              "status": "??",
+              "sha256": "d51961bd00f06a4ec44f1d20016941079222657cd80b763ea3f0535779d15de4"
+            },
+            {
+              "path": "studio/assets/audio/ambient_thunder.ogg",
+              "status": "??",
+              "sha256": "5dc49b5773889b6265fe45e1c0ad06cac4f12b6331d407938828ad3357aa1d8f"
+            },
+            {
+              "path": "studio/assets/audio/bgm_celestial_loop.mp3",
+              "status": "??",
+              "sha256": "86ec68f717caa9c3c8299f8e0749e76aec8f1436595d583a2c99d1bedabe4ef2"
+            },
+            {
+              "path": "studio/assets/audio/bgm_celestial_loop.ogg",
+              "status": "??",
+              "sha256": "8cf585dc6fb96202b40adef3d4a1c26fe11d2b4c0ee08ea87067dd94d8c6f25c"
+            },
+            {
+              "path": "studio/assets/audio/big_win.mp3",
+              "status": "??",
+              "sha256": "4f5d309d95e676a9576aa93882543c1cdcc122043152574b6613669825485fd3"
+            },
+            {
+              "path": "studio/assets/audio/big_win.ogg",
+              "status": "??",
+              "sha256": "a486be82c911f428a7a50bbc9128b76f458f4f34d548fa49a48af569cfc8e450"
+            },
+            {
+              "path": "studio/assets/audio/bonus_intro.mp3",
+              "status": "??",
+              "sha256": "4bef587dc121e534a74fae7a1b7ef1f073ff4dd07c448780acbd05073fcf3b66"
+            },
+            {
+              "path": "studio/assets/audio/bonus_intro.ogg",
+              "status": "??",
+              "sha256": "c88aae72424fb8143e8db1ac5ae935043534049025044d072036a1fce5fe5cde"
+            },
+            {
+              "path": "studio/assets/audio/free_spin_start.mp3",
+              "status": "??",
+              "sha256": "17e9ebffe9b36efb23076adc1ce8cfc92ef3b89c49024e65e3b286982d8d3a16"
+            },
+            {
+              "path": "studio/assets/audio/free_spin_start.ogg",
+              "status": "??",
+              "sha256": "5c5556896a534e7898082afcbeca9151d2334ed467968be979e8babacc4a59e0"
+            },
+            {
+              "path": "studio/assets/audio/jackpot.mp3",
+              "status": "??",
+              "sha256": "f88a31f5ffff49fc7c9bb4c253317f9cfb4d7830312096b7927f462c95bca0fa"
+            },
+            {
+              "path": "studio/assets/audio/jackpot.ogg",
+              "status": "??",
+              "sha256": "bb3d6ec5f62cbfad3bbf835c5cf2c5159e4108d294c3c4983e785ad40ca51458"
+            },
+            {
+              "path": "studio/assets/audio/mega_win.mp3",
+              "status": "??",
+              "sha256": "07883e86b87611a1702a761426c2417ca83fffd1400e5cf88a37f9b275425fda"
+            },
+            {
+              "path": "studio/assets/audio/mega_win.ogg",
+              "status": "??",
+              "sha256": "d2faac2b09bb7e50f154386517f3954234974b64d7f204c1f21efae52cdfd6d2"
+            },
+            {
+              "path": "studio/assets/audio/multiplier.mp3",
+              "status": "??",
+              "sha256": "6eb376e757a920954e1d8ddffb0bd18b3c38260503e570c2c01eec0c1ae1de3b"
+            },
+            {
+              "path": "studio/assets/audio/multiplier.ogg",
+              "status": "??",
+              "sha256": "34bcd69a59a5bd6e777ff8625b03869eb4513ce10c9a198564599051539bb505"
+            },
+            {
+              "path": "studio/assets/audio/reel_stop.mp3",
+              "status": "??",
+              "sha256": "3350b9289e8b5a970b6846d5f7cb131e46fa8b2804eb3cc3d4fbb9b9a4edc797"
+            },
+            {
+              "path": "studio/assets/audio/reel_stop.ogg",
+              "status": "??",
+              "sha256": "b2dafc08b1a57d68a000a5fa7bbdd792964dbf5447a5077f17c0379500bfcfc1"
+            },
+            {
+              "path": "studio/assets/audio/spin_start.mp3",
+              "status": "??",
+              "sha256": "a2aaf59f3e9e72914a7ce716aa66fe05508767a8c1b9886f5fc35a3138c9b1ca"
+            },
+            {
+              "path": "studio/assets/audio/spin_start.ogg",
+              "status": "??",
+              "sha256": "b1f8969ae21dd63b78186b6d7b91723abfbf476c87ed4c2c5d6d6b243c14856b"
+            },
+            {
+              "path": "studio/assets/audio/symbol_win.mp3",
+              "status": "??",
+              "sha256": "2c93d0b61bc5a83fbe249d510382de03cf340ff47579a107959f7fd5076bc229"
+            },
+            {
+              "path": "studio/assets/audio/symbol_win.ogg",
+              "status": "??",
+              "sha256": "e3ed200f1a52320e5042263ceabce95a9af70e0d63f3e8db2dd570c04efcaf9a"
+            },
+            {
+              "path": "studio/assets/audio/tumble.mp3",
+              "status": "??",
+              "sha256": "762c6b81998bb079a21f8827f64e6cb5a73359206940a2383aca0238282e0e15"
+            },
+            {
+              "path": "studio/assets/audio/tumble.ogg",
+              "status": "??",
+              "sha256": "f1eb62e0b80d1963611e3ff092b3363800bd5cc07325d1ec1426d7fcb3900a34"
+            },
+            {
+              "path": "studio/assets/audio/ui_click.mp3",
+              "status": "??",
+              "sha256": "6bfea99bbff0bd268916d1ddfb451c75455e0b8b33cae2e5a1e468400d3fe81b"
+            },
+            {
+              "path": "studio/assets/audio/ui_click.ogg",
+              "status": "??",
+              "sha256": "82d63422ca8c755afe0257af782df5be4a41b7600b3434c8a4b28cf6de091812"
+            },
+            {
+              "path": "studio/assets/scene/bottom_controls_reference.jpg",
+              "status": "??",
+              "sha256": "4af5a10a29f45019874e220c353b4c28ad5dee2f3bec1fa401a781fd4f479688"
+            },
+            {
+              "path": "studio/assets/scene/column_left.png",
+              "status": "??",
+              "sha256": "4abbfbc6d0f7a6f386462bf6e6f6e28a98840883b50e2dc6e5ecb056ba8f5e09"
+            },
+            {
+              "path": "studio/assets/scene/column_right.png",
+              "status": "??",
+              "sha256": "1f6d686c3a201aa5034979629c00d4cabe4c7bfe65c1bfed88d967af756cd66d"
+            },
+            {
+              "path": "studio/assets/scene/controls_reference.jpg",
+              "status": "??",
+              "sha256": "43164db37e99e45fe79ed59375de92cb0220df1c652c47b41a772c5ab932c33e"
+            },
+            {
+              "path": "studio/assets/scene/guardian.png",
+              "status": "??",
+              "sha256": "f5713cbfffd7aae03d31489a270f3dd176ec7aa8a77281c2238d79e5751dffa6"
+            },
+            {
+              "path": "studio/assets/scene/hero_composite_reference.jpg",
+              "status": "??",
+              "sha256": "2111e2773935b49d047d6965fc69269cec6819f9b50472e33629001992b2fe7f"
+            },
+            {
+              "path": "studio/assets/scene/logo.png",
+              "status": "??",
+              "sha256": "9153e5f3b1a9614168cc9691758a1a5bc1213a01c6a6ac82831d416f3bf72653"
+            },
+            {
+              "path": "studio/assets/scene/reference_original.jpg",
+              "status": "??",
+              "sha256": "340687f960255998c62d08798d7bb9ae59f242ff492439edc48fd95e8d03da34"
+            },
+            {
+              "path": "studio/assets/scene/sky_background.jpg",
+              "status": "??",
+              "sha256": "9785e05c36039ec520a8a3f1ca22ae6ea084d0871528a68dd31c5030c78b2e8f"
+            },
+            {
+              "path": "studio/assets/symbols/amber.png",
+              "status": "??",
+              "sha256": "ec733935c1b1abf1d1854caa2774fdc9cbc0f825b944c91aa386d001fce64db4"
+            },
+            {
+              "path": "studio/assets/symbols/amethyst.png",
+              "status": "??",
+              "sha256": "f1f838a102bcbc045c70570546b978ef5274024ddf97b8a738502c097c7ca5e9"
+            },
+            {
+              "path": "studio/assets/symbols/chalice.png",
+              "status": "??",
+              "sha256": "9457605c51615dac9eff350652bf49b2eb4f8dfbdf177ea298b4155a9c7f14d3"
+            },
+            {
+              "path": "studio/assets/symbols/crown.png",
+              "status": "??",
+              "sha256": "0f36ec22975e5fe5163575cadf55a61c36addf7ee742030465693fb6f7179b23"
+            },
+            {
+              "path": "studio/assets/symbols/emerald.png",
+              "status": "??",
+              "sha256": "1aa6d8929436bf22b7125f145e2f87c8231efdb2787f3f8988e4164fced47596"
+            },
+            {
+              "path": "studio/assets/symbols/hourglass.png",
+              "status": "??",
+              "sha256": "f893ca87485e45f6ea31f460702935841b773a68f5c63d36c6f405e0b6a23e89"
+            },
+            {
+              "path": "studio/assets/symbols/orb.png",
+              "status": "??",
+              "sha256": "f619744700bfe597f9771bd146718eb6989aeeca418daec987211c61e852800a"
+            },
+            {
+              "path": "studio/assets/symbols/pearl.png",
+              "status": "??",
+              "sha256": "21219111f4df8ace6b4da036dfe0a8193cf2a28cef21e37dda4e2ce864c06022"
+            },
+            {
+              "path": "studio/assets/symbols/ring.png",
+              "status": "??",
+              "sha256": "bfe14fc681673675cf02e4a5b52b6dba18a32088443d305dfdc3823e87c29a2e"
+            },
+            {
+              "path": "studio/assets/symbols/ruby.png",
+              "status": "??",
+              "sha256": "c83f09fcc12dcbd0dfe5cbc3ec76033e1005768ce3a4b10aca893ab04dcc35ae"
+            },
+            {
+              "path": "studio/assets/symbols/sapphire.png",
+              "status": "??",
+              "sha256": "119e490318e7c50ba8972ddd249913b4755e6ad5c272f3f7c6ff3e9e277525f7"
+            },
+            {
+              "path": "studio/assets/symbols/scatter.png",
+              "status": "??",
+              "sha256": "dc3f950eb10cc44af3f0dafd4f3a3a4025bba434c00f097e26821ac40d306761"
+            },
+            {
+              "path": "studio/assets/symbols/topaz.png",
+              "status": "??",
+              "sha256": "4e06323cb7ec51173c12cb4821c57bd4c3dd2fdf73f86cadd652513c25e2cb9f"
+            }
+          ],
+          "generated_tracked_files": [],
+          "runtime_assets_sha256": {
+            "play/game.js": "00880784cc5e0eadf1831ada53f315a7323d14fc046248d78cf7e7b558356486",
+            "play/agency-client.js": "a815163f970d68d54d781e1895012b48c06e0b498b6a33c5ea34ffdd7198c5fc",
+            "play/index.html": "ea0977e792c4fc0bf92de0ced8f8f2cfe4f47128d268dd140a5ec03ccab90ebf"
+          },
+          "sdk_sha256": {
+            "game-display.mjs": "a50304dd788f13b95ba59e08a1f4309c0f61da37fa51a50d8cfee0cbdce638ed",
+            "currency-display.mjs": "9fad7d9c3d696acdbf52985ddcb71633f75ab53c6e445f6e68854463c6b8ec94"
+          },
+          "renderer": "actual-native-game",
+          "transport": "loopback fixture",
+          "results": [
+            {
+              "name": "desktop-v2",
+              "original_stake_minor": "2",
+              "settled_payout_minor": "1",
+              "balance_minor": "9999",
+              "settled_rounds": 1,
+              "source": "actual native HTTP + SQLite + engine; synthetic wallet fixture",
+              "outcome_source": "actual native engine outcome"
+            },
+            {
+              "name": "mobile-v2",
+              "original_stake_minor": "2",
+              "settled_payout_minor": "1",
+              "balance_minor": "9999",
+              "settled_rounds": 1,
+              "source": "actual native HTTP + SQLite + engine; synthetic wallet fixture",
+              "outcome_source": "actual native engine outcome"
+            },
+            {
+              "name": "symbol-v2",
+              "original_stake_minor": "2",
+              "settled_payout_minor": "0",
+              "balance_minor": "9998",
+              "settled_rounds": 1,
+              "source": "actual native HTTP + SQLite + engine; synthetic wallet fixture",
+              "outcome_source": "actual native engine outcome"
+            },
+            {
+              "name": "expiry-v2",
+              "original_stake_minor": "2",
+              "settled_payout_minor": "0",
+              "balance_minor": "9998",
+              "settled_rounds": 1,
+              "expired_during_animation": true,
+              "animation_cleaned_up": true,
+              "controls_blocked": true,
+              "subsequent_native_requests": 0,
+              "source": "actual native HTTP + SQLite + engine; synthetic wallet fixture",
+              "clock": "browser clock advanced only after real native settlement"
+            },
+            {
+              "name": "desktop-legacy",
+              "original_stake_minor": "2",
+              "settled_payout_minor": "5",
+              "balance_minor": "10003",
+              "settled_rounds": 1,
+              "source": "actual native HTTP + SQLite + engine; synthetic wallet fixture",
+              "outcome_source": "actual native engine outcome"
+            },
+            {
+              "name": "malformed-v2",
+              "rejected_before_wallet": true,
+              "wallet_calls": 0
+            }
+          ],
+          "commercial_invoice_eligible": false,
+          "live_deployment_tested": false
+        }
+      },
+      "visual_review": {
+        "reported_by": "native integration agent",
+        "source": "Actual PNG artifact screenshots and JPEG previews reconstructed from the same CI log captures",
+        "result": "Unavailable ante label fits desktop/mobile buttons; literal markup-like symbol remains text; mid-animation expiry cleans up and blocks a second request."
+      }
+    },
+    {
+      "game_id": "legend-ball-x1000",
+      "repository": "9dbit/Legend-Ball-X1000",
+      "branch": "feat/xdplay-v2-sdk-beta01-20261201",
+      "tested_commit": "431836efa9c0dfeb4e4e044abf82b6c036ee8a48",
+      "commit_url": "https://github.com/9dbit/Legend-Ball-X1000/commit/431836efa9c0dfeb4e4e044abf82b6c036ee8a48",
+      "observed_branch_head": "431836efa9c0dfeb4e4e044abf82b6c036ee8a48",
+      "branch_head_matches_tested_commit": true,
+      "qualification_scope": "local_native_ui_only_loopback_harness",
+      "actual_native_ui_tested": true,
+      "authenticated_native_adapter_exercised": false,
+      "native_provider_connected": false,
+      "real_native_http_sqlite_engine_exercised": false,
+      "hosted_provider_core_end_to_end_tested": false,
+      "wallet_backend": "No authenticated Provider Core adapter; isolated synthetic display-session harness",
+      "live_deployment_tested": false,
+      "commercial": false,
+      "commercial_invoice_eligible": false,
+      "production_enabled": false,
+      "workflow": {
+        "run_id": 46544923002,
+        "job_id": 142293006906,
+        "workflow_name": "XDPLAY native currency display sandbox",
+        "workflow_path": ".github/workflows/xdplay-native-display.yml",
+        "run_attempt": 1,
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "431836efa9c0dfeb4e4e044abf82b6c036ee8a48",
+        "head_branch": "feat/xdplay-v2-sdk-beta01-20261201",
+        "run_url": "https://github.com/9dbit/Legend-Ball-X1000/actions/runs/46544923002",
+        "job_url": "https://github.com/9dbit/Legend-Ball-X1000/actions/runs/46544923002/job/142293006906",
+        "completed_at": "2026-12-01T00:24:57Z"
+      },
+      "regression_tests": {
+        "node_passed": 4
+      },
+      "artifact": {
+        "artifact_id": 15437414698,
+        "name": "xdplay-native-display-legend-ball-x1000",
+        "sha256": "096eaca5b7f1b0f61cfaaf111e9e25c1191e7a1972f08d27c8ad631f62982d7c",
+        "digest_scope": "GitHub Actions artifact ZIP archive",
+        "size_bytes": 1341455,
+        "created_at": "2026-12-01T00:24:54Z",
+        "expires_at": "2027-03-01T00:24:20Z",
+        "expired_at_verification": false,
+        "artifact_url": "https://github.com/9dbit/Legend-Ball-X1000/actions/runs/46544923002/artifacts/15437414698",
+        "metadata_url": "https://api.github.com/repos/9dbit/Legend-Ball-X1000/actions/artifacts/15437414698"
+      },
+      "proof": {
+        "producer_output_path": "qa-artifacts/xdplay-native-display/proof.json",
+        "retrieval_method": "Integration agent read the actual artifact proof before workspace replacement; consolidation independently verified current branch, exact CI commit, PASS marker, artifact archive digest and the committed proof writer.",
+        "full_artifact_freshly_extracted_during_consolidation": false,
+        "log_pass_marker": "PASS legend-ball-x1000: desktop/mobile native HUD, original native round amounts, invalid session fail closed.",
+        "committed_proof_writer_url": "https://github.com/9dbit/Legend-Ball-X1000/blob/431836efa9c0dfeb4e4e044abf82b6c036ee8a48/native-qa/browser.mjs",
+        "reported_artifact_proof_fields": {
+          "schema_version": 1,
+          "passed": true,
+          "game_id": "legend-ball-x1000",
+          "source_commit": "431836efa9c0dfeb4e4e044abf82b6c036ee8a48",
+          "source_tree_dirty": false,
+          "sdk_sha256": {
+            "game-display.mjs": "a50304dd788f13b95ba59e08a1f4309c0f61da37fa51a50d8cfee0cbdce638ed",
+            "currency-display.mjs": "9fad7d9c3d696acdbf52985ddcb71633f75ab53c6e445f6e68854463c6b8ec94"
+          },
+          "scope": "local_native_ui",
+          "native_provider_connected": false,
+          "production_enabled": false,
+          "results": [
+            {
+              "viewport": "desktop",
+              "real_native_ui": true,
+              "rendered_session_currency": true,
+              "raw_native_amounts_unchanged": true
+            },
+            {
+              "viewport": "mobile",
+              "real_native_ui": true,
+              "rendered_session_currency": true,
+              "raw_native_amounts_unchanged": true
+            },
+            {
+              "rejected": "cross-game",
+              "before_native_start": true
+            },
+            {
+              "rejected": "expired",
+              "before_native_start": true
+            },
+            {
+              "rejected": "currency",
+              "before_native_start": true
+            }
+          ]
+        },
+        "release_annotation_fields_not_present_in_original_proof": [
+          "live_deployment_tested",
+          "commercial",
+          "commercial_invoice_eligible"
+        ],
+        "independently_signature_verified": false
+      },
+      "visual_review": {
+        "reported_by": "Legend Ball/Gachamon integration agent",
+        "source": "Actual desktop/mobile screenshots from the cited artifact, inspected before workspace replacement",
+        "viewports": [
+          {
+            "name": "desktop",
+            "width": 1440,
+            "height": 900
+          },
+          {
+            "name": "mobile",
+            "width": 390,
+            "height": 844
+          }
+        ]
+      }
+    },
+    {
+      "game_id": "gachamon",
+      "repository": "9dbit/gachamon",
+      "branch": "feat/xdplay-v2-sdk-beta01-20261201",
+      "tested_commit": "7e1833587985f9c0df064d3d1a17e6493ffbbb7e",
+      "commit_url": "https://github.com/9dbit/gachamon/commit/7e1833587985f9c0df064d3d1a17e6493ffbbb7e",
+      "observed_branch_head": "7e1833587985f9c0df064d3d1a17e6493ffbbb7e",
+      "branch_head_matches_tested_commit": true,
+      "qualification_scope": "local_native_ui_only_loopback_harness",
+      "actual_native_ui_tested": true,
+      "authenticated_native_adapter_exercised": false,
+      "native_provider_connected": false,
+      "real_native_http_sqlite_engine_exercised": false,
+      "hosted_provider_core_end_to_end_tested": false,
+      "wallet_backend": "No authenticated Provider Core adapter; isolated synthetic display-session harness",
+      "live_deployment_tested": false,
+      "commercial": false,
+      "commercial_invoice_eligible": false,
+      "production_enabled": false,
+      "workflow": {
+        "run_id": 46545395942,
+        "job_id": 142294661076,
+        "workflow_name": "XDPLAY native currency display sandbox",
+        "workflow_path": ".github/workflows/xdplay-native-display.yml",
+        "run_attempt": 1,
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "7e1833587985f9c0df064d3d1a17e6493ffbbb7e",
+        "head_branch": "feat/xdplay-v2-sdk-beta01-20261201",
+        "run_url": "https://github.com/9dbit/gachamon/actions/runs/46545395942",
+        "job_url": "https://github.com/9dbit/gachamon/actions/runs/46545395942/job/142294661076",
+        "completed_at": "2026-12-01T00:28:26Z"
+      },
+      "regression_tests": {
+        "node_passed": 4
+      },
+      "artifact": {
+        "artifact_id": 15437578146,
+        "name": "xdplay-native-display-gachamon",
+        "sha256": "c41c2d8543478e975ea6837acd7e0ad4860674e513c32b7634aa42e19e6f0a8d",
+        "digest_scope": "GitHub Actions artifact ZIP archive",
+        "size_bytes": 1779416,
+        "created_at": "2026-12-01T00:28:23Z",
+        "expires_at": "2027-03-01T00:27:48Z",
+        "expired_at_verification": false,
+        "artifact_url": "https://github.com/9dbit/gachamon/actions/runs/46545395942/artifacts/15437578146",
+        "metadata_url": "https://api.github.com/repos/9dbit/gachamon/actions/artifacts/15437578146"
+      },
+      "proof": {
+        "producer_output_path": "qa-artifacts/xdplay-native-display/proof.json",
+        "retrieval_method": "Integration agent read the actual artifact proof before workspace replacement; consolidation independently verified current branch, exact CI commit, PASS marker, artifact archive digest and the committed proof writer.",
+        "full_artifact_freshly_extracted_during_consolidation": false,
+        "log_pass_marker": "PASS gachamon: desktop/mobile native HUD, original native round amounts, invalid session fail closed.",
+        "committed_proof_writer_url": "https://github.com/9dbit/gachamon/blob/7e1833587985f9c0df064d3d1a17e6493ffbbb7e/native-qa/browser.mjs",
+        "reported_artifact_proof_fields": {
+          "schema_version": 1,
+          "passed": true,
+          "game_id": "gachamon",
+          "source_commit": "7e1833587985f9c0df064d3d1a17e6493ffbbb7e",
+          "source_tree_dirty": false,
+          "sdk_sha256": {
+            "game-display.mjs": "a50304dd788f13b95ba59e08a1f4309c0f61da37fa51a50d8cfee0cbdce638ed",
+            "currency-display.mjs": "9fad7d9c3d696acdbf52985ddcb71633f75ab53c6e445f6e68854463c6b8ec94"
+          },
+          "scope": "local_native_ui",
+          "native_provider_connected": false,
+          "production_enabled": false,
+          "results": [
+            {
+              "viewport": "desktop",
+              "real_native_ui": true,
+              "rendered_session_currency": true,
+              "raw_native_amounts_unchanged": true
+            },
+            {
+              "viewport": "mobile",
+              "real_native_ui": true,
+              "rendered_session_currency": true,
+              "raw_native_amounts_unchanged": true
+            },
+            {
+              "rejected": "cross-game",
+              "before_native_start": true
+            },
+            {
+              "rejected": "expired",
+              "before_native_start": true
+            },
+            {
+              "rejected": "currency",
+              "before_native_start": true
+            }
+          ]
+        },
+        "release_annotation_fields_not_present_in_original_proof": [
+          "live_deployment_tested",
+          "commercial",
+          "commercial_invoice_eligible"
+        ],
+        "independently_signature_verified": false
+      },
+      "visual_review": {
+        "reported_by": "Legend Ball/Gachamon integration agent",
+        "source": "Actual desktop/mobile screenshots from the cited artifact, inspected before workspace replacement",
+        "viewports": [
+          {
+            "name": "desktop",
+            "width": 1440,
+            "height": 900
+          },
+          {
+            "name": "mobile",
+            "width": 390,
+            "height": 844
+          }
+        ]
+      }
+    }
+  ],
+  "screenshot_provenance": {
+    "environment": "GitHub Actions Linux runners with Playwright/Chromium",
+    "source": "Checked-out exact game or Development source served by isolated loopback QA servers",
+    "from_tradevicepc": false,
+    "hosted_railway_screenshot": false,
+    "original_pngs_in_cited_artifacts": true,
+    "native_game_jpeg_log_previews": "UNO, Mahjong and Skygate also emit chunked JPEG previews from the same captures for review when the executor is unavailable."
+  },
+  "development_deployment": {
+    "status": "pending",
+    "requested_source_commit": "7d6339453a07dbcb9efa86a4810a56c9d2a1c167",
+    "successful_deployment_observed": false,
+    "live_source_verified": false,
+    "live_beta01_url": null,
+    "reporting_basis": "Task-owner status at consolidation: staged 7d633945; no successful Development deployment observation supplied.",
+    "older_build_accepted_as_beta01": false
+  },
+  "pending_qualification": [
+    "Authenticated Provider Core adapters and end-to-end provider evidence for Legend Ball and Gachamon.",
+    "Protected hosted Core-to-native staging with independently verified identities, ingress and credential controls.",
+    "Actual Cloudflare R2 encrypted backup/recovery and independent storage-provider validation.",
+    "Real Railway volume-loss recovery with measured restore behavior and retained evidence.",
+    "Live Development deployment success and source-identified browser smoke; current staged deployment remains pending.",
+    "Any production admission, live-wallet/commercial billing activation, or RNG-distribution qualification requires its separate gate."
+  ],
+  "publication": {
+    "parent_commit": "7d6339453a07dbcb9efa86a4810a56c9d2a1c167",
+    "expected_branch_head": "7d6339453a07dbcb9efa86a4810a56c9d2a1c167",
+    "documents_only": true,
+    "runtime_files_changed": false,
+    "paths": [
+      "provider-dashboard/development/BETA01_RELEASE_RECORD.json",
+      "provider-dashboard/development/BETA01_RELEASE_RECORD.md"
+    ],
+    "branch_advance_policy": "Fast-forward only with expected head; no force update.",
+    "release_activated": false
+  }
+}
