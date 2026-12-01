@@ -438,7 +438,43 @@ test('commercial V2 feature flag disables both reads and writes',async t=>{
  await b.login('owner');
  assert.equal(expectStatus(await b.call('/api/bootstrap'),200).commercial_v2.enabled,false);
  expectStatus(await b.call('/api/commercial-v2/currencies'),404);
+ expectStatus(await b.call('/api/commercial-v2/game-display-samples'),404);
  expectStatus(await b.call('/api/commercial-v2/currencies',{method:'POST',body:v2Config()}),404);
+});
+
+test('five-game display fixtures require a workspace, preserve tenant snapshots and cannot launch games',async t=>{
+ const f=await fixture(t),owner=f.browser(),other=f.browser();
+ const path='/api/commercial-v2/game-display-samples';
+ expectStatus(await owner.call(path),401);
+ await owner.login('owner');await other.login('auditor');
+ const before=expectStatus(await owner.call('/api/bootstrap'),200);
+ const builtin=expectStatus(await other.call(path),200);
+ assert.equal(builtin.games.length,5);
+ assert.deepEqual(builtin.games.map(g=>g.game_id),['uno-luck','mahjong-wild','skygate-5000','legend-ball-x1000','gachamon']);
+ assert.equal(builtin.data_source,'development_display_fixture');
+ assert.equal(builtin.live_game_launch,false);assert.equal(builtin.production_enabled,false);
+ assert.equal(builtin.commercial_invoice_eligible,false);
+ assert.equal(new Set(builtin.games.map(g=>g.session.xdplay_player_id)).size,1);
+ assert.equal(new Set(builtin.games.map(g=>g.session.session_id)).size,5);
+ await owner.call('/api/commercial-v2/currencies',{method:'POST',body:v2Config()});
+ const scoped=path+'?operator_id=op_dev_alpha&currency_version=1';
+ const one=expectStatus(await owner.call(scoped),200);
+ assert.equal(one.games[0].session.currency_display.display.symbol,'TC');
+ expectStatus(await other.call(scoped),422);
+ await owner.call('/api/commercial-v2/currencies',{method:'POST',body:v2Config({expected_version:1,display_code:'IDR',display_name:'Rupiah',display_symbol:'Rp',display_rate_n:'100'})});
+ assert.deepEqual(expectStatus(await owner.call(scoped),200),one);
+ assert.equal(expectStatus(await owner.call(scoped.replace('version=1','version=2')),200).games[0].session.currency_display.version,2);
+ for(const suffix of ['?session=forged','?operator_id=op_dev_alpha','?operator_id=op_dev_alpha&currency_version=1&currency_version=2','?operator_id=op_dev_alpha&currency_version=1e2'])expectStatus(await owner.call(path+suffix),422);
+ expectStatus(await owner.call(path,{method:'POST',body:{session:builtin.games[0].session}}),403);
+ expectStatus(await owner.call('/api/game-launches',{method:'POST',body:{session:builtin.games[0].session}}),403);
+ const after=expectStatus(await owner.call('/api/bootstrap'),200);
+ assert.deepEqual(after.sessions,before.sessions);assert.deepEqual(after.transactions,before.transactions);
+ await owner.call('/api/operators/op_dev_alpha',{method:'PATCH',body:{status:'disabled'}});
+ expectStatus(await owner.call(scoped),409);
+ for(const asset of ['/sdk/game-display.mjs','/sdk/currency-display.mjs','/display-lab.js']){
+  const response=await other.call(asset);expectStatus(response,200);assert.match(response.headers.get('content-type'),/javascript/);
+ }
+ expectStatus(await other.call('/sdk/evidence-signature.mjs'),404);
 });
 
 

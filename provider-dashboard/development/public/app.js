@@ -8,7 +8,7 @@ const DEFAULT_ROLES = [
   {id:'approver',label:'Approver',description:'Review requests and simulate independent approval.',mark:'AP'},
   {id:'auditor',label:'Auditor',description:'Explore sample sessions, activity and reports with read access.',mark:'AU'}
 ];
-const ROUTES = {overview:'Overview',games:'Games',operators:'Operators',ledger:'Sessions & Ledger',releases:'Releases',finance:'Finance & Billing',commercial:'Commercial V2',identityV2:'Operators & Identity V2',policyV2:'Billing Policies V2',usageV2:'Usage & Reconciliation',staff:'Staff Roles'};
+const ROUTES = {overview:'Overview',games:'Games',operators:'Operators',ledger:'Sessions & Ledger',releases:'Releases',finance:'Finance & Billing',commercial:'Commercial V2',displayLab:'Game Display Lab',identityV2:'Operators & Identity V2',policyV2:'Billing Policies V2',usageV2:'Usage & Reconciliation',staff:'Staff Roles'};
 const PERMISSION_GROUPS = [
   ['View sample reports',null],['Manage operators','operators:write'],['Manage game settings','games:write'],
   ['Request & validate releases','release:request'],['Approve & reject releases','release:approve'],['Manage demo billing','finance:manage'],['Issue demo invoices','finance:issue'],['Reset sample workspace','workspace:reset']
@@ -482,7 +482,14 @@ document.addEventListener('submit',async event=>{
  finally{submit.disabled=false;}
 });
 
-const renderers = {overview:overviewPage,games:gamesPage,operators:operatorsPage,ledger:ledgerPage,releases:releasesPage,finance:financePage,commercial:commercialPage,identityV2:identityV2Page,policyV2:policyV2Page,usageV2:usageV2Page,staff:staffPage};
+function displayLabPage(){
+  if(!state.data?.commercial_v2?.enabled)return pageHeading('GAME <em>DISPLAY LAB.</em>','Feature disabled.')+empty('This preview is unavailable.');
+  return pageHeading('GAME <em>DISPLAY LAB.</em>','Compare one transaction amount across five game currency displays.')+
+    sampleBanner('INTERNAL BETA 01 · SAMPLE DATA. These SDK previews do not launch a game or change a wallet.')+
+    '<section id="display-lab"><form class="v2-form" id="display-lab-form"><h2>Choose your display</h2><p>Amounts below are original transaction minor units. Changing the display keeps those units intact.</p><div class="v2-fields"><label>Currency snapshot<select name="snapshot"><option value="">Built-in example · VCOIN to IDR</option></select></label><label>Balance<input name="balance" value="10000" inputmode="numeric" required></label><label>Selected stake<input name="stake" value="1000" inputmode="numeric" required></label><label>Settled win<input name="win" value="200" inputmode="numeric" required></label></div><button class="button button-primary" type="submit">Format sample amounts</button><p id="display-lab-status" role="status">Preparing five sample displays…</p></form><div class="display-game-grid" data-display-cards></div><p class="tiny display-lab-note">Display previews use synthetic sessions. Native engine connections and hosted recovery have separate qualification records.</p></section>';
+}
+
+const renderers = {overview:overviewPage,games:gamesPage,operators:operatorsPage,ledger:ledgerPage,releases:releasesPage,finance:financePage,commercial:commercialPage,displayLab:displayLabPage,identityV2:identityV2Page,policyV2:policyV2Page,usageV2:usageV2Page,staff:staffPage};
 
 function renderPage() {
   if (!state.data || !state.identity) return;
@@ -493,6 +500,10 @@ function renderPage() {
     if (element.classList.contains('nav-link')) { if (current) element.setAttribute('aria-current','page'); else element.removeAttribute('aria-current'); }
   });
   document.title = `XDPLAY — ${ROUTES[state.page]} · ${roleLabel(state.identity.role)} · Development`;
+  if(state.page==='displayLab'){
+    const root=$('display-lab');
+    import('/display-lab.js').then(module=>{if(root?.isConnected)return module.mountDisplayLab(root,{api,configurations:state.data.commercial_v2?.currencies||[],operatorName});}).catch(error=>{if(root?.isConnected)$('display-lab-status').textContent=error.message;});
+  }
 }
 
 function navigate(route) {

@@ -10,6 +10,7 @@ import {currencyVersions,saveSampleCurrency,simulateSample} from './commercial-v
 import {saveSampleProfile,resolveSamplePlayer,displaySampleAmount,workspaceV2View} from './workspace-v2.mjs';
 import {samplePolicies,sampleApprovals,draftPolicy,approvePolicy,simulatePolicy} from './policy-v2.mjs';
 import {sampleUsageRuns,runSampleUsage} from './usage-v2.mjs';
+import {gameDisplaySamples} from './game-display-preview.mjs';
 
 // This entry point deliberately has no imports from the provider Core, staff
 // authentication, wallets, game adapters, databases or release-control modules.
@@ -188,7 +189,7 @@ export function createDevelopmentServer({env=process.env,clock=Date.now}={}) {
     try {
       cleanup();
       const url=new URL(req.url||'/','http://development.local'),path=url.pathname,method=req.method||'GET';
-      if(path==='/health'&&method==='GET')return reply(res,200,{ok:true,app:'xdplay-dashboard-development',environment:'development',data_mode:'sample',production_enabled:false,source_commit:env.RAILWAY_GIT_COMMIT_SHA||'local'});
+      if(path==='/health'&&method==='GET')return reply(res,200,{ok:true,app:'xdplay-dashboard-development',environment:'development',data_mode:'sample',milestone:'beta01-internal',production_enabled:false,source_commit:env.RAILWAY_GIT_COMMIT_SHA||'local'});
       if(path==='/robots.txt'&&method==='GET')return reply(res,200,'User-agent: *\nDisallow: /\n',{'Content-Type':'text/plain; charset=utf-8'});
       if(path.startsWith('/v1/')||path.startsWith('/api/v4/')||path.startsWith('/api/staff')||['/api/login','/api/game-launches','/api/release-control'].includes(path)||/\/keys$|\/activate$/.test(path)) {
         fail(403,'DEVELOPMENT_ONLY','This preview has no live accounts, API credentials, game launches or release activation.');
@@ -282,6 +283,17 @@ export function createDevelopmentServer({env=process.env,clock=Date.now}={}) {
         // Isolated sample-only V2; no real evidence, contract activation or billing ledger.
         if(path.startsWith('/api/commercial-v2/')) {
           if(!commercialV2)fail(404,'COMMERCIAL_V2_DISABLED');
+          if(path==='/api/commercial-v2/game-display-samples'&&method==='GET'){
+            const entries=[...url.searchParams.entries()];
+            if(new Set(entries.map(([key])=>key)).size!==entries.length)fail(422,'INVALID_FIELDS');
+            const data=Object.fromEntries(entries);
+            if(Object.hasOwn(data,'currency_version')){
+              if(!/^[1-9][0-9]*$/.test(data.currency_version))fail(422,'INVALID_VERSION');
+              data.currency_version=Number(data.currency_version);
+            }
+            try{return reply(res,200,gameDisplaySamples(workspace,data,clock(),session.expires_at));}
+            catch(error){fail(error.message==='OPERATOR_NOT_FOUND'?404:error.message==='OPERATOR_SUSPENDED'?409:422,error.message);}
+          }
           if(path==='/api/commercial-v2/currencies'&&method==='GET')return reply(res,200,{currencies:currencyVersions(workspace),synthetic_only:true});
           if(path==='/api/commercial-v2/currencies'&&method==='POST'){
             permission(session,'operators:write');
@@ -455,6 +467,9 @@ export function createDevelopmentServer({env=process.env,clock=Date.now}={}) {
         '/':['index.html','text/html; charset=utf-8'],
         '/index.html':['index.html','text/html; charset=utf-8'],
         '/app.js':['app.js','text/javascript; charset=utf-8'],
+        '/display-lab.js':['display-lab.js','text/javascript; charset=utf-8'],
+        '/sdk/game-display.mjs':[fileURLToPath(new URL('../sdk/game-display.mjs',import.meta.url)),'text/javascript; charset=utf-8'],
+        '/sdk/currency-display.mjs':[fileURLToPath(new URL('../sdk/currency-display.mjs',import.meta.url)),'text/javascript; charset=utf-8'],
         '/style.css':['style.css','text/css; charset=utf-8'],
         '/Minecraft.woff2':[fileURLToPath(new URL('../public/Minecraft.woff2',import.meta.url)),'font/woff2']
       };

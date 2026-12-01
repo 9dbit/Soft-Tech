@@ -7,6 +7,7 @@ import {generateKeyPairSync,randomUUID} from 'node:crypto';
 import {Core} from '../lib/core.mjs';
 import {random,sha} from '../lib/security.mjs';
 import {signEvidence,verifyEvidence,canonicalEvidence} from '../sdk/evidence-signature.mjs';
+import {resolveSourceProvenance} from '../scripts/beta01-qualification.mjs';
 const game='uno-luck',OP='op_v2test_alpha',PURPOSE='XDPLAY_SYNTHETIC_OPERATOR_V1';
 function fixture(t){
  const dir=mkdtempSync(join(tmpdir(),'xdplay-v2-evidence-'));
@@ -69,7 +70,7 @@ test('signed operator statement matches local access and round journals, immutab
  if(process.env.XDPLAY_QA_EXPORT==='1'){
   const out='qa-artifacts/xdplay-evidence';
   mkdirSync(out,{recursive:true});
-  const proof={notice:'Local synthetic QA only; keys are ephemeral test keys, not operator production credentials or a chain of trust.',operator_public_key:f.operatorKeys.publicKey.export({format:'pem',type:'spki'}),report_public_key:f.reportKeys.publicKey.export({format:'pem',type:'spki'}),statement:packet,signed_report:exported};
+  const proof={...resolveSourceProvenance(),notice:'Local synthetic QA only; keys are ephemeral test keys, not operator production credentials or a chain of trust.',operator_public_key:f.operatorKeys.publicKey.export({format:'pem',type:'spki'}),report_public_key:f.reportKeys.publicKey.export({format:'pem',type:'spki'}),statement:packet,signed_report:exported};
   writeFileSync(join(out,'signed-evidence-rehearsal.json'),JSON.stringify(proof,null,2)+'\n',{mode:0o600});
  }
  assert.throws(()=>f.c.run('UPDATE v2_test_usage_journal SET record_json=?','{}'),/immutable/);

@@ -16,6 +16,7 @@ import {verifyEvidence} from '../sdk/evidence-signature.mjs';
 import {createEncryptedBackup,restoreEncryptedBackup} from '../scripts/sqlite-backup.mjs';
 import {startReferenceReconciliationWorker} from '../lib/evidence-v2-worker-test.mjs';
 import {startReferenceOffsiteFixture} from './fixtures/reference-offsite-tls.mjs';
+import {resolveSourceProvenance} from '../scripts/beta01-qualification.mjs';
 
 const OP='op_v2test_refalpha',GAME='uno-luck',PLAYER='TEST-P000001';
 const DEPLOY='xdplay-local-reference-qa';
@@ -80,6 +81,44 @@ function launch(f){
  return l;
 }
 const packet=(f,start)=>f.source.statement({operator_id:OP,game_id:GAME,period_start:start,period_end:f.now,privateKey:f.keys.privateKey,publicKey:f.keys.publicKey});
+async function recoveryActivity(f){
+ const session=launch(f);f.advance();
+ const settled=await f.core.reserve({game:GAME},{tenant_id:OP,session_id:session.session_id,round_ref:'recovery-settled',stake:'1000',max_payout:'1000'});
+ f.advance();
+ await f.core.settle({game:GAME},{tenant_id:OP,round_id:settled.id,payout:'200',evidence:'synthetic-recovery'});
+ f.advance();
+ const reversed=await f.core.reserve({game:GAME},{tenant_id:OP,session_id:session.session_id,round_ref:'recovery-reversed',stake:'300',max_payout:'300'});
+ f.advance();
+ await f.core.voidRound({game:GAME},{tenant_id:OP,round_id:reversed.id});
+ f.advance();
+ return {settled,reversed};
+}
+function ledgerSnapshot(f){
+ return {
+  provider_rounds:f.core.all('SELECT * FROM rounds WHERE operator_id=? ORDER BY id',OP),
+  provider_ledger:f.core.all('SELECT * FROM ledger WHERE operator_id=? ORDER BY id',OP),
+  provider_receipts:f.core.all('SELECT * FROM wallet_ops WHERE operator_id=? ORDER BY id',OP),
+  operator_transactions:f.wallet.all('SELECT * FROM transactions WHERE operator_id=? ORDER BY id',OP),
+  operator_ledger:f.wallet.all('SELECT * FROM ledger WHERE operator_id=? ORDER BY seq',OP),
+  operator_accounts:f.wallet.all('SELECT * FROM accounts WHERE operator_id=? ORDER BY player_ref',OP)
+ };
+}
+function assertRecoveryActivity(snapshot){
+ assert.equal(snapshot.provider_rounds.length,2);
+ assert.deepEqual(snapshot.provider_rounds.map(r=>r.status).sort(),['settled','voided']);
+ assert.deepEqual(snapshot.provider_ledger.map(r=>r.kind).sort(),['credit','debit','debit','reversal']);
+ assert.equal(snapshot.provider_receipts.length,4);
+ assert.ok(snapshot.provider_receipts.every(r=>r.status==='ok'));
+ assert.deepEqual(snapshot.operator_transactions.map(r=>r.action).sort(),['credit','debit','debit','reversal']);
+ assert.deepEqual(snapshot.operator_ledger.map(r=>r.kind).sort(),['credit','debit','debit','reversal','seed']);
+ assert.equal(snapshot.operator_accounts[0].balance_minor,'9200');
+}
+async function assertRecoveryReplay(f,activity,before){
+ assert.deepEqual(ledgerSnapshot(f),before);
+ assert.equal((await f.core.settle({game:GAME},{tenant_id:OP,round_id:activity.settled.id,payout:'200',evidence:'synthetic-recovery'})).status,'settled');
+ assert.equal((await f.core.voidRound({game:GAME},{tenant_id:OP,round_id:activity.reversed.id})).status,'voided');
+ assert.deepEqual(ledgerSnapshot(f),before,'retries must not append a second debit, credit or reversal');
+}
 test('reference gate rejects hosted or nonloopback integration before DB open',()=>{
  const base={NODE_ENV:'test',CORE_ENVIRONMENT:'sandbox',CORE_V2_IDENTITY_TEST_ONLY:'true',CORE_V2_EVIDENCE_TEST_ONLY:'true',CORE_V2_REFERENCE_TEST_ONLY:'true',CORE_ALLOWED_WALLET_ORIGINS:'http://127.0.0.1:12345'};
  for(const extra of [{CORE_V2_REFERENCE_WALLET_URL:'https://example.org/wallet'},{CORE_V2_REFERENCE_WALLET_URL:'http://127.0.0.1:12345/other'},{CORE_V2_REFERENCE_WALLET_URL:'http://127.0.0.1:12345/wallet',RAILWAY_PROJECT_ID:'x'},{CORE_V2_REFERENCE_WALLET_URL:'http://127.0.0.1:12345/wallet',NODE_ENV:'production'}])
@@ -126,7 +165,7 @@ test('independent reference wallet, authenticated evidence HTTP and ledger recon
  assert.ok(verifyEvidence('XDPLAY_SYNTHETIC_REPORT_V1',signed.payload,signed.signature,f.reportKeys.publicKey));
  if(process.env.XDPLAY_QA_EXPORT==='1'){
   const out='qa-artifacts/xdplay-reference';mkdirSync(out,{recursive:true});
-  writeFileSync(join(out,'reference-integration-proof.json'),JSON.stringify({notice:'Isolated nonredeemable synthetic reference wallet; no production trust or commercial invoice eligibility',separate_databases:true,operator_public_key:f.keys.publicKey.export({type:'spki',format:'pem'}),report_public_key:f.reportKeys.publicKey.export({type:'spki',format:'pem'}),statement:p,signed_report:signed,reference_reconciliation:f.wallet.reconcile(OP),reference_balance_minor:balance},null,2)+'\n',{mode:0o600});
+  writeFileSync(join(out,'reference-integration-proof.json'),JSON.stringify({...resolveSourceProvenance(),notice:'Isolated nonredeemable synthetic reference wallet; no production trust or commercial invoice eligibility',separate_databases:true,operator_public_key:f.keys.publicKey.export({type:'spki',format:'pem'}),report_public_key:f.reportKeys.publicKey.export({type:'spki',format:'pem'}),statement:p,signed_report:signed,reference_reconciliation:f.wallet.reconcile(OP),reference_balance_minor:balance},null,2)+'\n',{mode:0o600});
  }
  const journal=f.core.get('SELECT * FROM v2_test_usage_journal LIMIT 1');
  assert.throws(()=>f.core.run('INSERT OR REPLACE INTO v2_test_usage_journal VALUES(?,?,?,?,?,?,?,?,?,?)',journal.usage_id,journal.operator_id,journal.game_id,journal.session_id,journal.event_kind,journal.transaction_ref,journal.currency_version,journal.policy_id,'{}',journal.created_at),/immutable/);
@@ -173,10 +212,32 @@ test('scoped evidence credentials rotate and revoke without modifying existing l
  assert.equal((await f.call({packet:p,keyId:next.key_id,secret:next.secret})).status,401);
  assert.ok(!f.core.all('SELECT * FROM audit').some(a=>JSON.stringify(a).includes(next.secret)));
 });
+test('disabled reference operators cannot submit evidence or issue credentials but retain scoped historical audit access',async t=>{
+ const f=await fixture(t),start=f.now;launch(f);f.advance();
+ const p=packet(f,start),received=await f.call({packet:p});assert.equal(received.status,201);
+ const e=f.core.evidenceRehearsal,check=e.reconcile(OP,received.data.statement_id);
+ const path='/test/v2/evidence/statements/'+received.data.statement_id+'/latest-check';
+ const readOnly=e.issueReferenceCredential(OP,['evidence:read']);
+ const keysBefore=f.core.all('SELECT id,revoked_at FROM api_keys WHERE operator_id=? ORDER BY id',OP);
+ // Internal fixture operators cannot be edited through the regular staff API.
+ f.core.run("UPDATE operators SET status='disabled' WHERE id=?",OP);
+ assert.equal((await f.call({packet:p})).data.error,'OPERATOR_DISABLED');
+ assert.throws(()=>e.ingest(p),x=>x.code==='OPERATOR_DISABLED');
+ assert.throws(()=>e.issueReferenceCredential(OP,['evidence:read']),x=>x.code==='OPERATOR_DISABLED');
+ assert.throws(()=>e.issueReferenceCredential(OP,['evidence:read','evidence:write'],{replaceKeyId:f.credential.key_id}),x=>x.code==='OPERATOR_DISABLED');
+ assert.deepEqual(f.core.all('SELECT id,revoked_at FROM api_keys WHERE operator_id=? ORDER BY id',OP),keysBefore);
+ const audit=await f.call({method:'GET',path,keyId:readOnly.key_id,secret:readOnly.secret});
+ assert.equal(audit.status,200);assert.equal(audit.data.report.id,check.id);
+ e.revokeReferenceCredential(OP,readOnly.key_id);
+ assert.equal((await f.call({method:'GET',path,keyId:readOnly.key_id,secret:readOnly.secret})).status,401);
+ assert.equal(f.core.get('SELECT COUNT(*) n FROM v2_test_signed_statements').n,1);
+ f.core.run("UPDATE operators SET status='enabled' WHERE id=?",OP);
+ assert.equal((await f.call({packet:p})).data.replayed,true);
+});
 test('local scheduled worker and independent encrypted backup/restore preserve evidence, replay and both ledgers',async t=>{
- const f=await fixture(t),start=f.now,s=launch(f);
+ const f=await fixture(t),start=f.now;
  f.core.db.exec('PRAGMA wal_autocheckpoint=0');f.wallet.db.exec('PRAGMA wal_autocheckpoint=0');
- f.advance();
+ const activity=await recoveryActivity(f),ledgers=ledgerSnapshot(f);assertRecoveryActivity(ledgers);
  const p=packet(f,start),nonce=random(18);
  const received=await f.call({packet:p,nonce});assert.equal(received.status,201);
  const id=received.data.statement_id,path='/test/v2/evidence/statements/'+id+'/latest-check';
@@ -212,6 +273,7 @@ test('local scheduled worker and independent encrypted backup/restore preserve e
  assert.deepEqual(f.core.deploymentIdentity,identity);
  for(const [name,rows] of Object.entries(before))assert.deepEqual(f.core.all('SELECT * FROM '+name+' ORDER BY rowid'),rows,name);
  assert.deepEqual(f.wallet.reconcile(OP),walletBefore);
+ await assertRecoveryReplay(f,activity,ledgers);
  assert.equal((await f.call({method:'GET',path})).data.report.id,oldNonce);
  // Original transport nonce is now outside its freshness window, but the
  // durable record remains. Re-sign with the same nonce and current timestamp.
@@ -227,17 +289,17 @@ test('local scheduled worker and independent encrypted backup/restore preserve e
   f.advance(3600000);await until(()=>count()===3);
   assert.equal(worker.status().failures,0);
  }finally{worker.stop();}
- const proof={scope:'local isolated reference QA; synthetic nonredeemable currency',provider_archive_sha256:a.sha256,wallet_archive_sha256:b.sha256,provider_archive_bytes:a.bytes,wallet_archive_bytes:b.bytes,local_recovery_elapsed_ms:Math.round(recoveryMs),original_test_database_copies_removed:true,protected_tables_restored:Object.keys(before).length,scheduled_checks_before_loss:2,scheduled_checks_after_restore:3,wallet_reconciliation:walletBefore.status,provider_integrity:'ok',wallet_integrity:'ok',replay_preserved:true,wrong_archive_key_rejected:true,production_volume_loss_tested:false,production_rto_measured:false,commercial_invoice_eligible:false};
+ const proof={scope:'local isolated reference QA; synthetic nonredeemable currency',provider_archive_sha256:a.sha256,wallet_archive_sha256:b.sha256,provider_archive_bytes:a.bytes,wallet_archive_bytes:b.bytes,local_recovery_elapsed_ms:Math.round(recoveryMs),original_test_database_copies_removed:true,protected_tables_restored:Object.keys(before).length,scheduled_checks_before_loss:2,scheduled_checks_after_restore:3,wallet_reconciliation:walletBefore.status,provider_rounds_restored:ledgers.provider_rounds.length,provider_ledger_rows_restored:ledgers.provider_ledger.length,operator_transactions_restored:ledgers.operator_transactions.length,operator_ledger_rows_restored:ledgers.operator_ledger.length,reference_balance_minor:'9200',settlement_and_reversal_retry_idempotent:true,provider_integrity:'ok',wallet_integrity:'ok',replay_preserved:true,wrong_archive_key_rejected:true,production_volume_loss_tested:false,production_rto_measured:false,commercial_invoice_eligible:false};
  t.diagnostic(JSON.stringify(proof));
  if(process.env.XDPLAY_QA_EXPORT==='1'){
   const out='qa-artifacts/xdplay-recovery';mkdirSync(out,{recursive:true});
-  writeFileSync(join(out,'recovery-proof.json'),JSON.stringify(proof,null,2)+'\n',{mode:0o600});
+  writeFileSync(join(out,'recovery-proof.json'),JSON.stringify({...resolveSourceProvenance(),...proof},null,2)+'\n',{mode:0o600});
  }
 });
 
 test('TLS object storage recovery uses role-scoped encrypted archives and preserves both independent databases',async t=>{
  const f=await fixture(t),start=f.now;
- launch(f);f.advance();
+ const activity=await recoveryActivity(f),ledgers=ledgerSnapshot(f);assertRecoveryActivity(ledgers);
  const p=packet(f,start),nonce=random(18);
  const received=await f.call({packet:p,nonce});assert.equal(received.status,201);
  const id=received.data.statement_id,path='/test/v2/evidence/statements/'+id+'/latest-check';
@@ -268,6 +330,7 @@ test('TLS object storage recovery uses role-scoped encrypted archives and preser
   await f.recoverBoth({providerArchive:downP,walletArchive:downW,providerPassword,walletPassword});
   assert.equal(existsSync(originalProvider),false);assert.equal(existsSync(originalWallet),false);
   assert.deepEqual(f.core.deploymentIdentity,identity);assert.deepEqual(f.wallet.reconcile(OP),before);
+  await assertRecoveryReplay(f,activity,ledgers);
   assert.equal((await f.call({method:'GET',path})).data.report.id,report.id);
   assert.equal((await f.call({packet:p,nonce})).data.error,'REPLAY_DETECTED');
   assert.equal((await f.call({packet:p})).data.replayed,true);
@@ -277,11 +340,11 @@ test('TLS object storage recovery uses role-scoped encrypted archives and preser
   assert.equal(f.wallet.all('PRAGMA foreign_key_check').length,0);
   const stats=storage.stats();
   assert.equal(stats.puts,2);assert.equal(stats.gets,2);assert.equal(stats.authenticated,4);assert.equal(stats.denied,1);
-  const proof={scope:'local synthetic TLS S3 fixture, not an external cloud service',tls_verified:true,untrusted_certificate_rejected:true,cross_role_storage_credential_denied:true,encrypted_archive_checksums_verified:true,local_archive_copies_removed_before_download:true,independent_databases_restored:true,provider_identity_preserved:true,reference_reconciliation:before.status,replay_preserved:true,provider_integrity:'ok',wallet_integrity:'ok',provider_archive_sha256:up.sha256,operator_archive_sha256:uw.sha256,provider_archive_bytes:up.bytes,operator_archive_bytes:uw.bytes,storage_requests:stats,actual_cloudflare_r2_tested:false,railway_volume_loss_tested:false,commercial_invoice_eligible:false};
+  const proof={scope:'local synthetic TLS S3 fixture, not an external cloud service',tls_verified:true,untrusted_certificate_rejected:true,cross_role_storage_credential_denied:true,encrypted_archive_checksums_verified:true,local_archive_copies_removed_before_download:true,independent_databases_restored:true,provider_identity_preserved:true,reference_reconciliation:before.status,provider_rounds_restored:ledgers.provider_rounds.length,provider_ledger_rows_restored:ledgers.provider_ledger.length,operator_transactions_restored:ledgers.operator_transactions.length,operator_ledger_rows_restored:ledgers.operator_ledger.length,reference_balance_minor:'9200',settlement_and_reversal_retry_idempotent:true,replay_preserved:true,provider_integrity:'ok',wallet_integrity:'ok',provider_archive_sha256:up.sha256,operator_archive_sha256:uw.sha256,provider_archive_bytes:up.bytes,operator_archive_bytes:uw.bytes,storage_requests:stats,actual_cloudflare_r2_tested:false,railway_volume_loss_tested:false,commercial_invoice_eligible:false};
   t.diagnostic(JSON.stringify(proof));
   if(process.env.XDPLAY_QA_EXPORT==='1'){
    const out='qa-artifacts/xdplay-offsite-tls';mkdirSync(out,{recursive:true});
-   writeFileSync(join(out,'tls-object-storage-recovery-proof.json'),JSON.stringify(proof,null,2)+'\n',{mode:0o600});
+   writeFileSync(join(out,'tls-object-storage-recovery-proof.json'),JSON.stringify({...resolveSourceProvenance(),...proof},null,2)+'\n',{mode:0o600});
   }
  }finally{await storage.close();}
 });

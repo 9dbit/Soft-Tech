@@ -38,6 +38,7 @@ export class ProtectedEvidenceRehearsal{
  // or staff API, no modification to existing launch/wallet credentials.
  issueReferenceCredential(operatorId,requested,{replaceKeyId=null}={}){
   const c=this.core,op=this.op(operatorId);
+  c.ensureOperatorEnabled(op);
   if(!referenceTestWalletURL(c.env)||op.wallet_mode!=='seamless')fail(403,'REFERENCE_OPERATOR_REQUIRED');
   if(!Array.isArray(requested)||!requested.length||requested.length>2||new Set(requested).size!==requested.length||requested.some(s=>!['evidence:read','evidence:write'].includes(s)))fail(422,'INVALID_EVIDENCE_SCOPES');
   const scopes=[...requested].sort();
@@ -124,7 +125,9 @@ export class ProtectedEvidenceRehearsal{
   exact(envelope,['payload','signature']);const p=envelope.payload,c=this.core,now=c.clock();
   exact(p,['version','environment','deployment_id','operator_id','game_id','key_id','nonce','issued_at','period_start','period_end','complete','synthetic_only','rows']);
   if(p.version!==1||p.environment!=='sandbox'||p.deployment_id!==c.deploymentIdentity.deployment_id||p.complete!==true||p.synthetic_only!==true||!id(p.nonce)||p.nonce.length<16||!Array.isArray(p.rows)||p.rows.length>LIMIT)fail(422,'INVALID_TEST_STATEMENT');
-  this.op(p.operator_id,p.game_id);this.bounds(p.period_start,p.period_end,now);
+  // Suspension stops new submissions (including HTTP retries) and credential
+  // issuance. Historical reports and credential revocation remain available.
+  c.ensureOperatorEnabled(this.op(p.operator_id,p.game_id));this.bounds(p.period_start,p.period_end,now);
   if(!ts(p.issued_at)||p.issued_at<p.period_end||p.issued_at>now+300000)fail(422,'INVALID_STATEMENT_TIME');
   for(const r of p.rows)validateRow(r);
   const k=this.key(p.operator_id,p.key_id,'operator',{historical:true});

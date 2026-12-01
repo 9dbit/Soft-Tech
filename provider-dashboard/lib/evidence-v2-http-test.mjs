@@ -23,10 +23,11 @@ export async function startReferenceEvidenceGateway(core){
    const raw=await read(req);
    if(lookup&&raw!=='')fail(400,'UNEXPECTED_BODY');
    const p=await core.authenticateDurable({method,path,body:raw,headers:req.headers});
-   const op=p.operator;
+   const op=core.operator(p.operator.id);
    if(!core.identityRehearsal.allowed(op)||op.wallet_mode!=='seamless')fail(403,'REFERENCE_OPERATOR_REQUIRED');
    core.requireScope(p,ingest?'evidence:write':'evidence:read');
    if(ingest){
+    core.ensureOperatorEnabled(op);
     const packet=json(raw);
     if(packet?.payload?.operator_id!==op.id)fail(403,'OPERATOR_SCOPE_MISMATCH');
     const result=core.evidenceRehearsal.ingest(packet);

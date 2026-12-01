@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import {mkdir} from 'node:fs/promises';
+import {mkdir,writeFile} from 'node:fs/promises';
+import {execFileSync} from 'node:child_process';
 import {once} from 'node:events';
 import {chromium} from 'playwright';
 import {createDevelopmentServer} from '../development/server.mjs';
@@ -9,6 +10,9 @@ const origin='http://127.0.0.1:'+server.address().port;
 const out='qa-artifacts/xdplay-v2';
 await mkdir(out,{recursive:true});
 let browser;
+const sourceCommit=execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim();
+if(process.env.GITHUB_SHA&&process.env.GITHUB_SHA!==sourceCommit)throw Error('QA source commit mismatch');
+const proof={schema_version:1,scope:'local_browser_qa',passed:false,viewports:[],five_game_display_contracts:false,pages:['commercial','identity','policies','reconciliation','display_lab'],source_commit:sourceCommit,source_tree_dirty:Boolean(execFileSync('git',['status','--porcelain','--untracked-files=normal'],{encoding:'utf8'}).trim())};
 async function login(page){
  await page.goto(origin);
  await page.locator('[data-login-role="owner"]').click();
@@ -29,7 +33,7 @@ async function overflow(page,label){
  assert.ok(size.scroll<=size.width+6,label+' horizontal overflow '+JSON.stringify(size));
 }
 try{
- browser=await chromium.launch({headless:true,args:['--no-sandbox']});
+ browser=await chromium.launch({headless:true,args:['--no-sandbox'],...(process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE?{executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE}:{})});
  for(const [name,viewport] of [['desktop',{width:1440,height:900}],['mobile',{width:390,height:844}]]){
   const page=await browser.newPage({viewport});
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
@@ -43,6 +47,25 @@ try{
   await page.waitForFunction(()=>document.getElementById('commercial-simulator-result')?.textContent.includes('SAMPLE FEE:'));
   await overflow(page,name+' commercial');
   await page.screenshot({path:out+'/'+name+'-commercial.png',fullPage:true});
+  await route(page,'displayLab');
+  await page.locator('#display-lab-status[data-state="ready"]').waitFor();
+  assert.equal(await page.locator('[data-game-id]').count(),5);
+  assert.equal(await page.locator('[data-amount="balance"]').first().innerText(),'Rp 1.000.000');
+  await page.locator('#display-lab-form [name="balance"]').fill('9007199254740993');
+  await page.locator('#display-lab-form button[type=submit]').click();
+  assert.equal(await page.locator('[data-amount="balance"]').first().innerText(),'Rp 900.719.925.474.099.300');
+  await page.locator('#display-lab-form [name="stake"]').fill('1.5');
+  await page.locator('#display-lab-form button[type=submit]').click();
+  await page.locator('#display-lab-status[data-state="error"]').waitFor();
+  assert.equal(await page.locator('[data-game-id]').count(),0);
+  await page.locator('#display-lab-form [name="stake"]').fill('1000');
+  await page.locator('#display-lab-form [name="balance"]').fill('10000');
+  await page.locator('#display-lab-form button[type=submit]').click();
+  await page.locator('#display-lab-status[data-state="ready"]').waitFor();
+  await page.locator('#display-lab-form [name="snapshot"]').selectOption('op_dev_alpha|1');
+  await page.waitForFunction(()=>document.querySelector('[data-amount="balance"]')?.textContent==='TC 10.000');
+  await overflow(page,name+' display lab');
+  await page.screenshot({path:out+'/'+name+'-display-lab.png',fullPage:true});
   await route(page,'identityV2');
   await page.locator('#v2-profile-form').waitFor();
   await submit(page,'#v2-profile-form','/api/commercial-v2/operator-profiles');
@@ -85,8 +108,11 @@ try{
   assert.equal(await page.locator('#v2-usage-run').count(),0);
   await page.getByText('Latest run · attention',{exact:true}).waitFor();
   assert.deepEqual(errors,[],name+' browser errors');
+  proof.viewports.push(name);
   await page.close();
  }
+ proof.passed=true;proof.five_game_display_contracts=true;
+ await writeFile(out+'/browser-proof.json',JSON.stringify(proof,null,2)+'\n');
  console.log('PASS: desktop and mobile browser interactions, synthetic profile, identity, policy approval, currency, billing simulator and synthetic reconciliation.');
 }finally{
  await browser?.close();
