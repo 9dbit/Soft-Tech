@@ -14,6 +14,7 @@ import {gameDisplaySamples} from './game-display-preview.mjs';
 import {analyticsFilters,sampleAnalytics,sampleAnalyticsCSV,transactionDetail,sampleInvoicePreview} from './analytics-v2.mjs';
 import {listFinanceRehearsals,financeRehearsal,createFinanceRehearsal,appendFinanceEvent,financeRehearsalCSV} from './finance-v2-rehearsal.mjs';
 import {operatorHandoffReadiness} from './operator-handoff-readiness.mjs';
+import {contractOpenAPI} from './operator-contract-spec.mjs';
 
 // This entry point deliberately has no imports from the provider Core, staff
 // authentication, wallets, game adapters, databases or release-control modules.
@@ -239,6 +240,8 @@ export function createDevelopmentServer({env=process.env,clock=Date.now}={}) {
           summary:{operators:workspace.operators.length,games:workspace.games.length,sessions:workspace.sessions.length,rounds:2,pending_releases:workspace.releases.filter(item=>['requested','validated'].includes(item.status)).length},
           ...publicWorkspace,finance_summary:financeSummary(finance,clock()),finance_source:sourceReadiness(),commercial_v2:commercialV2?{enabled:true,synthetic_only:true,currencies:currencyVersions(workspace),...workspaceV2View(workspace),policies:samplePolicies(workspace),approvals:sampleApprovals(workspace),usage_runs:sampleUsageRuns(workspace)}:{enabled:false},updated_at:clock()
         });
+        if(method==='GET'&&path==='/api/developer-v2/openapi.json')return reply(res,200,contractOpenAPI(),{'Content-Disposition':'attachment; filename="xdplay-local-contract-openapi.json"'});
+        if(method==='GET'&&path==='/api/developer-v2/handoff.md')return reply(res,200,await readFile(new URL('./WETUBE_DEVELOPER_HANDOFF_V2.md',import.meta.url),'utf8'),{'Content-Type':'text/markdown; charset=utf-8','Content-Disposition':'attachment; filename="xdplay-wetube-developer-handoff.md"'});
         if(path==='/api/logout'&&method==='POST') {
           removeSession(hash(raw));return reply(res,200,{success:true,development:true},{'Set-Cookie':cookie('xdplay_dev_session','',0)});
         }

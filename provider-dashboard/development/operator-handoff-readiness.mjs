@@ -8,7 +8,7 @@ export function operatorHandoffReadiness(){
   requires_manual_protected_release:true,
   gates:[
    {id:'dashboard_demo',label:'Internal dashboard rehearsal',status:'available',detail:'Use synthetic, nonredeemable sample records only.'},
-   {id:'operator_contract',label:'Operator contract and integration handoff',status:'pending',detail:'Review the versioned contract with the WeTube team; no live API credentials in this workspace.'},
+   {id:'operator_contract',label:'Operator contract and integration handoff',status:'partial',detail:'Versioned local fixture contract and developer handoff available; protected operator acceptance pending.'},
    {id:'hosted_staging',label:'Protected hosted staging',status:'not_verified',detail:'Independent authenticated services, TLS, storage and test credentials.'},
    {id:'native_adapters',label:'Five-game authenticated adapter qualification',status:'partial',detail:'Three native adapters have local QA; two games have UI-only QA. No hosted five-game qualification.'},
    {id:'external_operator',label:'Independent WeTube operator acceptance',status:'not_verified',detail:'Operator-owned test wallet and independently reconciled evidence.'},

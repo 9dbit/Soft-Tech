@@ -8,7 +8,7 @@ const DEFAULT_ROLES = [
   {id:'approver',label:'Approver',description:'Review requests and simulate independent approval.',mark:'AP'},
   {id:'auditor',label:'Auditor',description:'Explore sample sessions, activity and reports with read access.',mark:'AU'}
 ];
-const ROUTES = {overview:'Overview',games:'Games',operators:'Operators',ledger:'Sessions & Ledger',releases:'Releases',finance:'Finance & Billing',commercial:'Commercial V2',displayLab:'Game Display Lab',identityV2:'Operators & Identity V2',policyV2:'Billing Policies V2',usageV2:'Usage & Reconciliation',analyticsV2:'Usage Analytics V2',financeV2:'Finance Rehearsal V2',staff:'Staff Roles'};
+const ROUTES = {overview:'Overview',games:'Games',operators:'Operators',ledger:'Sessions & Ledger',releases:'Releases',finance:'Finance & Billing',commercial:'Commercial V2',displayLab:'Game Display Lab',identityV2:'Operators & Identity V2',policyV2:'Billing Policies V2',usageV2:'Usage & Reconciliation',analyticsV2:'Usage Analytics V2',financeV2:'Finance Rehearsal V2',developerV2:'Developer Portal V2',staff:'Staff Roles'};
 const PERMISSION_GROUPS = [
   ['View sample reports',null],['Manage operators','operators:write'],['Manage game settings','games:write'],
   ['Request & validate releases','release:request'],['Approve & reject releases','release:approve'],['Manage demo billing','finance:manage'],['Issue demo invoices','finance:issue'],['Reset sample workspace','workspace:reset']
@@ -590,6 +590,18 @@ document.addEventListener('submit',async event=>{
  }catch(e){if(root.isConnected)$('finance-v2-status').textContent=e.message;}
  finally{submit.disabled=false;}
 });
+function developerPortalV2Page(){
+ const items=[
+  ['Development dashboard','Available','Synthetic configuration and reports. Cookie/CSRF only.'],
+  ['Local contract sandbox','Available in repository','Read-only fixed examples; isolated loopback HMAC test.'],
+  ['Protected operator API','External qualification pending','Separate hosted staging URL and credentials required.'],
+  ['Commercial production','Locked','Manual protected approval only.']
+ ];
+ return pageHeading('DEVELOPER <em>PORTAL V2.</em>','Integration handoff for WeTube and other development teams.')+
+ sampleBanner('Contract 2.0.0-preview.1. Local fixture only; never enter real credentials or player records in this dashboard.')+
+ '<section class="panel" id="developer-v2-portal"><h2>WeTube integration package</h2><p>Download the versioned documentation and OpenAPI for the standalone local read-only fixture.</p><div class="action-group"><a class="button button-secondary" href="/api/developer-v2/openapi.json">Download fixture OpenAPI</a><a class="button button-secondary" href="/api/developer-v2/handoff.md">Download developer handoff</a></div><h3>Integration environments</h3>'+table(['AREA','STATUS','BOUNDARY'],items.map(r=>'<tr>'+r.map(v=>'<td>'+escapeHTML(v)+'</td>').join('')+'</tr>'))+
+ '<h3>Local contract test</h3><p>From provider-dashboard in the source repository, using Node.js 24:</p><pre class="v2-result">npm run contract:smoke\nnpm run contract:local\nnpm run contract:client</pre><p>The local server prints ephemeral credentials in the developer terminal. The client needs those values in its local environment. See the downloaded handoff for details.</p><h3>Read-only fixture endpoints</h3><pre class="v2-result">GET /contract/v2/status\nGET /contract/v2/session-example\nGET /contract/v2/reconciliation-example</pre><p id="developer-v2-boundary">No live game launch, wallet, invoice or production activation. The hosted dashboard does not implement the fixture routes.</p></section>';
+}
 function displayLabPage(){
   if(!state.data?.commercial_v2?.enabled)return pageHeading('GAME <em>DISPLAY LAB.</em>','Feature disabled.')+empty('This preview is unavailable.');
   return pageHeading('GAME <em>DISPLAY LAB.</em>','Compare one transaction amount across five game currency displays.')+
@@ -597,7 +609,7 @@ function displayLabPage(){
     '<section id="display-lab"><form class="v2-form" id="display-lab-form"><h2>Choose your display</h2><p>Amounts below are original transaction minor units. Changing the display keeps those units intact.</p><div class="v2-fields"><label>Currency snapshot<select name="snapshot"><option value="">Built-in example · VCOIN to IDR</option></select></label><label>Balance<input name="balance" value="10000" inputmode="numeric" required></label><label>Selected stake<input name="stake" value="1000" inputmode="numeric" required></label><label>Settled win<input name="win" value="200" inputmode="numeric" required></label></div><button class="button button-primary" type="submit">Format sample amounts</button><p id="display-lab-status" role="status">Preparing five sample displays…</p></form><div class="display-game-grid" data-display-cards></div><p class="tiny display-lab-note">Display previews use synthetic sessions. Native engine connections and hosted recovery have separate qualification records.</p></section>';
 }
 
-const renderers = {overview:overviewPage,games:gamesPage,operators:operatorsPage,ledger:ledgerPage,releases:releasesPage,finance:financePage,commercial:commercialPage,displayLab:displayLabPage,identityV2:identityV2Page,policyV2:policyV2Page,usageV2:usageV2Page,analyticsV2:analyticsV2Page,financeV2:financeRehearsalPage,staff:staffPage};
+const renderers = {overview:overviewPage,games:gamesPage,operators:operatorsPage,ledger:ledgerPage,releases:releasesPage,finance:financePage,commercial:commercialPage,displayLab:displayLabPage,identityV2:identityV2Page,policyV2:policyV2Page,usageV2:usageV2Page,analyticsV2:analyticsV2Page,financeV2:financeRehearsalPage,developerV2:developerPortalV2Page,staff:staffPage};
 
 function renderPage() {
   if (!state.data || !state.identity) return;

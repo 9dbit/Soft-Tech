@@ -148,6 +148,14 @@ try{
   assert.equal(await page.locator('#commercial-production-activate').isDisabled(),true);
   await overflow(page,name+' production readiness');
   await page.screenshot({path:out+'/'+name+'-production-readiness.png',fullPage:true});
+  await route(page,'developerV2');
+  await page.locator('#developer-v2-portal').waitFor();
+  assert.match(await page.locator('#developer-v2-boundary').innerText(),/No live game launch/);
+  const specResponse=await page.request.get(origin+'/api/developer-v2/openapi.json');
+  assert.ok(specResponse.ok());
+  const spec=await specResponse.json();assert.equal(spec['x-boundary'].production_enabled,false);assert.equal(spec['x-boundary'].hosted_staging,false);
+  await overflow(page,name+' developer portal');
+  await page.screenshot({path:out+'/'+name+'-developer-portal.png',fullPage:true});
   assert.deepEqual(errors,[],name+' browser errors');
   proof.viewports.push(name);
   await page.close();

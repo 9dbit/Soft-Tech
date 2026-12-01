@@ -630,3 +630,17 @@ test('commercial production control stays locked across all personas and sample 
   }
  }
 });
+
+test('developer portal downloads only the fixture contract and documentation, never hosted credentials',async t=>{
+ const f=await fixture(t),b=f.browser();const path='/api/developer-v2/openapi.json';
+ expectStatus(await b.call(path),401);
+ await b.login('auditor');
+ const spec=expectStatus(await b.call(path),200);
+ assert.equal(spec.info.version,'2.0.0-preview.1');assert.equal(spec['x-boundary'].production_enabled,false);assert.equal(spec['x-boundary'].hosted_staging,false);
+ assert.ok(Object.keys(spec.paths).every(p=>p.startsWith('/contract/v2/')));
+ const doc=await b.call('/api/developer-v2/handoff.md');expectStatus(doc,200);
+ assert.match(doc.headers.get('content-type'),/text\/markdown/);assert.ok(doc.text.includes('npm run contract:smoke'));
+ for(const endpoint of Object.keys(spec.paths))expectStatus(await b.call(endpoint),404);
+ expectStatus(await b.call('/v1/games'),403);
+ expectStatus(await b.call('/api/developer-v2/keys'),403);
+});
