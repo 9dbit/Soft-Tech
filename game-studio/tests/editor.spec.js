@@ -4,6 +4,8 @@ import { readFile } from "node:fs/promises";
 
 test("Visual editor has selectable independent layers, grid styles, and mobile canvas", async ({ page }) => {
   await page.goto("/");
+  await expect(page).toHaveTitle(/XDPLAY/);
+  await expect(page.locator(".brand-mark strong")).toHaveText("XDPLAY");
   await expect(page.getByRole("button", { name: "Visual Editor" })).toBeVisible();
   await expect(page.getByText("ANIMATION TIMELINE")).toBeVisible();
   await page.getByRole("button", { name: "Square", exact: true }).click();
@@ -52,6 +54,7 @@ test("Brand workspace exports favicon, Apple icon, PWA and Telegram Open Graph a
   }
   const meta = await zip.file("meta-tags.html").async("string");
   expect(meta).toContain("og:image");
+  expect(meta).toContain("XDPLAY");
   expect(meta).toContain("twitter:card");
   expect(meta).toContain("noindex,nofollow");
 });

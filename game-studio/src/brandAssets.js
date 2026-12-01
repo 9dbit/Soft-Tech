@@ -106,7 +106,7 @@ function drawOG(ctx, brand) {
   ctx.shadowBlur = 0;
   ctx.fillStyle = "#b8c6dc";
   ctx.font = "600 28px system-ui, sans-serif";
-  ctx.fillText("SOFT TECH  /  GAME", 72, 146);
+  ctx.fillText("XDPLAY  /  GAME", 72, 146);
   ctx.font = "900 86px system-ui, sans-serif";
   ctx.fillStyle = "#fff";
   const title = String(brand.name || "New Game");
@@ -164,7 +164,7 @@ export function buildMetaTags(brand) {
   const title = xml(brand.name || "New Game");
   const desc = xml(brand.description || "");
   const lines = [
-    '<title>' + title + ' | Soft Tech</title>',
+    '<title>' + title + ' | XDPLAY</title>',
     '<meta name="description" content="' + desc + '">',
     '<meta name="theme-color" content="' + safeColor(brand.background, "#111827") + '">',
     '<meta name="robots" content="' + (brand.release === "production" ? "index,follow" : "noindex,nofollow") + '">',
@@ -174,7 +174,7 @@ export function buildMetaTags(brand) {
     '<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">',
     '<link rel="manifest" href="/site.webmanifest">',
     '<meta property="og:type" content="website">',
-    '<meta property="og:site_name" content="Soft Tech">',
+    '<meta property="og:site_name" content="XDPLAY">',
     '<meta property="og:title" content="' + title + '">',
     '<meta property="og:description" content="' + desc + '">',
     '<meta property="og:url" content="' + xml(base) + '">',
@@ -250,7 +250,7 @@ export async function generateBrandZip(brand) {
     ],
   }, null, 2));
   zip.file("asset-manifest.json", JSON.stringify({
-    project: brand.name, status: brand.release, generator: "Soft Tech Studio V1",
+    project: brand.name, status: brand.release, generator: "XDPLAY Studio V1",
     assets: [
       "favicon.svg", "favicon.ico", "favicon-16x16.png", "favicon-32x32.png",
       "apple-touch-icon.png", "android-chrome-192x192.png", "android-chrome-512x512.png",
@@ -259,7 +259,7 @@ export async function generateBrandZip(brand) {
     warnings: validateBrand(brand),
   }, null, 2));
   zip.file("README.txt",
-    "Soft Tech Game Studio - Brand & Share Asset Pack\n" +
+    "XDPLAY Game Studio - Brand & Share Asset Pack\n" +
     "Copy assets to the public root of the game website, insert meta-tags.html into its HTML head, and deploy.\n" +
     "Open Graph requires a PUBLIC HTTPS URL and reachable og-telegram.png; Telegram previews cannot be verified before deployment.\n" +
     "Verify the public page in a real browser and test Telegram preview after publishing. Telegram may cache old previews.\n" +

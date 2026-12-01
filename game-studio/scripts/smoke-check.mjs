@@ -22,3 +22,9 @@ for (const tag of ["og:image", "twitter:card", "apple-touch-icon", "rel=\"canoni
 }
 assert.ok(assets.includes("noindex,nofollow"), "Sandbox metadata must default to noindex");
 console.log("Studio source smoke check passed.");
+
+assert.equal(JSON.parse(read('package.json')).name,'xdplay-universal-game-studio');
+assert.match(read('index.html'),/<title>XDPLAY/);
+assert.match(app, /<strong>XDPLAY<\/strong>/);
+assert.match(app,/softtech-universal-game-studio-v1/); // preserve existing local drafts
+assert.match(assets,/XDPLAY Studio V1/);

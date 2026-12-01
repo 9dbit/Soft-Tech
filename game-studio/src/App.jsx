@@ -128,7 +128,7 @@ function BrandPage({ brand, updateBrand }) {
       </section>
       <section className="brand-previews">
         <div className="preview-row">
-          <div className="preview-card soft-panel"><GroupTitle>FAVICON / BROWSER TAB</GroupTitle><div className="browser-sample"><div className="browser-dot"/>{preview && <img src={preview.icon} alt="Favicon preview" />} <span>{brand.name || "New Game"} | Soft Tech</span></div><p>SVG, ICO, PNG 16 × 16 and 32 × 32</p></div>
+          <div className="preview-card soft-panel"><GroupTitle>FAVICON / BROWSER TAB</GroupTitle><div className="browser-sample"><div className="browser-dot"/>{preview && <img src={preview.icon} alt="Favicon preview" />} <span>{brand.name || "New Game"} | XDPLAY</span></div><p>SVG, ICO, PNG 16 × 16 and 32 × 32</p></div>
           <div className="preview-card soft-panel"><GroupTitle>APPLE TOUCH / APP ICON</GroupTitle><div className="touch-sample">{preview && <img src={preview.icon} alt="Apple touch icon preview" />}</div><p>180 × 180, Android 192 / 512 and maskable</p></div>
         </div>
         <div className="preview-card soft-panel"><GroupTitle>TELEGRAM / SOCIAL OPEN GRAPH</GroupTitle><div className="og-card">{preview && <img src={preview.og} alt="Telegram Open Graph preview" />}</div><p>1200 × 630 PNG. Telegram may crop or cache the published image.</p></div>
@@ -286,7 +286,7 @@ function App() {
     commit(prev => ({ ...prev, layers: prev.layers.filter(l => l.id !== layer.id) }));
     setSelection("spin");
   };
-  const exportProject = () => downloadBlob(new Blob([JSON.stringify(project, null, 2)], { type: "application/json" }), "softtech-cyber-punk-studio-draft.json");
+  const exportProject = () => downloadBlob(new Blob([JSON.stringify(project, null, 2)], { type: "application/json" }), "xdplay-cyber-punk-studio-draft.json");
   const triggerAudio = (id, file) => {
     if (!file || !file.type.startsWith("audio/")) return;
     if (audioFiles[id]) URL.revokeObjectURL(audioFiles[id]);
@@ -302,7 +302,7 @@ function App() {
   const names = { visual: "Visual Editor", audio: "Audio Studio", economy: "Economy Lab", brand: "Brand & Share" };
   return <div className="app-shell">
     <header className="app-top">
-      <div className="brand-mark"><span className="brand-squares">▦</span><strong>SOFT TECH</strong><span className="brand-separator">/</span><span>GAME STUDIO</span></div>
+      <div className="brand-mark"><span className="brand-squares">▦</span><strong>XDPLAY</strong><span className="brand-separator">/</span><span>GAME STUDIO</span></div>
       <div className="project-chip"><span className="status-dot" />{project.name}<ChevronDown size={13} /></div>
       <div className="top-right"><span className="draft-pill"><Check size={13} />Local draft</span>
         <Button title="Undo" disabled={!undoStack.current.length} onClick={undo}><Undo2 size={17}/></Button>
@@ -399,7 +399,7 @@ function App() {
         <Field label="Target RTP (%)" type="number" min={0} max={100} step={.1} value={project.economy.targetRtp} onChange={v => patch("economy", { targetRtp: v })}/>
       </div></section>
       <section className="economy-notice soft-panel"><AlertTriangle size={24}/><div><strong>Simulation not connected</strong><p>Target RTP is a design target, not measured RTP. No math model, RNG audit, or simulated-spin proof exists in this V1 editor. Production approval is blocked until independent math, security, wallet and performance tests pass.</p></div></section>
-      <button className="secondary-button" onClick={() => downloadBlob(new Blob([JSON.stringify(project.economy, null, 2)], { type: "application/json" }), "softtech-economy-draft.json")}><Download size={15}/> Export draft configuration</button>
+      <button className="secondary-button" onClick={() => downloadBlob(new Blob([JSON.stringify(project.economy, null, 2)], { type: "application/json" }), "xdplay-economy-draft.json")}><Download size={15}/> Export draft configuration</button>
     </div>}
     {tab === "brand" && <BrandPage brand={project.brand} updateBrand={(key, v) => patch("brand", { [key]: v })}/>}
     <footer className="app-status"><span><span className="status-dot"/> Studio V1 · isolated branch</span><span>{tab === "visual" ? device + " canvas · " + canvas.zoom + "% zoom" : names[tab]} </span><span>Browser-local draft · {window.location.hostname.endsWith(".up.railway.app") ? "Railway staging" : "Local preview"}</span></footer>

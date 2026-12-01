@@ -1,4 +1,4 @@
-# Soft Tech Universal Game Studio V1
+# XDPLAY Universal Game Studio V1
 
 Independent **Figma-style** game editor proof-of-concept. All new source code lives under `game-studio/` on the feature branch. This does **not** replace Skygate, Mahjong Wild or UNO Luck studios.
 
@@ -25,7 +25,7 @@ npm run build
 - Visual **Preview** demonstrates UI scene changes only, without actual paylines, wallet, RNG, transactions or spin-state logic.
 - Audio Studio provides sample file playback; timeline keyframes and final audio routing are not implemented.
 - Image imports are limited to 1 MB in a local draft. Server asset storage, collaborative version history and proper size constraints need later work.
-- Production release/publishing is NOT implemented and CI builds do not deploy. Keep existing studios and Soft Tech production untouched.
+- Production release/publishing is NOT implemented and CI builds do not deploy. Keep existing studios and XDPLAY production untouched.
 - Brand asset files are downloadable. A real live game must manually place them in a public root and add `meta-tags.html` tags in document `head` before public web crawlers (including Telegram) can preview the image. `og:image` requires a public HTTPS URL and Telegram may cache a previous preview.
 - URL and metadata inputs are untrusted draft values. Meta tag output is escaped and HTTPS URLs are checked. The export may use placeholders, clearly flagged in Studio, but must not be deployed before correction.
 - The ZIP generated from this V1 is a starter visual pack (text-based emblem). Professional illustration generation and visual-asset approvals are future integrations.
@@ -38,3 +38,5 @@ Plan: validate UI and asset export in an isolated staging environment, then impl
 ## Safety constraints for future Game Factory Skill
 
 A future Game Factory Skill may propose UI and generate the icon/metadata pack through the Studio's assets service. Its instructions must require a human creative review, a valid public URL, and preview/quality checks. Publishing to production, changing game mathematics, or integrating financial wallets must use independent, explicit approval gates.
+
+Brand migration preserves existing localStorage keys so existing local drafts and pane preferences remain accessible at the same origin. No publishing or game runtime change.

@@ -1,4 +1,4 @@
-name: Game Studio V1 CI
+name: XDPLAY Game Studio V1 CI
 
 on:
   push:
@@ -19,7 +19,7 @@ permissions:
 jobs:
   build-studio:
     name: Vite build and asset smoke check
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     defaults:
       run:
