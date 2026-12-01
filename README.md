@@ -1,4 +1,4 @@
-# SOFT TECH • BEYOND PLAY
+# XDPLAY • BEYOND PLAY
 
 
 ## V4 Neo-Digital Playground
@@ -37,3 +37,6 @@ The site provides a partnership enquiry email template via mailto; no unconfigur
 
 ## Scope
 Brand / game discovery / virtual-credit demo launch only. No deposits, withdrawals or money betting.
+
+## Current naming
+XDPLAY is the canonical brand. See [namespace migration inventory](provider-dashboard/development/XDPLAY_NAMESPACE_MIGRATION.md) for compatibility and rollout restrictions. The existing public-site release remains separately pinned; do not deploy this older marketing tree over it.

@@ -1,4 +1,4 @@
-export const logo="/assets/soft-tech-logo.png";
+export const logo="/assets/xdplay-logo.svg";
 export type Game = {id:string; name:string; genre:string; tag:string; slogan:string; description:string; idDescription:string; cover:string; detailImage:string; url:string; accent:string; number:string};
 export const games:Game[]=[
 {id:"skygate-5000",name:"SKYGATE 5000",genre:"Cinematic Fantasy",tag:"FANTASY CASCADE",slogan:"Enter the realm of the gods.",description:"Enter a world of golden temples, celestial power and thunder-charged cascades. Discover an electrifying mythology-inspired adventure.",idDescription:"Jelajahi kuil emas, kekuatan langit, dan rangkaian simbol penuh petir dalam petualangan fantasi sinematik.",cover:"/assets/skygate-cover.jpeg",detailImage:"/assets/skygate-cover.jpeg",url:"https://skygate-web-production.up.railway.app/play/?utm_source=softtech",accent:"#60a7ff",number:"01"},

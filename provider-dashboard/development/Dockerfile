@@ -1,4 +1,6 @@
 FROM node:24-bookworm-slim
+LABEL org.opencontainers.image.title="XDPLAY Development Dashboard"
+LABEL org.opencontainers.image.vendor="XDPLAY"
 WORKDIR /app
 COPY development ./development
 COPY sdk ./sdk

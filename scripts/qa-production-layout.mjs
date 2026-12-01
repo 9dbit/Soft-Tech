@@ -140,7 +140,7 @@ for (const viewport of [
   });
   const mark=viewport.name+" "+route;
   if(!sample.header||!sample.brand||!sample.language)errors.push(mark+": header component missing");
-  if(!sample.logo?.includes("soft-tech-logo.png"))errors.push(mark+": header logo asset differs");
+  if(!sample.logo?.includes("xdplay-logo.svg"))errors.push(mark+": header logo asset differs");
   if(sample.navCount!==5)errors.push(mark+": expected five standard nav links");
   if(sample.copyFont&&!sample.copyFont.includes("DM Mono"))errors.push(mark+": content copy is not monospace: "+sample.copyFont);
   if(sample.documentWidth>sample.viewportWidth+4)errors.push(mark+": horizontal overflow "+sample.documentWidth);
