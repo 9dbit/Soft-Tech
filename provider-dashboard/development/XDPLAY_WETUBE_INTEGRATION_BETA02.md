@@ -11,6 +11,95 @@ through private onboarding configuration. Do not publish those credentials or
 embed them in browser bundles. The application environment is `sandbox`; a hosting
 platform's environment name is independent of this protocol field.
 
+## WeTube onboarding inputs and ownership
+
+Prepare one private onboarding record for WeTube's own nonredeemable sandbox.
+WeTube owns account authentication, its stable player references, wallet balances,
+and durable wallet receipts. XDPLAY owns provider enrollment, game permissions,
+Core/native configuration, and provider journal evidence. Reconcile those records
+jointly; an internal `op_qualification_...` identity is not the WeTube operator.
+
+| Input or decision | Owner | Acceptance evidence |
+| --- | --- | --- |
+| Sandbox endpoints and source identity | XDPLAY supplies the approved Core/native HTTPS origins and immutable Core audience; WeTube confirms its backend can reach them | Exact deployed source/identity pins and healthy services; the protocol environment remains `sandbox` |
+| WeTube operator enrollment | XDPLAY registers WeTube after receiving the agreed inputs | A separate operator with the five permitted game IDs, `protocol_version:2`, `wallet_mode:"seamless"`, and the required `games:read`, `sessions:write`, and `reports:read` scopes |
+| Backend credentials | XDPLAY issues operator API and separate wallet-signing credentials privately; WeTube stores them server-side | Requests bind to the issued operator, sandbox, and Core audience; credentials are absent from frontend bundles, URLs, analytics, and ordinary logs |
+| Wallet callback base | WeTube supplies and operates its sandbox HTTPS callback base; XDPLAY registers it and checks any configured wallet-origin allowlist | `/balance`, `/debit`, `/credit`, `/status`, and `/reversal` validate the exact signed contract and return durable receipts |
+| Account-to-player mapping | WeTube resolves `player_ref` from its authenticated account, not browser assertions | The same test account retains its opaque identity across five games and new sessions; different accounts remain distinct; unauthenticated and cross-account launches fail |
+| Transaction units, limits, and display | Both teams agree currency, scale, nonredeemable funding, `max_stake_minor`, `max_payout_minor`, and versioned `currency_display` | Exact minor-unit wallet amounts and limits match; display rate/rounding changes rendered text only; an existing session keeps its pinned display version |
+| Catalog, launch, and return navigation | WeTube supplies its approved HTTPS return origins and implements an authenticated backend launch route; XDPLAY registers the origins | All five catalog choices obtain operator-authorized launch URLs, complete native play, and return to the permitted WeTube page |
+| Retry and session lifecycle | WeTube persists launch payloads/business keys and handles unknown responses; XDPLAY preserves accepted native outcomes and settlement | Exact-request retries with fresh signatures converge; expiry/revocation blocks new play while accepted rounds remain recoverable |
+| Reconciliation and support | WeTube owns wallet-side investigation; XDPLAY owns Core/native evidence; both name a contact for unresolved transactions | Run-scoped receipts, rounds, balances, and journal entries agree; pending results, missing receipts, and cleanup failures remain visible until resolved |
+| Browser and performance acceptance | WeTube owns the target app/device matrix; both teams agree measurements and thresholds before testing | Protected desktop/mobile gameplay, return navigation, latency, and the intended concurrency are tested on the actual WeTube/backend/wallet path |
+
+Deliver credentials through the approved private onboarding channel. The
+Development preview and local contract fixture are not credential stores or
+operator provisioning tools. Native `agency.v2` credentials remain with the
+native servers; the WeTube backend uses the operator `/v1` contract.
+
+The wallet callback transport has a fixed end-to-end deadline and bounded body
+sizes; review [WALLET_TRANSPORT.md](../WALLET_TRANSPORT.md) when agreeing backend
+timeouts and response handling. A deadline or disconnect must enter the documented
+status-recovery flow rather than cause a new transaction, automatic refund, or
+browser balance reset.
+
+## Evidence stages and current acceptance boundaries
+
+Keep a dated evidence index for each stage. Identify the tested operator, service
+sources, deployment identities, run ID, and the scope actually exercised in the
+private record. Public handoffs may link to approved summaries, but must not
+contain credentials, launch tokens, session cookies, or private runtime reports.
+
+| Stage | What its evidence establishes | Acceptance boundary |
+| --- | --- | --- |
+| Contract and source tests | SDK behavior, signing, source safeguards, and fixture scenarios at an exact revision | Available engineering material; CI success is not a deployed transaction or a WeTube wallet certificate |
+| Target deployment and health | Reviewed images are running at the expected source and immutable identities | Health alone does not prove launch, settlement, recovery, or cleanup |
+| Hosted five-game reference-wallet run | Protected sessions, real native outcomes, wallet faults, seven restarts, reconciliation, and cleanup across the seven pinned services | PASS on 2026-12-02 after final cleanup; limited to the pinned internal sandbox/reference-wallet scope recorded below |
+| WeTube wallet conformance | WeTube's own sandbox wallet implements authentication, exact units, durable receipts, conflicts, uncertain-response recovery, and restart durability | Pending actual WeTube acceptance; internal reference-wallet results cannot satisfy this stage |
+| WeTube application acceptance | An authenticated WeTube account launches, plays, and returns from all five games on the agreed desktop/mobile targets | Pending actual WeTube acceptance; catalog screenshots and source-fixture browser tests do not establish it |
+| Performance and operations | Measured WeTube-to-provider-to-wallet timings, agreed load/soak behavior, and operational recovery evidence | Separate measured acceptance; a small sequential functional run does not establish an SLO or capacity |
+| Commercial or production release | The existing independently reviewed release evidence and distinct-person controls are satisfied | Remains locked; this handoff and its sandbox results do not enable production or payable invoices |
+
+For the fixed hosted reference-wallet plan, use the
+[five-game runbook](../../qualification/OPERATOR_HOSTED_FIVE.md). Accept its result
+only when the plan and step have finished, every required gate is true, all 10
+sessions are revoked, faults are cleared, and no launch remains unresolved. The
+expected workload is 30 completed rounds, 10 consumed wallet faults, seven
+verified service restarts, 60 Core ledger entries, and 60 matching wallet
+transactions.
+Preserve the original reports and actual platform restart evidence.
+
+### Hosted reference-wallet result 2026-12-02
+
+The full-five hosted functional run completed **PASS**. Its integration step ran
+from **2026-12-02T02:40:45.447Z** to **2026-12-02T02:46:20.790Z**
+(09:40:45–09:46:20 WIB), and the plan finished at
+**2026-12-02T02:46:20.794Z**. The executed runner source was
+[`26a04db40204787caa7b5b03508a5a0d968051dc`](https://github.com/9dbit/XDPLAY/commit/26a04db40204787caa7b5b03508a5a0d968051dc).
+The final step has `phase:"finished"`; its result includes completed cleanup.
+
+| Final check | Observed result |
+| --- | --- |
+| Required gates | 12/12 true |
+| Protected sessions | 10 |
+| Completed rounds | 30, exactly six per native game |
+| Consumed debit/credit faults | 10, with recovery and identical-result verification |
+| Actual platform restarts | Seven targets verified against changed boot IDs and unchanged source/identity pins |
+| Reconciliation | PASS with no issues: 60 Core ledger entries and 60 matching run wallet transactions |
+| Cleanup | 10/10 sessions revoked; faults cleared; zero unresolved launches |
+| Private offline evidence audit | 55 checks passed |
+
+This is completed functional evidence for the seven pinned sandbox services and
+the internal reference wallet. Actual WeTube wallet conformance, WeTube application
+acceptance, and capacity acceptance remain pending. Production and commercial
+invoicing remain disabled. The reference runner uses the normalized Core origin
+as its `return_url`; it does not test navigation back into the WeTube application.
+
+Track documentation revisions separately from executable source evidence. A
+later docs-only commit does not replace the active runner's deployed source pin,
+the seven target pins, or the source recorded in an existing run. Preserve each
+run's original identifiers, timestamps, and measured amounts when adding evidence.
+
 ## Operator endpoints
 
 The real operator API remains under `/v1`; HMAC version 2 does not change the URL
@@ -61,9 +150,17 @@ expires after 120 seconds; identical redemption retries use the same persisted
 request ID. The resulting session has a separate eight-hour expiry. Return launch
 URLs only to their authenticated player and exclude them from logs.
 
+The first-operator application flow uses top-level navigation to the returned
+launch URL. The native app consumes the launch fragment and establishes its own
+protected session. Validate the complete WeTube launch, gameplay, and return flow
+on the selected devices, including expired launches, reloads, session revocation,
+and two tabs with different sessions. Native cookie/session-pin enforcement must
+keep one tab from acting as the other player. A direct public game link or a
+development fixture is not a substitute for this authenticated flow.
+
 ## Node backend SDK
 
-`sdk/operator-client.mjs` is a Node-only client using built-in modules and the
+[sdk/operator-client.mjs](../sdk/operator-client.mjs) is a Node-only client using built-in modules and the
 project's Node 24 runtime. It has no browser build. Copy that standalone file into
 the operator backend's trusted vendor directory, or import it from this package.
 

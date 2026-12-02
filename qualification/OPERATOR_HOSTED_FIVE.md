@@ -94,14 +94,25 @@ and identity checks apply before the run, around restarts, and at completion.
 
 ## 3. Configure the dedicated runner
 
-Use the repository root as the dedicated runner's service/build context and set
-its Railway config-file path to
-[`qualification/railway.operator.json`](railway.operator.json). Apply this file
-only to the runner service. It selects [`qualification/Dockerfile`](Dockerfile),
-`node qualification/cloud-runner.mjs`, `/health` with a 120-second timeout,
-one replica, and restart policy `NEVER`. The image uses Node 24 and listens on
-`PORT` (default 8080). The fixed plan must not be automatically replayed after an
-interrupted process.
+Set these values directly on the dedicated Railway runner service:
+
+| Service setting | Value |
+| --- | --- |
+| Root directory / build context | `/` (repository root) |
+| Dockerfile path | [`qualification/Dockerfile`](Dockerfile) |
+| Start command | `node qualification/cloud-runner.mjs` |
+| Healthcheck path | `/health` |
+| Healthcheck timeout | 120 seconds |
+| Restart policy | `NEVER` |
+| Region | `sfo` |
+| Replicas | 1 |
+| CPU limit | 0.5 vCPU |
+| Memory limit | 0.5 GB |
+
+The image uses Node 24 and listens on `PORT` (default 8080). The fixed plan must
+not be automatically replayed after an interrupted process. Keep the reviewed
+source pin unchanged for the active run, including when documentation is
+published in a later commit.
 
 Attach a dedicated persistent volume mounted at `/data`. The runner validates that
 its data directory is inside the mounted volume and binds the volume to its

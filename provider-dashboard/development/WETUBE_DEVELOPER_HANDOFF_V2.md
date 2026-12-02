@@ -1,5 +1,12 @@
 # XDPLAY × WeTube: developer handoff 2.0.0-preview.1
 
+This document covers the synthetic preview and local contract rehearsal. For
+WeTube's protected backend integration, use the
+[Beta02 operator contract and onboarding table](XDPLAY_WETUBE_INTEGRATION_BETA02.md)
+and [Node backend SDK](../sdk/operator-client.mjs). That contract uses Core `/v1`
+with HMAC v2 and privately issued sandbox credentials. Actual WeTube wallet and
+application acceptance remain pending; this preview does not provide that proof.
+
 ## What the team can test now
 
 Use the Development dashboard to inspect synthetic operator configuration,
@@ -41,8 +48,8 @@ It is a client-format rehearsal, not a Core authentication implementation.
 | Area | Contract fixture | Protected integration |
 | --- | --- | --- |
 | Authentication | Temporary HMAC test key, environment/audience and fresh nonce | Existing Core HMAC v2; separately issued credentials required |
-| Session | Fixed synthetic JSON, no launch URL | Hosted native adapter acceptance still pending |
-| Identity | Opaque sample player ID and fingerprint | Operator-scoped identity validation requires independent tests |
+| Session | Fixed synthetic JSON, no launch URL | Protected launch/session contract available; actual WeTube application acceptance pending |
+| Identity | Opaque sample player ID and fingerprint | Protected operator-scoped metadata available; verify WeTube account mapping against its own backend |
 | Currency | Fixed immutable display snapshot | Verify currency, precision and rate snapshot against operator source |
 | Reconciliation | Fixed mismatch example | Independently verified operator-owned evidence required |
 | Invoice | Explicitly ineligible, no invoice | Qualified billing and finance acceptance required |
@@ -57,11 +64,17 @@ No /contract/ endpoint is installed on the hosted Development server.
 
 WeTube owns authentication, player reference mapping, user wallet and account
 records. XDPLAY owns game-provider configuration, display normalization,
-usage evidence, reconciliation and qualified billing. No party should
-interpret sample records or UI simulations as actual revenue or a receipt.
-For the protected contract, review the existing Core /v1 OpenAPI source
-(provider-dashboard/lib/docs.mjs), the V2 operator handoff, and the Beta 01
-release record. They are separate from this fixture OpenAPI.
+provider usage evidence, and provider-side reconciliation. Joint wallet
+reconciliation and any future qualified billing need their own acceptance.
+No party should interpret sample records or UI simulations as actual revenue or
+a receipt.
+For implementation, follow the
+[protected Beta02 contract](XDPLAY_WETUBE_INTEGRATION_BETA02.md),
+[backend SDK](../sdk/operator-client.mjs), and
+[Core `/v1` OpenAPI source](../lib/docs.mjs). The
+[sample-only V2 handoff](COMMERCIAL_V2_OPERATOR_HANDOFF.md) and
+[Beta01 release record](BETA01_RELEASE_RECORD.md) retain their historical preview
+scope. Their fixture OpenAPI is separate from the protected Core contract.
 
 Before external testing: jointly approve an isolated protected sandbox
 identity, a nonredeemable test dataset, server-to-server credential handling,
@@ -71,3 +84,11 @@ provisioned by this package. Actual Cloudflare R2 recovery, hosted service
 recovery, five-game adapter qualification, security/legal review and manual
 release approval remain required. The Development production button stays
 disabled; no automatic commercial activation is permitted.
+
+Use the Beta02 evidence-stage table to distinguish source/CI, deployed health,
+hosted reference-wallet qualification, WeTube wallet conformance, and WeTube UI
+acceptance. The [dated Beta02 reference-wallet result](XDPLAY_WETUBE_INTEGRATION_BETA02.md#hosted-reference-wallet-result-2026-12-02)
+records completed five-game functional PASS within its pinned internal sandbox
+scope. Actual WeTube wallet and UI acceptance remain pending. Keep later
+documentation revisions separate from the deployed runner and target source pins
+used by each run.
