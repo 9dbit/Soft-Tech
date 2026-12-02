@@ -8,7 +8,9 @@ import {
 } from "lucide-react";
 import { DEFAULT_BRAND, previewBrand, generateBrandZip, buildMetaTags, validateBrand } from "./brandAssets.js";
 
-const STORAGE_KEY = "softtech-universal-game-studio-v1";
+import { ATLANTIS_GAME, ATLANTIS_VIEWPORT, createAtlantisDraft, exportAtlantisProject, symbolAssets } from "./presets/atlantis.js";
+const isAtlantis = new URLSearchParams(window.location.search).get("game") === ATLANTIS_GAME;
+const STORAGE_KEY = isAtlantis ? "xdplay-atlantis-studio-v1" : "softtech-universal-game-studio-v1";
 const INITIAL = {
   name: "Cyber Punk",
   canvas: { device: "desktop", grid: "dots", background: "#23252a", gridSize: 24, gridOpacity: 28, zoom: 75, snap: false },
@@ -30,14 +32,15 @@ const INITIAL = {
 };
 const swatches = ["#111111", "#23252a", "#42454d", "#bfc3ca", "#f5f5f5", "#ffffff"];
 const reelSymbols = ["⚡", "💎", "🤖", "✦", "🔷", "🟣"];
+const defaultDraft = () => isAtlantis ? createAtlantisDraft(DEFAULT_BRAND) : structuredClone(INITIAL);
 const safeLoad = () => {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return structuredClone(INITIAL);
+    if (!raw) return defaultDraft();
     const p = JSON.parse(raw);
     if (!p || !Array.isArray(p.layers) || !p.canvas || !p.audio || !p.economy || !p.brand) throw Error("invalid");
     return p;
-  } catch { return structuredClone(INITIAL); }
+  } catch { return defaultDraft(); }
 };
 const int = (v, fallback = 0) => Number.isFinite(Number(v)) ? Number(v) : fallback;
 const rgba = (hex, alpha) => {
@@ -61,6 +64,7 @@ function GroupTitle({ children, accessory }) {
   return <div className="group-title"><b>{children}</b>{accessory}</div>;
 }
 function getRect(layer, device) {
+  if (isAtlantis && layer.mobile) return layer.mobile;
   if (device === "desktop") return { x: layer.x, y: layer.y, width: layer.width, height: layer.height };
   if (layer.mobile) return layer.mobile;
   return { x: Math.round(layer.x * .40625), y: Math.round(layer.y * 1.56), width: Math.round(layer.width * .40625), height: Math.round(layer.height * 1.56) };
@@ -70,7 +74,8 @@ function GameLayer({ layer, selected, preview, device, spinIteration, onSelect, 
   if (!layer.visible) return null;
   const style = {
     position: "absolute", left: rect.x, top: rect.y, width: rect.width, height: rect.height, opacity: layer.opacity / 100,
-    zIndex: layer.type === "background" ? 0 : undefined,
+    zIndex: layer.z ?? (layer.type === "background" ? 0 : undefined),
+    transform: layer.rotate ? "rotate("+layer.rotate+"deg)" : undefined,
     outline: selected && !preview ? "2px solid #0d99ff" : "none",
     outlineOffset: 1,
     cursor: preview || layer.locked ? "default" : "move",
@@ -79,6 +84,9 @@ function GameLayer({ layer, selected, preview, device, spinIteration, onSelect, 
   let view;
   if (layer.type === "background") {
     view = <div style={{ width: "100%", height: "100%", background: "radial-gradient(ellipse at 68% 42%, " + rgba("#925aff", .3) + ", transparent 55%)," + layer.fill }} />;
+  } else if (layer.type === "reels" && layer.atlas) {
+    const ids=layer.initialGrid; const keys=Object.keys(symbolAssets);
+    view=<div className="atlantis-preview-grid" style={{background:layer.fill}}>{Array.from({length:30},(_,i)=>{const id=spinIteration?keys[(i*7+spinIteration*3)%keys.length]:ids[i];return <div key={i} className="atlantis-preview-cell"><img src={symbolAssets[id]} alt={id} draggable={false}/>{id==="orb"&&<b>2×</b>}</div>})}</div>;
   } else if (layer.type === "reels") {
     view = <div className="reel-wrap" style={{ background: layer.fill }}>
       {Array.from({ length: 15 }, (_, i) => <div key={i} className="reel-cell">{reelSymbols[(i * 7 + (spinIteration ? (spinIteration + i * 3) : 0)) % reelSymbols.length]}</div>)}
@@ -86,11 +94,11 @@ function GameLayer({ layer, selected, preview, device, spinIteration, onSelect, 
   } else if (layer.type === "button") {
     view = <div className="game-button" style={{ background: layer.fill }}>{layer.text || "BUTTON"}</div>;
   } else if (layer.type === "image") {
-    view = <img alt={layer.name} draggable={false} className="stage-image" src={layer.src} />;
+    view = <><img alt={layer.name} draggable={false} className="stage-image" src={layer.src} />{layer.caption&&<span className="atlantis-layer-caption">{layer.caption}</span>}</>;
   } else {
-    view = <div className={"game-text " + (layer.id === "heading" ? "game-heading" : "")} style={{ color: layer.fill }}>{layer.text || layer.name}</div>;
+    view = <div className={"game-text " + (layer.id === "heading" ? "game-heading" : "")} style={{ color: layer.fill, fontSize: layer.fontSize || undefined }}>{layer.text || layer.name}</div>;
   }
-  return <div className={"scene-layer " + (selected && !preview ? "selected" : "")} style={style} onPointerDown={e => { onSelect(layer.id); if (!preview && !layer.locked) { e.preventDefault(); e.currentTarget.setPointerCapture(e.pointerId); onPointerDown(e, layer); } }} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp}>{view}</div>;
+  return <div data-layer-id={layer.id} className={"scene-layer " + (selected && !preview ? "selected" : "")} style={style} onPointerDown={e => { onSelect(layer.id); if (!preview && !layer.locked) { e.preventDefault(); e.currentTarget.setPointerCapture(e.pointerId); onPointerDown(e, layer); } }} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp}>{view}</div>;
 }
 function BrandPage({ brand, updateBrand }) {
   const [preview, setPreview] = useState(null);
@@ -143,7 +151,7 @@ function App() {
   const [project, setProject] = useState(safeLoad);
   const [tab, setTab] = useState("visual");
   const [sidebar, setSidebar] = useState("layers");
-  const [selection, setSelection] = useState("spin");
+  const [selection, setSelection] = useState(isAtlantis ? "spinbutton" : "spin");
   const [preview, setPreview] = useState(false);
   const [spinIteration, setSpinIteration] = useState(0);
   const [assetInfo, setAssetInfo] = useState("");
@@ -201,11 +209,11 @@ function App() {
     backgroundImage: canvas.grid === "dots" ? "radial-gradient(circle, " + gridColor + " 1px, transparent 1.5px)"
       : canvas.grid === "squares" ? "linear-gradient(" + gridColor + " 1px, transparent 1px), linear-gradient(90deg, " + gridColor + " 1px, transparent 1px)" : "none",
   };
-  const stageSize = device === "desktop" ? { width: 960, height: 540 } : { width: 390, height: 844 };
+  const stageSize = isAtlantis ? ATLANTIS_VIEWPORT : device === "desktop" ? { width: 960, height: 540 } : { width: 390, height: 844 };
   const stageStyle = { width: stageSize.width, height: stageSize.height, transform: "scale(" + (canvas.zoom / 100) + ")", transformOrigin: "top left" };
   const fitZoomFor = (el, mode) => {
     if (!el) return null;
-    const dimensions = mode === "desktop" ? { width: 960, height: 540 } : { width: 390, height: 844 };
+    const dimensions = isAtlantis ? ATLANTIS_VIEWPORT : mode === "desktop" ? { width: 960, height: 540 } : { width: 390, height: 844 };
     const ratio = Math.min(
       Math.max(1, el.clientWidth - 70) / dimensions.width,
       Math.max(1, el.clientHeight - 72) / dimensions.height
@@ -227,6 +235,7 @@ function App() {
     return () => observer.disconnect();
   }, [tab, fitToView, project.canvas.device, timelineOpen]);
   const switchDevice = nextDevice => {
+    if(isAtlantis && nextDevice !== "mobile")return;
     setFitToView(true);
     patch("canvas", { device: nextDevice });
   };
@@ -240,12 +249,14 @@ function App() {
     patch("canvas", { zoom: Math.max(25, Math.min(160, nextZoom)) });
   };
   const addLayer = (type) => {
+    if(isAtlantis){setAssetInfo("Atlantis v1 maps existing engine layers only.");return;}
     const id = "layer-" + Math.random().toString(36).slice(2, 10);
     const fresh = { id, type, name: type === "button" ? "New Button" : type === "image" ? "New Image" : "New Text", x: 315, y: 220, width: type === "text" ? 240 : 180, height: 60,
       mobile: { x: 70, y: 320, width: 220, height: 60 }, opacity: 100, fill: type === "button" ? "#0d99ff" : "#ffffff", text: type === "button" ? "BUTTON" : "Edit text", visible: true, locked: false };
     commit(prev => ({ ...prev, layers: [...prev.layers, fresh] })); setSelection(id);
   };
   const importImage = (file) => {
+    if(isAtlantis){setAssetInfo("Use Atlantis engine Studio to replace artwork; this adapter exports layout only.");return;}
     if (!file) return;
     if (!file.type.startsWith("image/") || file.size > 1024 * 1024) {
       setAssetInfo("Only images up to 1 MB can be added to this browser-local draft."); return;
@@ -282,11 +293,11 @@ function App() {
     else patchLayer(layer.id, { mobile: { ...getRect(layer, "mobile"), [key]: value } });
   };
   const removeLayer = () => {
-    if (!layer || layer.locked) return;
+    if (!layer || layer.locked || isAtlantis) return;
     commit(prev => ({ ...prev, layers: prev.layers.filter(l => l.id !== layer.id) }));
     setSelection("spin");
   };
-  const exportProject = () => downloadBlob(new Blob([JSON.stringify(project, null, 2)], { type: "application/json" }), "xdplay-cyber-punk-studio-draft.json");
+  const exportProject = () => {try {const value=isAtlantis?exportAtlantisProject(project):project;downloadBlob(new Blob([JSON.stringify(value,null,2)],{type:"application/json"}),isAtlantis?"atlantis-engine-project.json":"xdplay-cyber-punk-studio-draft.json");}catch(e){alert(e.message);}};
   const triggerAudio = (id, file) => {
     if (!file || !file.type.startsWith("audio/")) return;
     if (audioFiles[id]) URL.revokeObjectURL(audioFiles[id]);
@@ -303,7 +314,7 @@ function App() {
   return <div className="app-shell">
     <header className="app-top">
       <div className="brand-mark"><span className="brand-squares">▦</span><strong>XDPLAY</strong><span className="brand-separator">/</span><span>GAME STUDIO</span></div>
-      <div className="project-chip"><span className="status-dot" />{project.name}<ChevronDown size={13} /></div>
+      <div className="project-chip"><span className="status-dot"/><select aria-label="Game project" value={isAtlantis?ATLANTIS_GAME:"cyber-punk"} onChange={e=>{const u=new URL(location.href);if(e.target.value===ATLANTIS_GAME)u.searchParams.set("game",ATLANTIS_GAME);else u.searchParams.delete("game");location.href=u.href;}}><option value="cyber-punk">Cyber Punk</option><option value={ATLANTIS_GAME}>Empire of Atlantis</option></select></div>
       <div className="top-right"><span className="draft-pill"><Check size={13} />Local draft</span>
         <Button title="Undo" disabled={!undoStack.current.length} onClick={undo}><Undo2 size={17}/></Button>
         <Button title="Redo" disabled={!redoStack.current.length} onClick={redo}><Redo2 size={17}/></Button>
@@ -338,15 +349,15 @@ function App() {
       <main className="editor-main">
         <div className="canvas-toolbar">
           <div className="toolbar-group"><MousePointer2 size={16}/><span>Move tool</span></div>
-          <div className="toolbar-group device-toggle"><Button active={device === "desktop"} title="Desktop preview" onClick={() => switchDevice("desktop")}><Monitor size={16}/></Button><Button active={device === "mobile"} title="Mobile preview" onClick={() => switchDevice("mobile")}><Smartphone size={16}/></Button></div>
+          <div className="toolbar-group device-toggle"><Button disabled={isAtlantis} active={device === "desktop"} title="Desktop preview" onClick={() => switchDevice("desktop")}><Monitor size={16}/></Button><Button active={device === "mobile"} title="Mobile preview" onClick={() => switchDevice("mobile")}><Smartphone size={16}/></Button></div>
           <div className="toolbar-group"><Grid2X2 size={14}/><select aria-label="Canvas grid pattern" value={canvas.grid} onChange={e => patch("canvas", { grid: e.target.value })}><option value="dots">Dot grid</option><option value="squares">Square grid</option><option value="clean">Clean</option></select></div>
           <div className="toolbar-group zoom-control"><button title="Zoom out" aria-label="Zoom out" onClick={() => manualZoom(canvas.zoom - 10)}>−</button><span>{canvas.zoom}%</span><button title="Zoom in" aria-label="Zoom in" onClick={() => manualZoom(canvas.zoom + 10)}>+</button><button title="Fit canvas to view" aria-label="Fit canvas to view" className={fitToView ? "zoom-fit active" : "zoom-fit"} onClick={fitCanvas}>Fit</button></div>
         </div>
         <div className="canvas-viewport" ref={viewportRef} style={gridStyle}>
           <div className="stage-outer" style={{ width: stageSize.width * canvas.zoom / 100, height: stageSize.height * canvas.zoom / 100 }}>
-            <div className="game-stage" style={stageStyle}>
+            <div className={"game-stage"+(isAtlantis?" atlantis-stage":"")} style={stageStyle}>
               {project.layers.map(l => <GameLayer key={l.id} layer={l} selected={selection === l.id} preview={preview} device={device} spinIteration={spinIteration} onSelect={setSelection} onPointerDown={onDragStart} onPointerMove={onDragMove} onPointerUp={onDragEnd}/>)}
-              {preview && <button title="Demonstrate reel visuals only. Not a real spin." className="preview-spin-overlay" style={{ left: getRect(project.layers.find(l => l.id === "spin") || INITIAL.layers[3], device).x, top: getRect(project.layers.find(l => l.id === "spin") || INITIAL.layers[3], device).y, width: getRect(project.layers.find(l => l.id === "spin") || INITIAL.layers[3], device).width, height: getRect(project.layers.find(l => l.id === "spin") || INITIAL.layers[3], device).height }} onClick={() => setSpinIteration(n => n + 1)} /> }
+              {preview && <button title="Demonstrate reel visuals only. Not a real spin." className="preview-spin-overlay" style={{ left: getRect(project.layers.find(l => (l.id === "spin" || l.id === "spinbutton")) || INITIAL.layers[3], device).x, top: getRect(project.layers.find(l => (l.id === "spin" || l.id === "spinbutton")) || INITIAL.layers[3], device).y, width: getRect(project.layers.find(l => (l.id === "spin" || l.id === "spinbutton")) || INITIAL.layers[3], device).width, height: getRect(project.layers.find(l => (l.id === "spin" || l.id === "spinbutton")) || INITIAL.layers[3], device).height }} onClick={() => setSpinIteration(n => n + 1)} /> }
             </div>
           </div>
           <div className="canvas-corner-note">{preview ? "PLAYABLE VISUAL PREVIEW ONLY · NOT RNG / WALLET" : "DRAG AN ELEMENT TO REPOSITION"}</div>
@@ -375,7 +386,7 @@ function App() {
           <label className="range-field"><span>Opacity <b>{layer.opacity}%</b></span><input type="range" min={0} max={100} value={layer.opacity} onChange={e => patchLayer(layer.id, { opacity: int(e.target.value) })}/></label>
           {layer.fill && <label className="field"><span>Fill color</span><input type="color" value={layer.fill} onChange={e => patchLayer(layer.id, { fill: e.target.value })}/></label>}
           {(layer.type === "button" || layer.type === "text") && <Field label="Text content" value={layer.text || ""} onChange={v => patchLayer(layer.id, { text: v })}/>}
-          <div className="inspector-actions"><button onClick={() => patchLayer(layer.id, { locked: !layer.locked })}>{layer.locked ? <Unlock size={14}/> : <Lock size={14}/>} {layer.locked ? "Unlock" : "Lock"}</button><button onClick={removeLayer} disabled={layer.locked}><Trash2 size={14}/> Remove</button></div>
+          <div className="inspector-actions"><button onClick={() => patchLayer(layer.id, { locked: !layer.locked })}>{layer.locked ? <Unlock size={14}/> : <Lock size={14}/>} {layer.locked ? "Unlock" : "Lock"}</button><button onClick={removeLayer} disabled={layer.locked || isAtlantis}><Trash2 size={14}/> Remove</button></div>
           <div className="subtle-label">Editing the {device} layout. Position changes are saved independently for mobile.</div>
         </div>}
       </aside>

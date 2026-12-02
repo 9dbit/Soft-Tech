@@ -1,0 +1,3 @@
+# Atlantis visual adapter
+
+Open the Universal Game Studio and select Empire of Atlantis (or ?game=empire-of-atlantis). Portrait 393 x 852, 22 mapped layers, 30 symbol cells. This is a local layout editor and visual preview, not the live game engine. Save exports Atlantis engine project JSON preserving source math and grid. Import that file into the authenticated Atlantis engine Studio to review and manually publish a snapshot. Adding/removing/replacing assets is not supported by this first adapter; use engine Studio. Original project uses a separate browser storage key. No automatic publishing, real funds or external wallet.

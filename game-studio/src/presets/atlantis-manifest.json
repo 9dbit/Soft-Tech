@@ -1,0 +1,120 @@
+{
+  "schema": "xdplay.atlantis.visual-pack/v1",
+  "gameId": "empire-of-atlantis",
+  "design": "Obsidian Gold / Atlantean relics",
+  "viewport": {
+    "width": 393,
+    "height": 852
+  },
+  "artboard": {
+    "width": 1080,
+    "height": 1920
+  },
+  "grid": {
+    "columns": 6,
+    "rows": 5
+  },
+  "virtualCreditsOnly": true,
+  "sourceCommit": "6a8aee9e3a0bebaa9552433ffe0051efe39d4a52",
+  "symbols": {
+    "crown": {
+      "name": "Atlantean Warrior Helmet",
+      "asset": "symbols/crown.webp",
+      "sourceCell": {
+        "row": 1,
+        "column": 1
+      }
+    },
+    "hourglass": {
+      "name": "Ocean Astrolabe",
+      "asset": "symbols/hourglass.webp",
+      "sourceCell": {
+        "row": 1,
+        "column": 2
+      }
+    },
+    "ring": {
+      "name": "Nautilus Relic",
+      "asset": "symbols/ring.webp",
+      "sourceCell": {
+        "row": 1,
+        "column": 3
+      }
+    },
+    "chalice": {
+      "name": "Atlantis Treasure Chest",
+      "asset": "symbols/chalice.webp",
+      "sourceCell": {
+        "row": 1,
+        "column": 4
+      }
+    },
+    "ruby": {
+      "name": "Red Coral",
+      "asset": "symbols/ruby.webp",
+      "sourceCell": {
+        "row": 4,
+        "column": 5
+      }
+    },
+    "amethyst": {
+      "name": "Bioluminescent Jellyfish",
+      "asset": "symbols/amethyst.webp",
+      "sourceCell": {
+        "row": 5,
+        "column": 5
+      }
+    },
+    "topaz": {
+      "name": "Golden Seahorse",
+      "asset": "symbols/topaz.webp",
+      "sourceCell": {
+        "row": 2,
+        "column": 5
+      }
+    },
+    "emerald": {
+      "name": "Ocean Amphora",
+      "asset": "symbols/emerald.webp",
+      "sourceCell": {
+        "row": 2,
+        "column": 6
+      }
+    },
+    "sapphire": {
+      "name": "Sapphire Manta Ray",
+      "asset": "symbols/sapphire.webp",
+      "sourceCell": {
+        "row": 1,
+        "column": 5
+      }
+    },
+    "scatter": {
+      "name": "Sacred Trident",
+      "asset": "symbols/scatter.webp",
+      "sourceCell": {
+        "row": 2,
+        "column": 3
+      }
+    },
+    "orb": {
+      "name": "Ocean Energy Core",
+      "asset": "symbols/orb.webp",
+      "sourceCell": {
+        "row": 4,
+        "column": 6
+      }
+    }
+  },
+  "assets": {
+    "guardian": "guardian.webp",
+    "logo": "logo.webp",
+    "background": "background.webp",
+    "reel-frame": "reel-frame.webp"
+  },
+  "limitations": [
+    "Symbols extracted from approved concept raster; alpha matte and framing require visual review before release.",
+    "Character/logo/backdrop retained from earlier locked artwork.",
+    "Scatter art includes existing label; multiplier value remains runtime text."
+  ]
+}
