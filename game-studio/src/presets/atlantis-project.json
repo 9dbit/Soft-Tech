@@ -404,10 +404,10 @@
   "tracks": [
     {
       "id": "bgm_celestial_loop",
-      "name": "Celestial BGM",
+      "name": "Abyssal Ocean Ambience",
       "event": "background",
       "loop": true,
-      "volume": 54,
+      "volume": 30,
       "fade": 700
     },
     {

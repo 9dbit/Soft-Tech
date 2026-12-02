@@ -1,0 +1,3 @@
+# Atlantis Alpha 02 layout bridge
+
+Select Empire of Atlantis from the project picker. Import the engine Studio project JSON to load the mapped layer geometry and visual settings; Save exports a validated engine layout. The adapter rejects unknown layer/asset identities and does not import external math, economy, wallet or audio overrides. Circles use the same width-based physical geometry as runtime. Runtime link opens the actual staging game in a new tab. The new local draft storage key leaves Alpha 01 drafts untouched. For edits requiring asset replacement or publishing snapshots, use authenticated Atlantis Engine Studio. Direct publish is intentionally not enabled.

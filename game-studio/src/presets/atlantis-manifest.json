@@ -116,5 +116,12 @@
     "Symbols extracted from approved concept raster; alpha matte and framing require visual review before release.",
     "Character/logo/backdrop retained from earlier locked artwork.",
     "Scatter art includes existing label; multiplier value remains runtime text."
-  ]
+  ],
+  "audio": {
+    "original": true,
+    "ambientTrackId": "bgm_celestial_loop",
+    "path": "audio/atlantis_abyss_loop.wav",
+    "durationSeconds": 16,
+    "sampleRate": 32000
+  }
 }

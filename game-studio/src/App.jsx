@@ -8,9 +8,9 @@ import {
 } from "lucide-react";
 import { DEFAULT_BRAND, previewBrand, generateBrandZip, buildMetaTags, validateBrand } from "./brandAssets.js";
 
-import { ATLANTIS_GAME, ATLANTIS_VIEWPORT, createAtlantisDraft, exportAtlantisProject, symbolAssets } from "./presets/atlantis.js";
+import { ATLANTIS_GAME, ATLANTIS_VIEWPORT, createAtlantisDraft, exportAtlantisProject, importAtlantisProject, symbolAssets, atlantisAudioUrl, ATLANTIS_RUNTIME } from "./presets/atlantis.js";
 const isAtlantis = new URLSearchParams(window.location.search).get("game") === ATLANTIS_GAME;
-const STORAGE_KEY = isAtlantis ? "xdplay-atlantis-studio-v1" : "softtech-universal-game-studio-v1";
+const STORAGE_KEY = isAtlantis ? "xdplay-atlantis-studio-v2" : "softtech-universal-game-studio-v1";
 const INITIAL = {
   name: "Cyber Punk",
   canvas: { device: "desktop", grid: "dots", background: "#23252a", gridSize: 24, gridOpacity: 28, zoom: 75, snap: false },
@@ -155,7 +155,7 @@ function App() {
   const [preview, setPreview] = useState(false);
   const [spinIteration, setSpinIteration] = useState(0);
   const [assetInfo, setAssetInfo] = useState("");
-  const [audioFiles, setAudioFiles] = useState({});
+  const [audioFiles, setAudioFiles] = useState(()=>isAtlantis?{bgm_celestial_loop:atlantisAudioUrl}:{});
   const [timelineOpen, setTimelineOpen] = useState(true);
   const [fitToView, setFitToView] = useState(true);
   const [historyState, forceHistory] = useState(0);
@@ -163,6 +163,8 @@ function App() {
   const redoStack = useRef([]);
   const drag = useRef(null);
   const imagePicker = useRef(null);
+  const layoutPicker = useRef(null);
+  const [layoutStatus,setLayoutStatus]=useState("");
   const audioRefs = useRef({});
   const viewportRef = useRef(null);
   useEffect(() => { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(project)); } catch { /* local draft may exceed storage limit */ } }, [project]);
@@ -290,17 +292,18 @@ function App() {
   const changeRect = (key, value) => {
     if (!layer) return;
     if (device === "desktop") patchLayer(layer.id, { [key]: value });
-    else patchLayer(layer.id, { mobile: { ...getRect(layer, "mobile"), [key]: value } });
+    else {const r={...getRect(layer,"mobile"),[key]:value};if(layer.engineCircle&&(key==="width"||key==="height"))r.width=r.height=value;patchLayer(layer.id,{mobile:r});}
   };
   const removeLayer = () => {
     if (!layer || layer.locked || isAtlantis) return;
     commit(prev => ({ ...prev, layers: prev.layers.filter(l => l.id !== layer.id) }));
     setSelection("spin");
   };
+  const importLayout = async file => {if(!file)return;try{if(file.size>1024*1024)throw Error("Layout JSON exceeds 1 MB");const next=importAtlantisProject(JSON.parse(await file.text()),DEFAULT_BRAND);commit(next);setSelection("spinbutton");setLayoutStatus("Engine layout imported. Math and assets unchanged.");}catch(e){setLayoutStatus("Import rejected: "+e.message);}};
   const exportProject = () => {try {const value=isAtlantis?exportAtlantisProject(project):project;downloadBlob(new Blob([JSON.stringify(value,null,2)],{type:"application/json"}),isAtlantis?"atlantis-engine-project.json":"xdplay-cyber-punk-studio-draft.json");}catch(e){alert(e.message);}};
   const triggerAudio = (id, file) => {
     if (!file || !file.type.startsWith("audio/")) return;
-    if (audioFiles[id]) URL.revokeObjectURL(audioFiles[id]);
+    if (audioFiles[id]?.startsWith("blob:")) URL.revokeObjectURL(audioFiles[id]);
     const url = URL.createObjectURL(file);
     setAudioFiles(prev => ({ ...prev, [id]: url }));
   };
@@ -318,13 +321,14 @@ function App() {
       <div className="top-right"><span className="draft-pill"><Check size={13} />Local draft</span>
         <Button title="Undo" disabled={!undoStack.current.length} onClick={undo}><Undo2 size={17}/></Button>
         <Button title="Redo" disabled={!redoStack.current.length} onClick={redo}><Redo2 size={17}/></Button>
+        {isAtlantis&&<><input ref={layoutPicker} type="file" hidden accept=".json,application/json" aria-label="Import Atlantis engine JSON" onChange={e=>{importLayout(e.target.files?.[0]);e.target.value="";}}/><Button title="Import Atlantis engine layout" onClick={()=>layoutPicker.current?.click()}><Upload size={16}/></Button><a className="atlantis-runtime-link" href={ATLANTIS_RUNTIME} target="_blank" rel="noopener noreferrer">Runtime</a></>}
         <Button title="Export project JSON" onClick={exportProject}><Save size={17}/></Button>
         <button className={"preview-toggle " + (preview ? "playing" : "")} onClick={() => setPreview(v => !v)}>{preview ? <Square size={14}/> : <Play size={14}/>} {preview ? "Edit" : "Preview"}</button>
       </div>
     </header>
     <nav className="workspace-tabs" aria-label="Studio sections">
       {[["visual", Layers3], ["audio", Music2], ["economy", ChartNoAxesCombined], ["brand", Share2]].map(([id, Icon]) => <button key={id} className={tab === id ? "selected" : ""} onClick={() => setTab(id)}><Icon size={16}/>{names[id]}</button>)}
-      <div className="workspace-tabs-note">V1 SANDBOX · NO LIVE GAME</div>
+      {isAtlantis&&<span className="atlantis-layout-status" role="status">{layoutStatus||"Layout bridge v2"}</span>}<div className="workspace-tabs-note">V1 SANDBOX · NO LIVE GAME</div>
     </nav>
     {tab === "visual" && <div className="editor-grid">
       <aside className="editor-panel left-panel">
