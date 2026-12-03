@@ -1,0 +1,226 @@
+{
+  "schema": "xdplay.animation-project/v1",
+  "gameId": "empire-of-atlantis",
+  "version": 1,
+  "assetVersion": "alpha05c.1",
+  "durationMs": 5000,
+  "loopRange": [
+    0,
+    5000
+  ],
+  "tracks": [
+    {
+      "id": "core",
+      "name": "Ocean core awakening",
+      "assetId": "ocean-core-awakening",
+      "target": "orb",
+      "startMs": 0,
+      "durationMs": 5000,
+      "speed": 2.7,
+      "opacity": 1,
+      "z": 4,
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "blendMode": "screen",
+      "visible": true,
+      "keyframes": [
+        {
+          "time": 0,
+          "opacity": 0,
+          "easing": "ease-out"
+        },
+        {
+          "time": 80,
+          "opacity": 1,
+          "easing": "linear"
+        },
+        {
+          "time": 1800,
+          "opacity": 0,
+          "easing": "linear"
+        }
+      ]
+    },
+    {
+      "id": "trident",
+      "name": "Sacred trident energy",
+      "assetId": "ocean-core-awakening",
+      "target": "scatter",
+      "startMs": 0,
+      "durationMs": 5000,
+      "speed": 2.7,
+      "opacity": 1,
+      "z": 4,
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "blendMode": "screen",
+      "visible": true,
+      "keyframes": [
+        {
+          "time": 0,
+          "opacity": 0,
+          "easing": "ease-out"
+        },
+        {
+          "time": 80,
+          "opacity": 1,
+          "easing": "linear"
+        },
+        {
+          "time": 1800,
+          "opacity": 0,
+          "easing": "linear"
+        }
+      ]
+    },
+    {
+      "id": "cascade",
+      "name": "Underwater fragment burst",
+      "assetId": "ocean-fragment-burst",
+      "target": "symbols",
+      "startMs": 0,
+      "durationMs": 5000,
+      "speed": 3,
+      "opacity": 1,
+      "z": 4,
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "blendMode": "screen",
+      "visible": true,
+      "keyframes": [
+        {
+          "time": 0,
+          "opacity": 0,
+          "easing": "ease-out"
+        },
+        {
+          "time": 80,
+          "opacity": 1,
+          "easing": "linear"
+        },
+        {
+          "time": 500,
+          "opacity": 0,
+          "easing": "linear"
+        }
+      ]
+    },
+    {
+      "id": "guardian-idle",
+      "name": "Living guardian idle",
+      "assetId": "guardian-calm-idle",
+      "target": "guardian",
+      "startMs": 0,
+      "durationMs": 5000,
+      "speed": 1,
+      "opacity": 1,
+      "z": 3,
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "blendMode": "normal",
+      "visible": true,
+      "keyframes": []
+    }
+  ],
+  "bindings": [
+    {
+      "id": "core",
+      "event": "multiplier.applied",
+      "trackId": "core",
+      "delayMs": 0,
+      "durationMs": 1800,
+      "intensity": 1,
+      "priority": 3,
+      "interruption": "replace",
+      "loop": false,
+      "fallbackAsset": "assets/symbols/orb.png",
+      "mobileQuality": "inherit"
+    },
+    {
+      "id": "trident",
+      "event": "bonus.triggered",
+      "trackId": "trident",
+      "delayMs": 0,
+      "durationMs": 1800,
+      "intensity": 0.7,
+      "priority": 2,
+      "interruption": "replace",
+      "loop": false,
+      "fallbackAsset": "assets/symbols/scatter.png",
+      "mobileQuality": "inherit"
+    },
+    {
+      "id": "cascade",
+      "event": "symbols.removal",
+      "trackId": "cascade",
+      "delayMs": 0,
+      "durationMs": 500,
+      "intensity": 0.55,
+      "priority": 2,
+      "interruption": "replace",
+      "loop": false,
+      "fallbackAsset": "assets/symbols/sapphire.png",
+      "mobileQuality": "BALANCED"
+    },
+    {
+      "id": "guardian-scene-ready",
+      "event": "scene.ready",
+      "trackId": "guardian-idle",
+      "delayMs": 0,
+      "durationMs": 5000,
+      "intensity": 1,
+      "priority": 1,
+      "interruption": "ignore",
+      "loop": true,
+      "fallbackAsset": "assets/custom/atlantis-guardian.webp",
+      "mobileQuality": "inherit"
+    },
+    {
+      "id": "guardian-scene-resume",
+      "event": "scene.resume",
+      "trackId": "guardian-idle",
+      "delayMs": 0,
+      "durationMs": 5000,
+      "intensity": 1,
+      "priority": 1,
+      "interruption": "ignore",
+      "loop": true,
+      "fallbackAsset": "assets/custom/atlantis-guardian.webp",
+      "mobileQuality": "inherit"
+    },
+    {
+      "id": "guardian-spin-start",
+      "event": "spin.start",
+      "trackId": "guardian-idle",
+      "delayMs": 0,
+      "durationMs": 5000,
+      "intensity": 1,
+      "priority": 1,
+      "interruption": "ignore",
+      "loop": true,
+      "fallbackAsset": "assets/custom/atlantis-guardian.webp",
+      "mobileQuality": "inherit"
+    },
+    {
+      "id": "guardian-round-complete",
+      "event": "round.complete",
+      "trackId": "guardian-idle",
+      "delayMs": 0,
+      "durationMs": 5000,
+      "intensity": 1,
+      "priority": 1,
+      "interruption": "ignore",
+      "loop": true,
+      "fallbackAsset": "assets/custom/atlantis-guardian.webp",
+      "mobileQuality": "inherit"
+    }
+  ]
+}

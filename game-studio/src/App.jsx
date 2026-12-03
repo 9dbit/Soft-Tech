@@ -1,3 +1,6 @@
+import './presets/cinematic.css';
+import cinematicManifest from './presets/animation-manifest.json';
+import { validateAtlantisAnimation } from './presets/atlantis.js';
 import './presets/atlantis-motion.js';
 import './presets/atlantis-motion.css';
 import React, { useEffect, useMemo, useRef, useState } from "react";
@@ -83,7 +86,14 @@ function getRect(layer, device) {
 }
 function AtlantisMotionGuardian({layer}) {
   const host=useRef(null), img=useRef(null);
-  useEffect(()=>window.AtlantisMotion?.mount(host.current,img.current,p=>import.meta.env.BASE_URL+"presets/empire-of-atlantis/controls/"+p.split("/").at(-1)),[layer.src]);
+  useEffect(()=>{
+    const fallback=window.AtlantisMotion?.mount(host.current,img.current,p=>import.meta.env.BASE_URL+"presets/empire-of-atlantis/controls/"+p.split("/").at(-1));
+    const player=new window.XDCinematic.Player({manifest:cinematicManifest,base:import.meta.env.BASE_URL+'atlantis-animation/animations/',quality:'HIGH'});
+    const media=matchMedia('(prefers-reduced-motion: reduce)'),stage=host.current.closest('[data-atl-motion-paused]');
+    const sync=()=>{const paused=stage?.dataset.atlMotionPaused==='true';player.setPolicy({hidden:document.hidden,reduced:media.matches});if(paused||document.hidden||media.matches){player.stopAll();return;}void player.play('guardian',host.current,'guardian-calm-idle',{loop:true,interruption:'ignore'});};
+    const observer=new MutationObserver(sync);if(stage)observer.observe(stage,{attributes:true,attributeFilter:['data-atl-motion-paused']});document.addEventListener('visibilitychange',sync);media.addEventListener('change',sync);sync();
+    return()=>{observer.disconnect();document.removeEventListener('visibilitychange',sync);media.removeEventListener('change',sync);player.destroy();fallback?.();};
+  },[layer.src]);
   return <div ref={host} className="atlantis-motion-guardian"><img ref={img} alt={layer.name} draggable={false} className="stage-image" src={layer.src}/></div>;
 }
 function GameLayer({ layer, selected, preview, device, spinIteration, onSelect, onPointerDown, onPointerMove, onPointerUp }) {
@@ -196,6 +206,13 @@ function App() {
     forceHistory(n => n + 1);
     return next;
   });
+  useEffect(() => {
+    if(!isAtlantis)return;
+    const handler=e=>{const frame=document.getElementById('atlantisAnimationFrame');if(e.origin!==location.origin||e.source!==frame?.contentWindow)return;
+      if(e.data?.type==='xdplay-animation-ready'&&project.animation)frame.contentWindow.postMessage({type:'xdplay-animation-load',project:project.animation},location.origin);
+      if(e.data?.type==='xdplay-animation-apply'){try{const animation=validateAtlantisAnimation(e.data.project);commit(prev=>({...prev,animation}));setLayoutStatus('Animation applied to draft');}catch(err){setLayoutStatus(err.message);}}
+    };window.addEventListener('message',handler);return()=>window.removeEventListener('message',handler);
+  },[isAtlantis,project.animation]);
   const undo = () => {
     if (!undoStack.current.length) return;
     const previous = undoStack.current.pop();
@@ -332,7 +349,7 @@ function App() {
       if (el) { el.volume = t.muted ? 0 : t.volume / 100; }
     });
   }, [project.audio, audioFiles]);
-  const names = { visual: "Visual Editor", audio: "Audio Studio", economy: "Economy Lab", brand: "Brand & Share" };
+  const names = { animation: "Animation Studio", visual: "Visual Editor", audio: "Audio Studio", economy: "Economy Lab", brand: "Brand & Share" };
   return <div className="app-shell">
     <header className="app-top">
       <div className="brand-mark"><span className="brand-squares">▦</span><strong>XDPLAY</strong><span className="brand-separator">/</span><span>GAME STUDIO</span></div>
@@ -346,9 +363,10 @@ function App() {
       </div>
     </header>
     <nav className="workspace-tabs" aria-label="Studio sections">
-      {[["visual", Layers3], ["audio", Music2], ["economy", ChartNoAxesCombined], ["brand", Share2]].map(([id, Icon]) => <button key={id} className={tab === id ? "selected" : ""} onClick={() => setTab(id)}><Icon size={16}/>{names[id]}</button>)}
+      {[["visual", Layers3], ...(isAtlantis?[["animation",Play]]:[]), ["audio", Music2], ["economy", ChartNoAxesCombined], ["brand", Share2]].map(([id, Icon]) => <button key={id} className={tab === id ? "selected" : ""} onClick={() => setTab(id)}><Icon size={16}/>{names[id]}</button>)}
       {isAtlantis&&<span className="atlantis-layout-status" role="status">{layoutStatus||"Layout bridge v2"}</span>}<div className="workspace-tabs-note">V1 SANDBOX · NO LIVE GAME</div>
     </nav>
+    {tab === "animation" && isAtlantis && <iframe id="atlantisAnimationFrame" title="Universal Animation Studio" src="/atlantis-animation/animation-studio.html" style={{width:"100%",height:"calc(100vh - 120px)",border:0}}/>}
     {tab === "visual" && <div className="editor-grid">
       <aside className="editor-panel left-panel">
         <div className="panel-tabs"><button className={sidebar === "layers" ? "current" : ""} onClick={() => setSidebar("layers")}><Layers3 size={15}/> Layers</button><button className={sidebar === "assets" ? "current" : ""} onClick={() => setSidebar("assets")}><ImageIcon size={15}/> Assets</button></div>

@@ -1,0 +1,1902 @@
+{
+  "schema": "xdplay.animation-manifest/v1",
+  "gameId": "empire-of-atlantis",
+  "version": "alpha05c.1",
+  "assets": [
+    {
+      "id": "ocean-core-awakening",
+      "version": 1,
+      "kind": "symbol",
+      "sourceImage": "atlantis-ui/assets/symbols/orb.webp",
+      "generationJobId": "0cc4c917-3cb9-426d-9703-8d37d23c9ced",
+      "sourceVideo": "https://d8j0ntlcm91z4.cloudfront.net/user_3IjqYUczuG9elCX3y0j3snqLYXf/hf_20261203_134935_0cc4c917-3cb9-426d-9703-8d37d23c9ced.mp4",
+      "sourceChecksum": "835fbd4ed2124cb86283661108bde931b5d391bf4d0d886610033b17014ec57f",
+      "frameCount": 60,
+      "fps": 12,
+      "durationMs": 5000,
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "blendMode": "screen",
+      "loop": false,
+      "playbackMode": "once",
+      "fallbackAsset": "assets/symbols/orb.png",
+      "triggerBinding": [
+        "multiplier.applied"
+      ],
+      "qualityStatus": "approved",
+      "variants": [
+        {
+          "qualityTier": "HIGH",
+          "frameWidth": 256,
+          "frameHeight": 256,
+          "pages": [
+            {
+              "file": "ocean-core-awakening-v1-HIGH-0.webp",
+              "width": 2048,
+              "height": 2048,
+              "bytes": 2411118,
+              "sha256": "ffd3ec49487a7b8870c74478d7aff4e64f7181905e02ab83030b754ac97d73db"
+            }
+          ],
+          "frames": [
+            {
+              "page": 0,
+              "x": 0,
+              "y": 0,
+              "w": 256,
+              "h": 256
+            },
+            {
+              "page": 0,
+              "x": 256,
+              "y": 0,
+              "w": 256,
+              "h": 256
+            },
+            {
+              "page": 0,
+              "x": 512,
+              "y": 0,
+              "w": 256,
+              "h": 256
+            },
+            {
+              "page": 0,
+              "x": 768,
+              "y": 0,
+              "w": 256,
+              "h": 256
+            },
+            {
+              "page": 0,
+              "x": 1024,
+              "y": 0,
+              "w": 256,
+              "h": 256
+            },
+            {
+              "page": 0,
+              "x": 1280,
+              "y": 0,
+              "w": 256,
+              "h": 256
+            },
+            {
+              "page": 0,
+              "x": 1536,
+              "y": 0,
+              "w": 256,
+              "h": 256
+            },
+            {
+              "page": 0,
+              "x": 1792,
+              "y": 0,
+              "w": 256,
+              "h": 256
+            },
+            {
+              "page": 0,
+              "x": 0,
+              "y": 256,
+              "w": 256,
+              "h": 256
+            },
+            {
+              "page": 0,
+              "x": 256,
+              "y": 256,
+              "w": 256,
+              "h": 256
+            },
+            {
+              "page": 0,
+              "x": 512,
+              "y": 256,
+              "w": 256,
+              "h": 256
+            },
+            {
+              "page": 0,
+              "x": 768,
+              "y": 256,
+              "w": 256,
+              "h": 256
+            },
+            {
+              "page": 0,
+              "x": 1024,
+              "y": 256,
+              "w": 256,
+              "h": 256
+            },
+            {
+              "page": 0,
+              "x": 1280,
+              "y": 256,
+              "w": 256,
+              "h": 256
+            },
+            {
+              "page": 0,
+              "x": 1536,
+              "y": 256,
+              "w": 256,
+              "h": 256
+            },
+            {
+              "page": 0,
+              "x": 1792,
+              "y": 256,
+              "w": 256,
+              "h": 256
+            },
+            {
+              "page": 0,
+              "x": 0,
+              "y": 512,
+              "w": 256,
+              "h": 256
+            },
+            {
+              "page": 0,
+              "x": 256,
+              "y": 512,
+              "w": 256,
+              "h": 256
+            },
+            {
+              "page": 0,
+              "x": 512,
+              "y": 512,
+              "w": 256,
+              "h": 256
+            },
+            {
+              "page": 0,
+              "x": 768,
+              "y": 512,
+              "w": 256,
+              "h": 256
+            },
+            {
+              "page": 0,
+              "x": 1024,
+              "y": 512,
+              "w": 256,
+              "h": 256
+            },
+            {
+              "page": 0,
+              "x": 1280,
+              "y": 512,
+              "w": 256,
+              "h": 256
+            },
+            {
+              "page": 0,
+              "x": 1536,
+              "y": 512,
+              "w": 256,
+              "h": 256
+            },
+            {
+              "page": 0,
+              "x": 1792,
+              "y": 512,
+              "w": 256,
+              "h": 256
+            },
+            {
+              "page": 0,
+              "x": 0,
+              "y": 768,
+              "w": 256,
+              "h": 256
+            },
+            {
+              "page": 0,
+              "x": 256,
+              "y": 768,
+              "w": 256,
+              "h": 256
+            },
+            {
+              "page": 0,
+              "x": 512,
+              "y": 768,
+              "w": 256,
+              "h": 256
+            },
+            {
+              "page": 0,
+              "x": 768,
+              "y": 768,
+              "w": 256,
+              "h": 256
+            },
+            {
+              "page": 0,
+              "x": 1024,
+              "y": 768,
+              "w": 256,
+              "h": 256
+            },
+            {
+              "page": 0,
+              "x": 1280,
+              "y": 768,
+              "w": 256,
+              "h": 256
+            },
+            {
+              "page": 0,
+              "x": 1536,
+              "y": 768,
+              "w": 256,
+              "h": 256
+            },
+            {
+              "page": 0,
+              "x": 1792,
+              "y": 768,
+              "w": 256,
+              "h": 256
+            },
+            {
+              "page": 0,
+              "x": 0,
+              "y": 1024,
+              "w": 256,
+              "h": 256
+            },
+            {
+              "page": 0,
+              "x": 256,
+              "y": 1024,
+              "w": 256,
+              "h": 256
+            },
+            {
+              "page": 0,
+              "x": 512,
+              "y": 1024,
+              "w": 256,
+              "h": 256
+            },
+            {
+              "page": 0,
+              "x": 768,
+              "y": 1024,
+              "w": 256,
+              "h": 256
+            },
+            {
+              "page": 0,
+              "x": 1024,
+              "y": 1024,
+              "w": 256,
+              "h": 256
+            },
+            {
+              "page": 0,
+              "x": 1280,
+              "y": 1024,
+              "w": 256,
+              "h": 256
+            },
+            {
+              "page": 0,
+              "x": 1536,
+              "y": 1024,
+              "w": 256,
+              "h": 256
+            },
+            {
+              "page": 0,
+              "x": 1792,
+              "y": 1024,
+              "w": 256,
+              "h": 256
+            },
+            {
+              "page": 0,
+              "x": 0,
+              "y": 1280,
+              "w": 256,
+              "h": 256
+            },
+            {
+              "page": 0,
+              "x": 256,
+              "y": 1280,
+              "w": 256,
+              "h": 256
+            },
+            {
+              "page": 0,
+              "x": 512,
+              "y": 1280,
+              "w": 256,
+              "h": 256
+            },
+            {
+              "page": 0,
+              "x": 768,
+              "y": 1280,
+              "w": 256,
+              "h": 256
+            },
+            {
+              "page": 0,
+              "x": 1024,
+              "y": 1280,
+              "w": 256,
+              "h": 256
+            },
+            {
+              "page": 0,
+              "x": 1280,
+              "y": 1280,
+              "w": 256,
+              "h": 256
+            },
+            {
+              "page": 0,
+              "x": 1536,
+              "y": 1280,
+              "w": 256,
+              "h": 256
+            },
+            {
+              "page": 0,
+              "x": 1792,
+              "y": 1280,
+              "w": 256,
+              "h": 256
+            },
+            {
+              "page": 0,
+              "x": 0,
+              "y": 1536,
+              "w": 256,
+              "h": 256
+            },
+            {
+              "page": 0,
+              "x": 256,
+              "y": 1536,
+              "w": 256,
+              "h": 256
+            },
+            {
+              "page": 0,
+              "x": 512,
+              "y": 1536,
+              "w": 256,
+              "h": 256
+            },
+            {
+              "page": 0,
+              "x": 768,
+              "y": 1536,
+              "w": 256,
+              "h": 256
+            },
+            {
+              "page": 0,
+              "x": 1024,
+              "y": 1536,
+              "w": 256,
+              "h": 256
+            },
+            {
+              "page": 0,
+              "x": 1280,
+              "y": 1536,
+              "w": 256,
+              "h": 256
+            },
+            {
+              "page": 0,
+              "x": 1536,
+              "y": 1536,
+              "w": 256,
+              "h": 256
+            },
+            {
+              "page": 0,
+              "x": 1792,
+              "y": 1536,
+              "w": 256,
+              "h": 256
+            },
+            {
+              "page": 0,
+              "x": 0,
+              "y": 1792,
+              "w": 256,
+              "h": 256
+            },
+            {
+              "page": 0,
+              "x": 256,
+              "y": 1792,
+              "w": 256,
+              "h": 256
+            },
+            {
+              "page": 0,
+              "x": 512,
+              "y": 1792,
+              "w": 256,
+              "h": 256
+            },
+            {
+              "page": 0,
+              "x": 768,
+              "y": 1792,
+              "w": 256,
+              "h": 256
+            }
+          ],
+          "memoryEstimateBytes": 16777216,
+          "fileSizeBytes": 2411118
+        },
+        {
+          "qualityTier": "BALANCED",
+          "frameWidth": 128,
+          "frameHeight": 128,
+          "pages": [
+            {
+              "file": "ocean-core-awakening-v1-BALANCED-0.webp",
+              "width": 1024,
+              "height": 1024,
+              "bytes": 750814,
+              "sha256": "7853fa3d8c80e5b7b048375fe04b89711f4c4632da9db3a0d1e610a991325832"
+            }
+          ],
+          "frames": [
+            {
+              "page": 0,
+              "x": 0,
+              "y": 0,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "page": 0,
+              "x": 128,
+              "y": 0,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "page": 0,
+              "x": 256,
+              "y": 0,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "page": 0,
+              "x": 384,
+              "y": 0,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "page": 0,
+              "x": 512,
+              "y": 0,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "page": 0,
+              "x": 640,
+              "y": 0,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "page": 0,
+              "x": 768,
+              "y": 0,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "page": 0,
+              "x": 896,
+              "y": 0,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "page": 0,
+              "x": 0,
+              "y": 128,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "page": 0,
+              "x": 128,
+              "y": 128,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "page": 0,
+              "x": 256,
+              "y": 128,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "page": 0,
+              "x": 384,
+              "y": 128,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "page": 0,
+              "x": 512,
+              "y": 128,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "page": 0,
+              "x": 640,
+              "y": 128,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "page": 0,
+              "x": 768,
+              "y": 128,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "page": 0,
+              "x": 896,
+              "y": 128,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "page": 0,
+              "x": 0,
+              "y": 256,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "page": 0,
+              "x": 128,
+              "y": 256,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "page": 0,
+              "x": 256,
+              "y": 256,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "page": 0,
+              "x": 384,
+              "y": 256,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "page": 0,
+              "x": 512,
+              "y": 256,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "page": 0,
+              "x": 640,
+              "y": 256,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "page": 0,
+              "x": 768,
+              "y": 256,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "page": 0,
+              "x": 896,
+              "y": 256,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "page": 0,
+              "x": 0,
+              "y": 384,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "page": 0,
+              "x": 128,
+              "y": 384,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "page": 0,
+              "x": 256,
+              "y": 384,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "page": 0,
+              "x": 384,
+              "y": 384,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "page": 0,
+              "x": 512,
+              "y": 384,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "page": 0,
+              "x": 640,
+              "y": 384,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "page": 0,
+              "x": 768,
+              "y": 384,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "page": 0,
+              "x": 896,
+              "y": 384,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "page": 0,
+              "x": 0,
+              "y": 512,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "page": 0,
+              "x": 128,
+              "y": 512,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "page": 0,
+              "x": 256,
+              "y": 512,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "page": 0,
+              "x": 384,
+              "y": 512,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "page": 0,
+              "x": 512,
+              "y": 512,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "page": 0,
+              "x": 640,
+              "y": 512,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "page": 0,
+              "x": 768,
+              "y": 512,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "page": 0,
+              "x": 896,
+              "y": 512,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "page": 0,
+              "x": 0,
+              "y": 640,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "page": 0,
+              "x": 128,
+              "y": 640,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "page": 0,
+              "x": 256,
+              "y": 640,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "page": 0,
+              "x": 384,
+              "y": 640,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "page": 0,
+              "x": 512,
+              "y": 640,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "page": 0,
+              "x": 640,
+              "y": 640,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "page": 0,
+              "x": 768,
+              "y": 640,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "page": 0,
+              "x": 896,
+              "y": 640,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "page": 0,
+              "x": 0,
+              "y": 768,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "page": 0,
+              "x": 128,
+              "y": 768,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "page": 0,
+              "x": 256,
+              "y": 768,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "page": 0,
+              "x": 384,
+              "y": 768,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "page": 0,
+              "x": 512,
+              "y": 768,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "page": 0,
+              "x": 640,
+              "y": 768,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "page": 0,
+              "x": 768,
+              "y": 768,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "page": 0,
+              "x": 896,
+              "y": 768,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "page": 0,
+              "x": 0,
+              "y": 896,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "page": 0,
+              "x": 128,
+              "y": 896,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "page": 0,
+              "x": 256,
+              "y": 896,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "page": 0,
+              "x": 384,
+              "y": 896,
+              "w": 128,
+              "h": 128
+            }
+          ],
+          "memoryEstimateBytes": 4194304,
+          "fileSizeBytes": 750814
+        }
+      ],
+      "trim": [
+        0,
+        0,
+        960,
+        960
+      ],
+      "sourceDimensions": [
+        960,
+        960
+      ],
+      "qa": {
+        "warnings": [
+          "source-content-clipped-at-frame-edge"
+        ],
+        "maxEdgeCoverage": 0.9794270833333333,
+        "review": {
+          "status": "approved",
+          "sourceChecksum": "835fbd4ed2124cb86283661108bde931b5d391bf4d0d886610033b17014ec57f",
+          "scope": "Emissive one-shot overlay; original orb and live multiplier remain underneath",
+          "checks": {
+            "noBakedText": true,
+            "identityMatchesOrb": true,
+            "noBlackFringeOnCheckerboard": true,
+            "stableFrameOrigin": true
+          },
+          "limitations": [
+            "Source burst reaches frame boundaries; overlay is confined to the cell.",
+            "Glow is semi-transparent by design; it is not an opaque symbol replacement."
+          ]
+        }
+      }
+    },
+    {
+      "id": "ocean-fragment-burst",
+      "version": 1,
+      "kind": "symbol",
+      "sourceImage": "atlantis-ui/assets/symbols/orb.webp",
+      "generationJobId": "0cc4c917-3cb9-426d-9703-8d37d23c9ced",
+      "sourceVideo": "https://d8j0ntlcm91z4.cloudfront.net/user_3IjqYUczuG9elCX3y0j3snqLYXf/hf_20261203_134935_0cc4c917-3cb9-426d-9703-8d37d23c9ced.mp4",
+      "sourceChecksum": "835fbd4ed2124cb86283661108bde931b5d391bf4d0d886610033b17014ec57f",
+      "frameCount": 18,
+      "fps": 12,
+      "durationMs": 1500,
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "blendMode": "screen",
+      "loop": false,
+      "playbackMode": "once",
+      "fallbackAsset": "assets/symbols/orb.png",
+      "triggerBinding": [
+        "symbols.removal",
+        "bonus.triggered"
+      ],
+      "qualityStatus": "approved",
+      "variants": [
+        {
+          "qualityTier": "HIGH",
+          "frameWidth": 256,
+          "frameHeight": 256,
+          "pages": [
+            {
+              "file": "ocean-core-awakening-v1-HIGH-0.webp",
+              "width": 2048,
+              "height": 2048,
+              "bytes": 2411118,
+              "sha256": "ffd3ec49487a7b8870c74478d7aff4e64f7181905e02ab83030b754ac97d73db"
+            }
+          ],
+          "frames": [
+            {
+              "page": 0,
+              "x": 1024,
+              "y": 1024,
+              "w": 256,
+              "h": 256
+            },
+            {
+              "page": 0,
+              "x": 1280,
+              "y": 1024,
+              "w": 256,
+              "h": 256
+            },
+            {
+              "page": 0,
+              "x": 1536,
+              "y": 1024,
+              "w": 256,
+              "h": 256
+            },
+            {
+              "page": 0,
+              "x": 1792,
+              "y": 1024,
+              "w": 256,
+              "h": 256
+            },
+            {
+              "page": 0,
+              "x": 0,
+              "y": 1280,
+              "w": 256,
+              "h": 256
+            },
+            {
+              "page": 0,
+              "x": 256,
+              "y": 1280,
+              "w": 256,
+              "h": 256
+            },
+            {
+              "page": 0,
+              "x": 512,
+              "y": 1280,
+              "w": 256,
+              "h": 256
+            },
+            {
+              "page": 0,
+              "x": 768,
+              "y": 1280,
+              "w": 256,
+              "h": 256
+            },
+            {
+              "page": 0,
+              "x": 1024,
+              "y": 1280,
+              "w": 256,
+              "h": 256
+            },
+            {
+              "page": 0,
+              "x": 1280,
+              "y": 1280,
+              "w": 256,
+              "h": 256
+            },
+            {
+              "page": 0,
+              "x": 1536,
+              "y": 1280,
+              "w": 256,
+              "h": 256
+            },
+            {
+              "page": 0,
+              "x": 1792,
+              "y": 1280,
+              "w": 256,
+              "h": 256
+            },
+            {
+              "page": 0,
+              "x": 0,
+              "y": 1536,
+              "w": 256,
+              "h": 256
+            },
+            {
+              "page": 0,
+              "x": 256,
+              "y": 1536,
+              "w": 256,
+              "h": 256
+            },
+            {
+              "page": 0,
+              "x": 512,
+              "y": 1536,
+              "w": 256,
+              "h": 256
+            },
+            {
+              "page": 0,
+              "x": 768,
+              "y": 1536,
+              "w": 256,
+              "h": 256
+            },
+            {
+              "page": 0,
+              "x": 1024,
+              "y": 1536,
+              "w": 256,
+              "h": 256
+            },
+            {
+              "page": 0,
+              "x": 1280,
+              "y": 1536,
+              "w": 256,
+              "h": 256
+            }
+          ],
+          "memoryEstimateBytes": 16777216,
+          "fileSizeBytes": 2411118
+        },
+        {
+          "qualityTier": "BALANCED",
+          "frameWidth": 128,
+          "frameHeight": 128,
+          "pages": [
+            {
+              "file": "ocean-core-awakening-v1-BALANCED-0.webp",
+              "width": 1024,
+              "height": 1024,
+              "bytes": 750814,
+              "sha256": "7853fa3d8c80e5b7b048375fe04b89711f4c4632da9db3a0d1e610a991325832"
+            }
+          ],
+          "frames": [
+            {
+              "page": 0,
+              "x": 512,
+              "y": 512,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "page": 0,
+              "x": 640,
+              "y": 512,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "page": 0,
+              "x": 768,
+              "y": 512,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "page": 0,
+              "x": 896,
+              "y": 512,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "page": 0,
+              "x": 0,
+              "y": 640,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "page": 0,
+              "x": 128,
+              "y": 640,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "page": 0,
+              "x": 256,
+              "y": 640,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "page": 0,
+              "x": 384,
+              "y": 640,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "page": 0,
+              "x": 512,
+              "y": 640,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "page": 0,
+              "x": 640,
+              "y": 640,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "page": 0,
+              "x": 768,
+              "y": 640,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "page": 0,
+              "x": 896,
+              "y": 640,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "page": 0,
+              "x": 0,
+              "y": 768,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "page": 0,
+              "x": 128,
+              "y": 768,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "page": 0,
+              "x": 256,
+              "y": 768,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "page": 0,
+              "x": 384,
+              "y": 768,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "page": 0,
+              "x": 512,
+              "y": 768,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "page": 0,
+              "x": 640,
+              "y": 768,
+              "w": 128,
+              "h": 128
+            }
+          ],
+          "memoryEstimateBytes": 4194304,
+          "fileSizeBytes": 750814
+        }
+      ],
+      "trim": [
+        0,
+        0,
+        960,
+        960
+      ],
+      "sourceDimensions": [
+        960,
+        960
+      ],
+      "qa": {
+        "warnings": [
+          "source-content-clipped-at-frame-edge"
+        ],
+        "maxEdgeCoverage": 0.9794270833333333,
+        "review": {
+          "status": "approved",
+          "sourceChecksum": "835fbd4ed2124cb86283661108bde931b5d391bf4d0d886610033b17014ec57f",
+          "scope": "Reusable fragment and shockwave segment of the approved master; atlas storage is shared.",
+          "checks": {
+            "noBakedText": true,
+            "identityMatchesOrb": true,
+            "noBlackFringeOnCheckerboard": true,
+            "stableFrameOrigin": true
+          },
+          "limitations": [
+            "Source burst reaches frame boundaries; overlay is confined to the cell.",
+            "Glow is semi-transparent by design; it is not an opaque symbol replacement."
+          ]
+        }
+      }
+    },
+    {
+      "id": "guardian-calm-idle",
+      "version": 1,
+      "kind": "character",
+      "sourceImage": "assets/custom/atlantis-guardian.webp",
+      "generationJobId": "dc873959-9ef1-471e-ba9c-7947bc11972b",
+      "sourceVideo": "https://d8j0ntlcm91z4.cloudfront.net/user_3IjqYUczuG9elCX3y0j3snqLYXf/hf_20261203_161415_dc873959-9ef1-471e-ba9c-7947bc11972b.mp4",
+      "sourceChecksum": "e68739d6ba72d9c7c8c7c8b3efc455f2d752d8042f10732baf0ae7bcb6a93668",
+      "frameCount": 36,
+      "fps": 12,
+      "durationMs": 3000,
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "blendMode": "normal",
+      "loop": true,
+      "playbackMode": "pingpong",
+      "fallbackAsset": "assets/custom/atlantis-guardian.webp",
+      "triggerBinding": [
+        "scene.ready",
+        "scene.resume"
+      ],
+      "qualityStatus": "approved",
+      "variants": [
+        {
+          "qualityTier": "HIGH",
+          "frameWidth": 384,
+          "frameHeight": 319,
+          "pages": [
+            {
+              "file": "guardian-calm-idle-v1-HIGH-0.webp",
+              "width": 1920,
+              "height": 1914,
+              "bytes": 1096704,
+              "sha256": "cb7035f86c64f32816ae3ce24a078357feb34b47819822900b9758f4bb038e06"
+            },
+            {
+              "file": "guardian-calm-idle-v1-HIGH-1.webp",
+              "width": 1920,
+              "height": 638,
+              "bytes": 223004,
+              "sha256": "0ae23e930588ec53b9cb1a2f356d938ba2e0fc2c3a5b10832422bbf6b7278e90"
+            }
+          ],
+          "frames": [
+            {
+              "page": 0,
+              "x": 0,
+              "y": 0,
+              "w": 384,
+              "h": 319
+            },
+            {
+              "page": 0,
+              "x": 384,
+              "y": 0,
+              "w": 384,
+              "h": 319
+            },
+            {
+              "page": 0,
+              "x": 768,
+              "y": 0,
+              "w": 384,
+              "h": 319
+            },
+            {
+              "page": 0,
+              "x": 1152,
+              "y": 0,
+              "w": 384,
+              "h": 319
+            },
+            {
+              "page": 0,
+              "x": 1536,
+              "y": 0,
+              "w": 384,
+              "h": 319
+            },
+            {
+              "page": 0,
+              "x": 0,
+              "y": 319,
+              "w": 384,
+              "h": 319
+            },
+            {
+              "page": 0,
+              "x": 384,
+              "y": 319,
+              "w": 384,
+              "h": 319
+            },
+            {
+              "page": 0,
+              "x": 768,
+              "y": 319,
+              "w": 384,
+              "h": 319
+            },
+            {
+              "page": 0,
+              "x": 1152,
+              "y": 319,
+              "w": 384,
+              "h": 319
+            },
+            {
+              "page": 0,
+              "x": 1536,
+              "y": 319,
+              "w": 384,
+              "h": 319
+            },
+            {
+              "page": 0,
+              "x": 0,
+              "y": 638,
+              "w": 384,
+              "h": 319
+            },
+            {
+              "page": 0,
+              "x": 384,
+              "y": 638,
+              "w": 384,
+              "h": 319
+            },
+            {
+              "page": 0,
+              "x": 768,
+              "y": 638,
+              "w": 384,
+              "h": 319
+            },
+            {
+              "page": 0,
+              "x": 1152,
+              "y": 638,
+              "w": 384,
+              "h": 319
+            },
+            {
+              "page": 0,
+              "x": 1536,
+              "y": 638,
+              "w": 384,
+              "h": 319
+            },
+            {
+              "page": 0,
+              "x": 0,
+              "y": 957,
+              "w": 384,
+              "h": 319
+            },
+            {
+              "page": 0,
+              "x": 384,
+              "y": 957,
+              "w": 384,
+              "h": 319
+            },
+            {
+              "page": 0,
+              "x": 768,
+              "y": 957,
+              "w": 384,
+              "h": 319
+            },
+            {
+              "page": 0,
+              "x": 1152,
+              "y": 957,
+              "w": 384,
+              "h": 319
+            },
+            {
+              "page": 0,
+              "x": 1536,
+              "y": 957,
+              "w": 384,
+              "h": 319
+            },
+            {
+              "page": 0,
+              "x": 0,
+              "y": 1276,
+              "w": 384,
+              "h": 319
+            },
+            {
+              "page": 0,
+              "x": 384,
+              "y": 1276,
+              "w": 384,
+              "h": 319
+            },
+            {
+              "page": 0,
+              "x": 768,
+              "y": 1276,
+              "w": 384,
+              "h": 319
+            },
+            {
+              "page": 0,
+              "x": 1152,
+              "y": 1276,
+              "w": 384,
+              "h": 319
+            },
+            {
+              "page": 0,
+              "x": 1536,
+              "y": 1276,
+              "w": 384,
+              "h": 319
+            },
+            {
+              "page": 0,
+              "x": 0,
+              "y": 1595,
+              "w": 384,
+              "h": 319
+            },
+            {
+              "page": 0,
+              "x": 384,
+              "y": 1595,
+              "w": 384,
+              "h": 319
+            },
+            {
+              "page": 0,
+              "x": 768,
+              "y": 1595,
+              "w": 384,
+              "h": 319
+            },
+            {
+              "page": 0,
+              "x": 1152,
+              "y": 1595,
+              "w": 384,
+              "h": 319
+            },
+            {
+              "page": 0,
+              "x": 1536,
+              "y": 1595,
+              "w": 384,
+              "h": 319
+            },
+            {
+              "page": 1,
+              "x": 0,
+              "y": 0,
+              "w": 384,
+              "h": 319
+            },
+            {
+              "page": 1,
+              "x": 384,
+              "y": 0,
+              "w": 384,
+              "h": 319
+            },
+            {
+              "page": 1,
+              "x": 768,
+              "y": 0,
+              "w": 384,
+              "h": 319
+            },
+            {
+              "page": 1,
+              "x": 1152,
+              "y": 0,
+              "w": 384,
+              "h": 319
+            },
+            {
+              "page": 1,
+              "x": 1536,
+              "y": 0,
+              "w": 384,
+              "h": 319
+            },
+            {
+              "page": 1,
+              "x": 0,
+              "y": 319,
+              "w": 384,
+              "h": 319
+            }
+          ],
+          "memoryEstimateBytes": 19599360,
+          "fileSizeBytes": 1319708
+        },
+        {
+          "qualityTier": "BALANCED",
+          "frameWidth": 192,
+          "frameHeight": 159,
+          "pages": [
+            {
+              "file": "guardian-calm-idle-v1-BALANCED-0.webp",
+              "width": 1536,
+              "height": 795,
+              "bytes": 424672,
+              "sha256": "0eedc748398cbb8ba5807dac2f569f3f516f3126851418499346287dcdb81282"
+            }
+          ],
+          "frames": [
+            {
+              "page": 0,
+              "x": 0,
+              "y": 0,
+              "w": 192,
+              "h": 159
+            },
+            {
+              "page": 0,
+              "x": 192,
+              "y": 0,
+              "w": 192,
+              "h": 159
+            },
+            {
+              "page": 0,
+              "x": 384,
+              "y": 0,
+              "w": 192,
+              "h": 159
+            },
+            {
+              "page": 0,
+              "x": 576,
+              "y": 0,
+              "w": 192,
+              "h": 159
+            },
+            {
+              "page": 0,
+              "x": 768,
+              "y": 0,
+              "w": 192,
+              "h": 159
+            },
+            {
+              "page": 0,
+              "x": 960,
+              "y": 0,
+              "w": 192,
+              "h": 159
+            },
+            {
+              "page": 0,
+              "x": 1152,
+              "y": 0,
+              "w": 192,
+              "h": 159
+            },
+            {
+              "page": 0,
+              "x": 1344,
+              "y": 0,
+              "w": 192,
+              "h": 159
+            },
+            {
+              "page": 0,
+              "x": 0,
+              "y": 159,
+              "w": 192,
+              "h": 159
+            },
+            {
+              "page": 0,
+              "x": 192,
+              "y": 159,
+              "w": 192,
+              "h": 159
+            },
+            {
+              "page": 0,
+              "x": 384,
+              "y": 159,
+              "w": 192,
+              "h": 159
+            },
+            {
+              "page": 0,
+              "x": 576,
+              "y": 159,
+              "w": 192,
+              "h": 159
+            },
+            {
+              "page": 0,
+              "x": 768,
+              "y": 159,
+              "w": 192,
+              "h": 159
+            },
+            {
+              "page": 0,
+              "x": 960,
+              "y": 159,
+              "w": 192,
+              "h": 159
+            },
+            {
+              "page": 0,
+              "x": 1152,
+              "y": 159,
+              "w": 192,
+              "h": 159
+            },
+            {
+              "page": 0,
+              "x": 1344,
+              "y": 159,
+              "w": 192,
+              "h": 159
+            },
+            {
+              "page": 0,
+              "x": 0,
+              "y": 318,
+              "w": 192,
+              "h": 159
+            },
+            {
+              "page": 0,
+              "x": 192,
+              "y": 318,
+              "w": 192,
+              "h": 159
+            },
+            {
+              "page": 0,
+              "x": 384,
+              "y": 318,
+              "w": 192,
+              "h": 159
+            },
+            {
+              "page": 0,
+              "x": 576,
+              "y": 318,
+              "w": 192,
+              "h": 159
+            },
+            {
+              "page": 0,
+              "x": 768,
+              "y": 318,
+              "w": 192,
+              "h": 159
+            },
+            {
+              "page": 0,
+              "x": 960,
+              "y": 318,
+              "w": 192,
+              "h": 159
+            },
+            {
+              "page": 0,
+              "x": 1152,
+              "y": 318,
+              "w": 192,
+              "h": 159
+            },
+            {
+              "page": 0,
+              "x": 1344,
+              "y": 318,
+              "w": 192,
+              "h": 159
+            },
+            {
+              "page": 0,
+              "x": 0,
+              "y": 477,
+              "w": 192,
+              "h": 159
+            },
+            {
+              "page": 0,
+              "x": 192,
+              "y": 477,
+              "w": 192,
+              "h": 159
+            },
+            {
+              "page": 0,
+              "x": 384,
+              "y": 477,
+              "w": 192,
+              "h": 159
+            },
+            {
+              "page": 0,
+              "x": 576,
+              "y": 477,
+              "w": 192,
+              "h": 159
+            },
+            {
+              "page": 0,
+              "x": 768,
+              "y": 477,
+              "w": 192,
+              "h": 159
+            },
+            {
+              "page": 0,
+              "x": 960,
+              "y": 477,
+              "w": 192,
+              "h": 159
+            },
+            {
+              "page": 0,
+              "x": 1152,
+              "y": 477,
+              "w": 192,
+              "h": 159
+            },
+            {
+              "page": 0,
+              "x": 1344,
+              "y": 477,
+              "w": 192,
+              "h": 159
+            },
+            {
+              "page": 0,
+              "x": 0,
+              "y": 636,
+              "w": 192,
+              "h": 159
+            },
+            {
+              "page": 0,
+              "x": 192,
+              "y": 636,
+              "w": 192,
+              "h": 159
+            },
+            {
+              "page": 0,
+              "x": 384,
+              "y": 636,
+              "w": 192,
+              "h": 159
+            },
+            {
+              "page": 0,
+              "x": 576,
+              "y": 636,
+              "w": 192,
+              "h": 159
+            }
+          ],
+          "memoryEstimateBytes": 4884480,
+          "fileSizeBytes": 424672
+        }
+      ],
+      "trim": [
+        0,
+        0,
+        1056,
+        876
+      ],
+      "sourceDimensions": [
+        1056,
+        876
+      ],
+      "qa": {
+        "warnings": [],
+        "maxEdgeCoverage": 0.12474120082815734,
+        "review": {
+          "status": "approved",
+          "sourceChecksum": "e68739d6ba72d9c7c8c7c8b3efc455f2d752d8042f10732baf0ae7bcb6a93668",
+          "scope": "Locked portrait idle with supplied alpha silhouette; three-second pingpong clip.",
+          "checks": {
+            "faceAndGripStable": true,
+            "noVisibleBackgroundAfterMatte": true,
+            "noBakedText": true,
+            "stableFraming": true,
+            "originalSilhouette": true
+          },
+          "limitations": [
+            "Reference alpha constrains outer hair and cloth silhouette; no large gestures.",
+            "Idle clip is reused for calm and ocean-current states. Distinct cinematic celebration performance is not supplied by this clip."
+          ]
+        }
+      }
+    }
+  ]
+}

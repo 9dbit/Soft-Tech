@@ -1,0 +1,16 @@
+/* Animate existing raster artwork; this sheet never draws substitute symbols. */
+.tile[data-animation-state="winning"] .symbol{animation:atl-symbol-highlight .38s ease-out both}
+.tile[data-animation-state="landing"] .symbol,.tile[data-animation-state="reappearance"] .symbol{animation:atl-symbol-land .25s ease-out both}
+.tile[data-animation-state="energy-release"] .symbol{animation:atl-symbol-highlight .6s ease-in-out 2}
+@keyframes atl-symbol-highlight{0%,100%{filter:brightness(1)}50%{filter:brightness(1.35)}}
+@keyframes atl-symbol-land{0%{transform:scale(.94)}70%{transform:scale(1.03)}100%{transform:scale(1)}}
+.xd-cinematic-sprite{contain:strict;isolation:isolate;pointer-events:none!important}
+.tile .orb-num{z-index:8}
+[data-animation-quality="BATTERY_SAVER"] .atl-motion-stage{display:none!important}
+[data-animation-quality="BATTERY_SAVER"] .atl-motion-static{opacity:1!important;visibility:visible!important}
+[data-animation-quality="BATTERY_SAVER"] .atl-atmosphere{animation:none!important}
+[data-animation-quality="BALANCED"] .firework-spark:nth-child(n+6){display:none}
+@media(prefers-reduced-motion:reduce){.tile .symbol{animation:none!important}.xd-cinematic-sprite{display:none}}
+
+.xd-character-active>.atl-motion-stage,.xd-character-active>img{visibility:hidden!important}
+.xd-character-active{isolation:isolate}

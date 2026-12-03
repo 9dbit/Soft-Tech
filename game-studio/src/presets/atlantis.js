@@ -1,3 +1,5 @@
+import animationManifest from './animation-manifest.json';
+import animationDefault from './animation-project.json';
 import baseProject from './atlantis-project.json';
 import manifest from './atlantis-manifest.json';
 export const ATLANTIS_GAME='empire-of-atlantis';
@@ -33,6 +35,7 @@ export function importAtlantisProject(input,brand){
   for(const k of ['x','y','w','h','opacity','rotate','visible','locked'])b[k]=l[k];
   if(!boundText.has(b.id)&&(b.kind==='text'||b.kind==='circle')){if(l.color!=null)b.color=l.color;if(l.text!=null)b.text=l.text;}
  }
+ project.animation=window.XDAnimationModel.validateProject(input.animation||animationDefault,animationManifest);
  return createAtlantisDraft(brand,project);
 }
 export function createAtlantisDraft(brand,project=baseProject){
@@ -40,7 +43,7 @@ export function createAtlantisDraft(brand,project=baseProject){
   const r=rect(l),type=l.kind==='grid'?'reels':l.asset?'image':l.kind==='text'?'text':'button';
   return {id:l.id,name:l.name,type,...r,mobile:{...r},opacity:l.opacity,visible:l.visible,locked:l.locked,fill:l.kind==='grid'?'#06101c':l.color||'#f5d18a',text:l.id==='credits'?project.credit.toLocaleString('en-US',{minimumFractionDigits:2}):l.id==='betlabel'?project.bet.toFixed(2):l.text||'',z:l.z,rotate:l.rotate,atlas:l.kind==='grid',asset:l.asset,src:assetMap[l.asset],caption:captions[l.id],fontSize:(l.font||40)*sx,initialGrid:baseProject.grid,engineCircle:circle(l),engineW:l.w,engineH:l.h};
  });
- return {gameId:ATLANTIS_GAME,adapterVersion:2,name:'Empire of Atlantis',canvas:{device:'mobile',grid:'clean',background:'#23252a',gridSize:24,gridOpacity:28,zoom:75,snap:false},layers,audio:project.tracks.map(t=>({id:t.id,name:t.name,volume:t.volume,muted:false})),economy:{minBet:.2,maxBet:300,paylines:0,reels:6,rows:5,targetRtp:0},brand:{...brand,name:'Empire of Atlantis',shortName:'Atlantis',color:'#cba45b',background:'#06101c',description:'Original Atlantean art. Virtual-credit visual preview only.'}};
+ return {animation:window.XDAnimationModel.validateProject(project.animation||animationDefault,animationManifest),gameId:ATLANTIS_GAME,adapterVersion:2,name:'Empire of Atlantis',canvas:{device:'mobile',grid:'clean',background:'#23252a',gridSize:24,gridOpacity:28,zoom:75,snap:false},layers,audio:project.tracks.map(t=>({id:t.id,name:t.name,volume:t.volume,muted:false})),economy:{minBet:.2,maxBet:300,paylines:0,reels:6,rows:5,targetRtp:0},brand:{...brand,name:'Empire of Atlantis',shortName:'Atlantis',color:'#cba45b',background:'#06101c',description:'Original Atlantean art. Virtual-credit visual preview only.'}};
 }
 export function exportAtlantisProject(draft){
  if(draft?.gameId!==ATLANTIS_GAME||draft.adapterVersion!==2)throw Error('Wrong adapter version');
@@ -58,6 +61,9 @@ export function exportAtlantisProject(draft){
   if(!boundText.has(l.id)&&(l.kind==='text'||l.kind==='circle')){if(l.color!==undefined)l.color=a.fill;if(l.text!==undefined)l.text=a.text;}
   checkLayer(l,known.get(l.id));
  }
+ out.animation=window.XDAnimationModel.validateProject(draft.animation||animationDefault,animationManifest);
  // The engine's published math, fixed grid, assets and audio cannot be changed by this layout bridge.
  return out;
 }
+
+export const validateAtlantisAnimation=p=>window.XDAnimationModel.validateProject(p,animationManifest);
