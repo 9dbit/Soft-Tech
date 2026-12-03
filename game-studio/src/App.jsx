@@ -10,7 +10,7 @@ import { DEFAULT_BRAND, previewBrand, generateBrandZip, buildMetaTags, validateB
 
 import { ATLANTIS_GAME, ATLANTIS_VIEWPORT, createAtlantisDraft, exportAtlantisProject, importAtlantisProject, symbolAssets, atlantisAudioUrl, ATLANTIS_RUNTIME } from "./presets/atlantis.js";
 const isAtlantis = new URLSearchParams(window.location.search).get("game") === ATLANTIS_GAME;
-const STORAGE_KEY = isAtlantis ? "xdplay-atlantis-studio-v2" : "softtech-universal-game-studio-v1";
+const STORAGE_KEY = isAtlantis ? "xdplay-atlantis-studio-alpha03b" : "softtech-universal-game-studio-v1";
 const INITIAL = {
   name: "Cyber Punk",
   canvas: { device: "desktop", grid: "dots", background: "#23252a", gridSize: 24, gridOpacity: 28, zoom: 75, snap: false },

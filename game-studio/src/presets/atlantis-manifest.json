@@ -1,7 +1,7 @@
 {
   "schema": "xdplay.atlantis.visual-pack/v1",
   "gameId": "empire-of-atlantis",
-  "design": "Obsidian Gold / Atlantean relics",
+  "design": "Approved third reference / Atlantis luminous obsidian gold",
   "viewport": {
     "width": 393,
     "height": 852
@@ -20,90 +20,57 @@
     "crown": {
       "name": "Atlantean Warrior Helmet",
       "asset": "symbols/crown.webp",
-      "sourceCell": {
-        "row": 1,
-        "column": 1
-      }
+      "artRevision": "alpha03b-hires"
     },
     "hourglass": {
       "name": "Ocean Astrolabe",
       "asset": "symbols/hourglass.webp",
-      "sourceCell": {
-        "row": 1,
-        "column": 2
-      }
+      "artRevision": "alpha03b-hires"
     },
     "ring": {
       "name": "Nautilus Relic",
       "asset": "symbols/ring.webp",
-      "sourceCell": {
-        "row": 1,
-        "column": 3
-      }
+      "artRevision": "alpha03b-hires"
     },
     "chalice": {
       "name": "Atlantis Treasure Chest",
       "asset": "symbols/chalice.webp",
-      "sourceCell": {
-        "row": 1,
-        "column": 4
-      }
+      "artRevision": "alpha03b-hires"
     },
     "ruby": {
       "name": "Red Coral",
       "asset": "symbols/ruby.webp",
-      "sourceCell": {
-        "row": 4,
-        "column": 5
-      }
+      "artRevision": "alpha03b-hires"
     },
     "amethyst": {
       "name": "Bioluminescent Jellyfish",
       "asset": "symbols/amethyst.webp",
-      "sourceCell": {
-        "row": 5,
-        "column": 5
-      }
+      "artRevision": "alpha03b-hires"
     },
     "topaz": {
       "name": "Golden Seahorse",
       "asset": "symbols/topaz.webp",
-      "sourceCell": {
-        "row": 2,
-        "column": 5
-      }
+      "artRevision": "alpha03b-hires"
     },
     "emerald": {
       "name": "Ocean Amphora",
       "asset": "symbols/emerald.webp",
-      "sourceCell": {
-        "row": 2,
-        "column": 6
-      }
+      "artRevision": "alpha03b-hires"
     },
     "sapphire": {
       "name": "Sapphire Manta Ray",
       "asset": "symbols/sapphire.webp",
-      "sourceCell": {
-        "row": 1,
-        "column": 5
-      }
+      "artRevision": "alpha03b-hires"
     },
     "scatter": {
       "name": "Sacred Trident",
       "asset": "symbols/scatter.webp",
-      "sourceCell": {
-        "row": 2,
-        "column": 3
-      }
+      "artRevision": "alpha03b-hires"
     },
     "orb": {
       "name": "Ocean Energy Core",
       "asset": "symbols/orb.webp",
-      "sourceCell": {
-        "row": 4,
-        "column": 6
-      }
+      "artRevision": "alpha03b-hires"
     }
   },
   "assets": {
@@ -113,9 +80,9 @@
     "reel-frame": "reel-frame.webp"
   },
   "limitations": [
-    "Symbols extracted from approved concept raster; alpha matte and framing require visual review before release.",
-    "Character/logo/backdrop retained from earlier locked artwork.",
-    "Scatter art includes existing label; multiplier value remains runtime text."
+    "Artwork cutouts from third approved reference; symbol atlas independently rendered and alpha-isolated.",
+    "Legacy IDs retained; no changes to mathematical outcomes.",
+    "Sample reference values are not baked into live game labels; speed control remains one cycle button."
   ],
   "audio": {
     "original": true,
@@ -151,6 +118,10 @@
     "spin_button_clean": "controls/spin_button_clean.webp",
     "spin_rotor": "controls/spin_rotor.webp",
     "turbo": "controls/turbo.webp",
-    "win_banner": "controls/win_banner.webp"
-  }
+    "win_banner": "controls/win_banner.webp",
+    "auto_pill": "controls/auto_pill.webp",
+    "speed_pill": "controls/speed_pill.webp"
+  },
+  "artRevision": "alpha03b",
+  "referenceSHA256": "159d02824fb155db82b884eab2d015ed10a47898fa375e98fe7b1e8e73b5e649"
 }
