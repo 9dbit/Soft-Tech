@@ -1,0 +1,45 @@
+
+/* Shared runtime / Universal Studio motion preset. Static art is the fallback. */
+.atl-motion-stage{display:none;position:absolute;inset:0;pointer-events:none;overflow:hidden;container-type:size;isolation:isolate;z-index:1}
+.atl-motion-art{position:absolute;left:50%;top:50%;width:100%;height:100%;width:min(100cqw,120.54054cqh);height:min(100cqh,82.95964cqw);transform:translate(-50%,-50%);pointer-events:none}
+.atl-motion-sprite,.atl-motion-glint{position:absolute;inset:0;background-repeat:no-repeat;pointer-events:none}
+.atl-motion-sprite{background-size:600% 400%;animation:atl-guardian-current 3.6s steps(1,end) infinite;animation-delay:var(--atl-motion-delay,0s)}
+.atl-motion-glint{background-size:100% 100%;mix-blend-mode:screen;animation:atl-trident-glint 3.6s ease-in-out infinite;animation-delay:var(--atl-motion-delay,0s)}
+.atl-motion-ready>.atl-motion-static{visibility:hidden}
+.atl-motion-ready>.atl-motion-stage{display:block}
+@keyframes atl-guardian-current{0.000000%{background-position:0% 0.000000%}
+4.166667%{background-position:20% 0.000000%}
+8.333333%{background-position:40% 0.000000%}
+12.500000%{background-position:60% 0.000000%}
+16.666667%{background-position:80% 0.000000%}
+20.833333%{background-position:100% 0.000000%}
+25.000000%{background-position:0% 33.333333%}
+29.166667%{background-position:20% 33.333333%}
+33.333333%{background-position:40% 33.333333%}
+37.500000%{background-position:60% 33.333333%}
+41.666667%{background-position:80% 33.333333%}
+45.833333%{background-position:100% 33.333333%}
+50.000000%{background-position:0% 66.666667%}
+54.166667%{background-position:20% 66.666667%}
+58.333333%{background-position:40% 66.666667%}
+62.500000%{background-position:60% 66.666667%}
+66.666667%{background-position:80% 66.666667%}
+70.833333%{background-position:100% 66.666667%}
+75.000000%{background-position:0% 100.000000%}
+79.166667%{background-position:20% 100.000000%}
+83.333333%{background-position:40% 100.000000%}
+87.500000%{background-position:60% 100.000000%}
+91.666667%{background-position:80% 100.000000%}
+95.833333%{background-position:100% 100.000000%}
+100%{background-position:0% 0%}
+}
+@keyframes atl-trident-glint{0%,100%{opacity:.12}45%{opacity:.80}65%{opacity:.30}}
+.atlantis-refined .published-layer[data-layer=sky] img,.atlantis-stage [data-layer-id=sky] .stage-image{animation:atl-ocean-parallax 16s ease-in-out infinite alternate;transform-origin:50% 45%}
+@keyframes atl-ocean-parallax{from{transform:scale(1.018) translateX(-.35%)}to{transform:scale(1.035) translateX(.45%) translateY(.25%)}}
+[data-atl-motion-paused=true] .atl-motion-sprite{animation:none;background-position:var(--atl-motion-x,0%) var(--atl-motion-y,0%)}
+[data-atl-motion-paused=true] .atl-motion-glint{animation:none;opacity:.35}
+[data-atl-motion-paused=true] [data-layer-id=sky] .stage-image{animation-play-state:paused}
+.game:has(#spin.battery-saver) .atl-motion-stage,html[data-atlantis-hidden=true] .atl-motion-stage{display:none!important}
+.game:has(#spin.battery-saver) .atl-motion-static,html[data-atlantis-hidden=true] .atl-motion-static{visibility:visible!important}
+.game:has(#spin.battery-saver) .published-layer[data-layer=sky] img,html[data-atlantis-hidden=true] .published-layer[data-layer=sky] img{animation:none!important;transform:none!important}
+@media(prefers-reduced-motion:reduce){.atl-motion-stage{display:none!important}.atl-motion-static{visibility:visible!important}.atlantis-refined .published-layer[data-layer=sky] img,.atlantis-stage [data-layer-id=sky] .stage-image{animation:none!important;transform:none!important}}

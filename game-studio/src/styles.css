@@ -206,3 +206,5 @@ input, textarea, select { accent-color: #0d99ff; }
 .atlantis-stage [data-layer-id=sky] .stage-image{object-fit:cover}
 
 .atlantis-runtime-link{font-size:11px;text-decoration:none;color:#99d6ed;padding:6px 10px;border:1px solid #384c59;border-radius:5px}.atlantis-layout-status{margin-left:auto;font-size:11px;color:#a5cfda;max-width:300px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+.atlantis-motion-guardian{position:relative;width:100%;height:100%;overflow:hidden}.atlantis-motion-guardian .stage-image{object-fit:contain}.atlantis-motion-scrub{display:flex;gap:4px;align-items:center;font-size:10px;white-space:nowrap}.atlantis-motion-scrub input{width:78px}.atlantis-runtime-link{cursor:pointer;background:transparent}

@@ -120,8 +120,20 @@
     "turbo": "controls/turbo.webp",
     "win_banner": "controls/win_banner.webp",
     "auto_pill": "controls/auto_pill.webp",
-    "speed_pill": "controls/speed_pill.webp"
+    "speed_pill": "controls/speed_pill.webp",
+    "motion_guardian": "controls/motion_guardian.webp",
+    "motion_trident_glint": "controls/motion_trident_glint.webp"
   },
   "artRevision": "alpha03b",
-  "referenceSHA256": "159d02824fb155db82b884eab2d015ed10a47898fa375e98fe7b1e8e73b5e649"
+  "referenceSHA256": "159d02824fb155db82b884eab2d015ed10a47898fa375e98fe7b1e8e73b5e649",
+  "motion": {
+    "version": 1,
+    "frames": 24,
+    "columns": 6,
+    "rows": 4,
+    "durationMs": 3600,
+    "source": "approved Alpha 03B guardian",
+    "preset": "cinematic-current",
+    "previewOnlyTimeline": true
+  }
 }

@@ -1,3 +1,5 @@
+import './presets/atlantis-motion.js';
+import './presets/atlantis-motion.css';
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   Layers3, Image as ImageIcon, SlidersHorizontal, Music2, ChartNoAxesCombined,
@@ -79,6 +81,11 @@ function getRect(layer, device) {
   if (layer.mobile) return layer.mobile;
   return { x: Math.round(layer.x * .40625), y: Math.round(layer.y * 1.56), width: Math.round(layer.width * .40625), height: Math.round(layer.height * 1.56) };
 }
+function AtlantisMotionGuardian({layer}) {
+  const host=useRef(null), img=useRef(null);
+  useEffect(()=>window.AtlantisMotion?.mount(host.current,img.current,p=>import.meta.env.BASE_URL+"presets/empire-of-atlantis/controls/"+p.split("/").at(-1)),[layer.src]);
+  return <div ref={host} className="atlantis-motion-guardian"><img ref={img} alt={layer.name} draggable={false} className="stage-image" src={layer.src}/></div>;
+}
 function GameLayer({ layer, selected, preview, device, spinIteration, onSelect, onPointerDown, onPointerMove, onPointerUp }) {
   const rect = getRect(layer, device);
   if (!layer.visible) return null;
@@ -104,7 +111,7 @@ function GameLayer({ layer, selected, preview, device, spinIteration, onSelect, 
   } else if (layer.type === "button") {
     view = <div className="game-button" style={{ background: layer.fill }}>{layer.text || "BUTTON"}</div>;
   } else if (layer.type === "image") {
-    view = <><img alt={layer.name} draggable={false} className="stage-image" src={layer.src} />{layer.caption&&<span className="atlantis-layer-caption">{layer.caption}</span>}</>;
+    view = <>{isAtlantis&&layer.id==="guardian"?<AtlantisMotionGuardian layer={layer}/>:<img alt={layer.name} draggable={false} className="stage-image" src={layer.src} />}{layer.caption&&<span className="atlantis-layer-caption">{layer.caption}</span>}</>;
   } else {
     view = <div className={"game-text " + (layer.id === "heading" ? "game-heading" : "")} style={{ color: layer.fill, fontSize: layer.fontSize || undefined }}>{layer.text || layer.name}</div>;
   }
@@ -158,6 +165,8 @@ function BrandPage({ brand, updateBrand }) {
   </div>;
 }
 function App() {
+  const [motionPlaying,setMotionPlaying]=useState(true);
+  const [motionFrame,setMotionFrame]=useState(0);
   const [project, setProject] = useState(safeLoad);
   const [tab, setTab] = useState("visual");
   const [sidebar, setSidebar] = useState("layers");
@@ -331,7 +340,7 @@ function App() {
       <div className="top-right"><span className="draft-pill"><Check size={13} />Local draft</span>
         <Button title="Undo" disabled={!undoStack.current.length} onClick={undo}><Undo2 size={17}/></Button>
         <Button title="Redo" disabled={!redoStack.current.length} onClick={redo}><Redo2 size={17}/></Button>
-        {isAtlantis&&<><input ref={layoutPicker} type="file" hidden accept=".json,application/json" aria-label="Import Atlantis engine JSON" onChange={e=>{importLayout(e.target.files?.[0]);e.target.value="";}}/><Button title="Import Atlantis engine layout" onClick={()=>layoutPicker.current?.click()}><Upload size={16}/></Button><a className="atlantis-runtime-link" href={ATLANTIS_RUNTIME} target="_blank" rel="noopener noreferrer">Runtime</a></>}
+        {isAtlantis&&<><input ref={layoutPicker} type="file" hidden accept=".json,application/json" aria-label="Import Atlantis engine JSON" onChange={e=>{importLayout(e.target.files?.[0]);e.target.value="";}}/><Button title="Import Atlantis engine layout" onClick={()=>layoutPicker.current?.click()}><Upload size={16}/></Button><button type="button" className="atlantis-runtime-link" aria-label="Play or pause motion preview" onClick={()=>setMotionPlaying(v=>!v)}>{motionPlaying?"Pause motion":"Play motion"}</button>{!motionPlaying&&<label className="atlantis-motion-scrub">Frame {motionFrame+1}/24 <input type="range" aria-label="Motion timeline frame" min="0" max="23" value={motionFrame} onChange={e=>setMotionFrame(Number(e.target.value))}/></label>}<a className="atlantis-runtime-link" href={ATLANTIS_RUNTIME} target="_blank" rel="noopener noreferrer">Runtime</a></>}
         <Button title="Export project JSON" onClick={exportProject}><Save size={17}/></Button>
         <button className={"preview-toggle " + (preview ? "playing" : "")} onClick={() => setPreview(v => !v)}>{preview ? <Square size={14}/> : <Play size={14}/>} {preview ? "Edit" : "Preview"}</button>
       </div>
@@ -369,7 +378,7 @@ function App() {
         </div>
         <div className="canvas-viewport" ref={viewportRef} style={gridStyle}>
           <div className="stage-outer" style={{ width: stageSize.width * canvas.zoom / 100, height: stageSize.height * canvas.zoom / 100 }}>
-            <div className={"game-stage"+(isAtlantis?" atlantis-stage":"")} style={stageStyle}>
+            <div className={"game-stage"+(isAtlantis?" atlantis-stage":"")} data-atl-motion-paused={isAtlantis&&!motionPlaying?"true":"false"} style={{...stageStyle,...(isAtlantis&&!motionPlaying?{"--atl-motion-x":(motionFrame%6*20)+"%","--atl-motion-y":(Math.floor(motionFrame/6)*100/3)+"%"}:{})}}>
               {project.layers.map(l => <GameLayer key={l.id} layer={l} selected={selection === l.id} preview={preview} device={device} spinIteration={spinIteration} onSelect={setSelection} onPointerDown={onDragStart} onPointerMove={onDragMove} onPointerUp={onDragEnd}/>)}
               {preview && <button title="Demonstrate reel visuals only. Not a real spin." className="preview-spin-overlay" style={{ left: getRect(project.layers.find(l => (l.id === "spin" || l.id === "spinbutton")) || INITIAL.layers[3], device).x, top: getRect(project.layers.find(l => (l.id === "spin" || l.id === "spinbutton")) || INITIAL.layers[3], device).y, width: getRect(project.layers.find(l => (l.id === "spin" || l.id === "spinbutton")) || INITIAL.layers[3], device).width, height: getRect(project.layers.find(l => (l.id === "spin" || l.id === "spinbutton")) || INITIAL.layers[3], device).height }} onClick={() => setSpinIteration(n => n + 1)} /> }
             </div>
