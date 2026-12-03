@@ -6,14 +6,12 @@ export const ATLANTIS_RUNTIME='https://empire-of-atlantis-staging.up.railway.app
 const sx=393/1080,sy=852/1920;
 const base=import.meta.env.BASE_URL+'presets/empire-of-atlantis/';
 const assetMap=Object.fromEntries(Object.keys(manifest.assets).map(n=>['custom/atlantis-'+n+'.webp',base+n+'.webp']));
-for(const n of ['gold_banner','blue_button'])assetMap['ui/'+n+'.svg']=base+'panel.svg';
-assetMap['ui/spin_button.svg']=base+'spin-main.svg';
-assetMap['ui/spin_button_clean.svg']=base+'spin.svg';
+for(const [n,p] of Object.entries(manifest.controls))assetMap['ui/'+n+'.webp']=base+p;
 export const atlantisAudioUrl=base+'audio/atlantis_abyss_loop.wav';
 export const symbolAssets=Object.fromEntries(Object.entries(manifest.symbols).map(([k,v])=>[k,base+v.asset]));
 const circle=l=>l.id==='spinbutton'||(l.kind==='circle'&&['autobtn','turbobtn'].includes(l.id));
 const rect=l=>{const w=l.w*sx;const h=circle(l)?w:l.h*sy;return {x:l.x*sx,y:circle(l)?(l.y+l.h/2)*sy-h/2:l.y*sy,width:w,height:h};};
-const captions={spinbutton:'SPIN',autobtn:'▶',turbobtn:'ϟ',menubtn:'MENU',soundbtn:'♪',infobtn:'RULES',minusbtn:'−',plusbtn:'+',buybtn:'BUY SPIN',antebtn:'BONUS BOOSTER'};
+const captions={spinbutton:'SPIN',buybtn:'BUY SPIN',antebtn:'BONUS BOOSTER'};
 const boundText=new Set(['winamount','credits','betlabel']);
 const round=n=>Math.round(n*1000)/1000;
 const known=new Map(baseProject.layers.map(l=>[l.id,l]));
@@ -30,7 +28,7 @@ export function importAtlantisProject(input,brand){
  const byId=new Map(input.layers.map(l=>[l.id,l]));
  const project=structuredClone(baseProject);
  for(const b of project.layers){
-  const l=byId.get(b.id);checkLayer(l,b);
+  const l=byId.get(b.id);if(l?.asset?.startsWith('ui/')&&l.asset.endsWith('.svg')&&b.asset?.startsWith('ui/')){l.asset=b.asset;}checkLayer(l,b);
   // Only supported visual fields enter the local draft. Never import economy, math, executable media or runtime state.
   for(const k of ['x','y','w','h','opacity','rotate','visible','locked'])b[k]=l[k];
   if(!boundText.has(b.id)&&(b.kind==='text'||b.kind==='circle')){if(l.color!=null)b.color=l.color;if(l.text!=null)b.text=l.text;}

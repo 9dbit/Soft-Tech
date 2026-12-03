@@ -94,7 +94,7 @@
       "opacity": 100,
       "visible": true,
       "locked": false,
-      "asset": "ui/gold_banner.svg"
+      "asset": "ui/win_banner.webp"
     },
     {
       "id": "winamount",
@@ -126,7 +126,7 @@
       "opacity": 100,
       "visible": true,
       "locked": false,
-      "asset": "ui/blue_button.svg"
+      "asset": "ui/blue_button.webp"
     },
     {
       "id": "controlboard",
@@ -141,7 +141,7 @@
       "opacity": 100,
       "visible": true,
       "locked": false,
-      "asset": "ui/gold_banner.svg"
+      "asset": "ui/gold_banner.webp"
     },
     {
       "id": "credits",
@@ -193,7 +193,7 @@
       "text": "−",
       "font": 32.4,
       "color": "#fff0a3",
-      "asset": "ui/spin_button_clean.svg"
+      "asset": "ui/minus.webp"
     },
     {
       "id": "plusbtn",
@@ -211,7 +211,7 @@
       "text": "+",
       "font": 32.4,
       "color": "#fff0a3",
-      "asset": "ui/spin_button_clean.svg"
+      "asset": "ui/plus.webp"
     },
     {
       "id": "spinbutton",
@@ -226,7 +226,7 @@
       "opacity": 100,
       "visible": true,
       "locked": false,
-      "asset": "ui/spin_button.svg"
+      "asset": "ui/spin_button.webp"
     },
     {
       "id": "autobtn",
@@ -244,7 +244,7 @@
       "text": "▶",
       "font": 51.48,
       "color": "#fff0a3",
-      "asset": "ui/spin_button_clean.svg"
+      "asset": "ui/auto.webp"
     },
     {
       "id": "turbobtn",
@@ -262,7 +262,7 @@
       "text": "ϟ",
       "font": 51.48,
       "color": "#fff0a3",
-      "asset": "ui/spin_button_clean.svg"
+      "asset": "ui/turbo.webp"
     },
     {
       "id": "autolabel",
@@ -314,7 +314,7 @@
       "text": "☰",
       "font": 32.4,
       "color": "#fff0a3",
-      "asset": "ui/spin_button_clean.svg"
+      "asset": "ui/menu.webp"
     },
     {
       "id": "soundbtn",
@@ -332,7 +332,7 @@
       "text": "♪",
       "font": 32.4,
       "color": "#fff0a3",
-      "asset": "ui/spin_button_clean.svg"
+      "asset": "ui/sound.webp"
     },
     {
       "id": "infobtn",
@@ -350,7 +350,7 @@
       "text": "i",
       "font": 32.4,
       "color": "#fff0a3",
-      "asset": "ui/spin_button_clean.svg"
+      "asset": "ui/info.webp"
     },
     {
       "id": "buybtn",
@@ -365,7 +365,7 @@
       "opacity": 100,
       "visible": true,
       "locked": false,
-      "asset": "ui/blue_button.svg"
+      "asset": "ui/blue_button.webp"
     }
   ],
   "grid": [

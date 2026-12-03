@@ -39,6 +39,16 @@ const safeLoad = () => {
     if (!raw) return defaultDraft();
     const p = JSON.parse(raw);
     if (!p || !Array.isArray(p.layers) || !p.canvas || !p.audio || !p.economy || !p.brand) throw Error("invalid");
+    if (isAtlantis) {
+      const fresh = defaultDraft();
+      if (p.gameId !== ATLANTIS_GAME || p.adapterVersion !== 2 || p.layers.length !== fresh.layers.length) return fresh;
+      const oldById = new Map(p.layers.map(l => [l.id, l]));
+      if (fresh.layers.some(l => !oldById.has(l.id))) return fresh;
+      return { ...p, layers: fresh.layers.map(f => ({
+        ...oldById.get(f.id), asset: f.asset, src: f.src, caption: f.caption,
+        type: f.type, atlas: f.atlas, initialGrid: f.initialGrid, engineCircle: f.engineCircle
+      })) };
+    }
     return p;
   } catch { return defaultDraft(); }
 };
