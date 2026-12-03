@@ -15,8 +15,8 @@
   const point=v=>{if(!Array.isArray(v)||v.length!==2)fail('Invalid pivot/anchor');return v.map(n=>number(n,0,1,'point'));};
   const path=v=>{if(typeof v!=='string'||v.length>200||!/^[-a-zA-Z0-9_./]+\.(webp|png)$/.test(v)||v.includes('..')||v.startsWith('/'))fail('Raster relative asset required');return v;};
   function validateManifest(input){
-    if(input?.schema!=='xdplay.animation-manifest/v1'||input.gameId!=='empire-of-atlantis'||!Array.isArray(input.assets)||input.assets.length>100)fail('Unsupported animation manifest');
-    const seen=new Set();
+    if(input?.schema!=='xdplay.animation-manifest/v1'||typeof input.gameId!=='string'||!Array.isArray(input.assets)||input.assets.length>100)fail('Unsupported animation manifest');
+    id(input.gameId);const seen=new Set();
     for(const a of input.assets){
       id(a.id);if(seen.has(a.id))fail('Duplicate asset');seen.add(a.id);
       integer(a.version,1,10000,'asset version');integer(a.frameCount,1,180,'frame count');number(a.fps,1,60,'fps');
@@ -41,7 +41,7 @@
   }
   const PROPS={opacity:[0,1],x:[-2000,2000],y:[-2000,2000],scale:[.05,4],rotation:[-360,360],visible:[0,1]};
   function validateProject(p,manifest){
-    if(p?.schema!==SCHEMA||p.gameId!=='empire-of-atlantis')fail('Incompatible animation project');
+    if(p?.schema!==SCHEMA||p.gameId!==manifest.gameId)fail('Incompatible animation project');
     const approved=new Set(manifest.assets.filter(a=>a.qualityStatus==='approved').map(a=>a.id));
     const version=integer(p.version,1,100000,'project version');
     if(p.assetVersion!==manifest.version)fail('Asset manifest version mismatch');

@@ -26,7 +26,7 @@
   }
   class Player {
     constructor({manifest,base='animations/',quality='HIGH',cache,now=()=>performance.now(),raf=fn=>requestAnimationFrame(fn),caf=id=>cancelAnimationFrame(id)}={}){
-      this.manifest=model.validateManifest(manifest);this.base=base;this.quality=quality;this.cache=cache||new TextureCache({budget:model.QUALITIES[quality].memory});this.now=now;this.raf=raf;this.caf=caf;this.instances=new Map();this.pending=new Map();this.frame=null;this.hidden=false;this.reduced=false;this.serial=0;this.destroyed=false;this.metrics={started:0,completed:0,dropped:0,duplicates:0,errors:0,peak:0,frames:0};
+      this.manifest=model.validateManifest(manifest);this.base=base;this.quality=quality;this.cache=cache||new TextureCache({budget:model.QUALITIES[quality].memory});this.now=now;this.raf=raf;this.caf=caf;this.instances=new Map();this.pool=[];this.pending=new Map();this.frame=null;this.hidden=false;this.reduced=false;this.serial=0;this.destroyed=false;this.metrics={started:0,completed:0,dropped:0,duplicates:0,errors:0,peak:0,frames:0};
     }
     async play(key,host,assetId,options={}){
       if(this.destroyed||this.hidden||this.reduced||this.quality==='BATTERY_SAVER'||!host)return false;
@@ -42,7 +42,7 @@
       catch{urls.forEach(url=>this.cache.release(url));if(this.pending.get(key)===job)this.pending.delete(key);this.metrics.errors++;return false;}
       if(this.pending.get(key)!==job||this.hidden||this.reduced||this.destroyed){urls.forEach(url=>this.cache.release(url));return false;}
       this.pending.delete(key);
-      const canvas=host.ownerDocument.createElement('canvas');canvas.width=variant.frameWidth;canvas.height=variant.frameHeight;
+      const canvas=this.pool.pop()||host.ownerDocument.createElement('canvas');canvas.hidden=false;canvas.style.visibility='hidden';canvas.style.opacity='1';canvas.style.transform='';canvas.width=variant.frameWidth;canvas.height=variant.frameHeight;
       canvas.className='xd-cinematic-sprite';canvas.setAttribute('aria-hidden','true');canvas.dataset.assetId=asset.id;
       Object.assign(canvas.style,{position:'absolute',inset:'0',width:'100%',height:'100%',pointerEvents:'none',mixBlendMode:options.blendMode||asset.blendMode,zIndex:String(options.z??4),transformOrigin:(options.pivot||asset.pivot).map(v=>v*100+'%').join(' ')});
       host.append(canvas);const ctx=canvas.getContext('2d');if(!ctx){canvas.remove();urls.forEach(url=>this.cache.release(url));return false;}
@@ -60,11 +60,11 @@
         const index=model.frameAt(i.asset,elapsed,i.options.speed||1,!!i.options.loop);if(index===i.last)continue;i.last=index;const f=i.variant.frames[index];i.ctx.clearRect(0,0,i.canvas.width,i.canvas.height);i.ctx.drawImage(i.images[f.page],f.x,f.y,f.w,f.h,0,0,i.canvas.width,i.canvas.height);if(i.asset.kind==='character')i.host.classList?.add('xd-character-active');this.metrics.frames++;
       }
     }
-    stop(key){this.pending.delete(key);const i=this.instances.get(key);if(i){i.canvas.remove();i.urls.forEach(url=>this.cache.release(url));this.instances.delete(key);if(i.asset.kind==='character'&&![...this.instances.values()].some(a=>a.host===i.host&&a.asset.kind==='character'))i.host.classList?.remove('xd-character-active');}if(!this.instances.size&&this.frame!==null){this.caf(this.frame);this.frame=null;}}
+    stop(key){this.pending.delete(key);const i=this.instances.get(key);if(i){i.canvas.remove();i.canvas.width=1;i.canvas.height=1;if(!this.destroyed&&this.pool.length<model.QUALITIES[this.quality].instances)this.pool.push(i.canvas);i.urls.forEach(url=>this.cache.release(url));this.instances.delete(key);if(i.asset.kind==='character'&&![...this.instances.values()].some(a=>a.host===i.host&&a.asset.kind==='character'))i.host.classList?.remove('xd-character-active');}if(!this.instances.size&&this.frame!==null){this.caf(this.frame);this.frame=null;}}
     stopAll(){for(const key of [...this.instances.keys(),...this.pending.keys()])this.stop(key);}
-    setPolicy({quality=this.quality,hidden=this.hidden,reduced=this.reduced}={}){if(!model.QUALITIES[quality])quality='HIGH';const changed=quality!==this.quality||hidden!==this.hidden||reduced!==this.reduced;this.quality=quality;this.hidden=hidden;this.reduced=reduced;if(changed){this.stopAll();this.cache.budget=model.QUALITIES[quality].memory;this.cache.evict();}}
-    stats(){return {...this.metrics,active:this.instances.size,pending:this.pending.size,memoryBytes:this.cache.bytes,quality:this.quality};}
-    destroy(){this.destroyed=true;this.stopAll();this.cache.clear();}
+    setPolicy({quality=this.quality,hidden=this.hidden,reduced=this.reduced}={}){if(!model.QUALITIES[quality])quality='HIGH';const changed=quality!==this.quality||hidden!==this.hidden||reduced!==this.reduced;this.quality=quality;this.hidden=hidden;this.reduced=reduced;if(changed){this.stopAll();if(quality==='BATTERY_SAVER'||reduced)this.pool.length=0;this.cache.budget=model.QUALITIES[quality].memory;this.cache.evict();}}
+    stats(){return {...this.metrics,active:this.instances.size,pending:this.pending.size,memoryBytes:this.cache.bytes,pooled:this.pool.length,quality:this.quality};}
+    destroy(){this.destroyed=true;this.stopAll();this.pool.length=0;this.cache.clear();}
   }
   return Object.freeze({Player,TextureCache});
 });
