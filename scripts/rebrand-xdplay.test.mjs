@@ -8,7 +8,8 @@ import {replacePublicBrand,wordmarkSvg,wordmarkPng,applyRebrand} from './rebrand
 test('public copy and logo references change without modifying protocol identifiers',()=>{
  assert.equal(replacePublicBrand('SOFT TECH | Soft Tech | softtech.v2 | X-SoftTech-Version | softtech_launch'),'XDPLAY | XDPLAY | softtech.v2 | X-SoftTech-Version | softtech_launch');
  assert.equal(replacePublicBrand('<span>SOFT</span><span>TECH</span>'),'<span>XD</span><span>PLAY</span>');
- assert.equal(replacePublicBrand('/assets/soft-tech-logo.png /assets/v5/soft-tech-neon-header.webp'),'/assets/xdplay-logo.svg /assets/xdplay-logo.svg');
+ assert.equal(replacePublicBrand('/assets/soft-tech-logo.png /assets/v5/soft-tech-neon-header.webp'),'/assets/xdplay-logo-locked.webp /assets/xdplay-logo-locked.webp');
+ assert.equal(replacePublicBrand('/assets/xdplay-logo.svg'),'/assets/xdplay-logo-locked.webp');
  assert.equal(replacePublicBrand('https://uno-luck.example/?utm_source=softtech'),'https://uno-luck.example/?utm_source=xdplay');
 });
 test('wordmark has accessible identity and valid PNG scanlines',()=>{

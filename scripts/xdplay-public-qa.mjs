@@ -19,8 +19,8 @@ try{
   for(const path of routes){
    const response=await page.goto(base+path,{waitUntil:'networkidle'});assert.equal(response.status(),200,path+' HTTP status');await page.evaluate(()=>document.fonts.ready);
    const title=await page.title(),text=await page.locator('body').innerText(),canonical=await page.locator('link[rel=canonical]').getAttribute('href');
-   const logos=await page.locator('img[src*="xdplay-logo"]').evaluateAll(images=>images.map(i=>({src:i.getAttribute('src'),loaded:i.complete&&i.naturalWidth>0}))),scrollWidth=await page.evaluate(()=>document.documentElement.scrollWidth);
-   assert.match(title,/XDPLAY/,path+' title');assert.doesNotMatch(text,/soft\s+tech/i,path+' visible legacy branding');assert.equal(canonical,'https://xd-play.com'+(path==='/'?'':path),path+' canonical');assert(logos.length>0&&logos.every(x=>x.loaded),path+' logo loads');assert(scrollWidth<=viewport.width+2,path+' horizontal overflow');
+   const logos=await page.locator('img[src*="xdplay-logo"]').evaluateAll(images=>images.map(i=>({src:i.getAttribute('src'),loaded:i.complete&&i.naturalWidth>0,width:i.naturalWidth,height:i.naturalHeight,filter:getComputedStyle(i).filter}))),scrollWidth=await page.evaluate(()=>document.documentElement.scrollWidth);
+   assert.match(title,/XDPLAY/,path+' title');assert.doesNotMatch(text,/soft\s+tech/i,path+' visible legacy branding');assert.equal(canonical,'https://xd-play.com'+(path==='/'?'':path),path+' canonical');assert(logos.length>0&&logos.every(x=>x.loaded&&x.src.endsWith('xdplay-logo-locked.webp')&&x.width===2172&&x.height===724&&x.filter==='none'),path+' exact locked logo loads without effects');assert(scrollWidth<=viewport.width+2,path+' horizontal overflow');
    if(path==='/games/uno-luck'){
      assert.equal(await page.locator('a[href*="uno-luck-v1172-qa.onrender.com"]').count(),0);
      assert(await page.locator('a[href="/games/uno-luck/play"]').count()>=1);

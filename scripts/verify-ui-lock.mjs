@@ -29,10 +29,10 @@ const locked = {
   "src/app/v57-unified-ui.css": "fb9eb8fb6fd082c66764974844c9c539092d490e",
   "src/app/v58-landscape-games.css": "e6bc61d924c87d917a61c8931d9d58e659d0f83e",
   "src/components/motion.tsx": "6eb8e5bb0e5fac653d31a8fcbd7fa4a3e09de5d1",
-  "src/components/portal.tsx": "a25383ca4a6aa60a5006fa90d38140c411051f17",
-  "src/components/v5-desktop-hero.tsx": "e78fc3b709c59e47098b36ba912bcd7ed03a7fc2",
-  "src/components/v52-mobile-hero.tsx": "718f623d4617f6f1d40174b1e4592ce833becbc7",
-  "src/data/games.ts": "42477a1e129f92e67779d2b96f8bc167584dd66f",
+  "src/components/portal.tsx": "f4605c307c45a9d4c3c192a43ccbaf16e16677b4",
+  "src/components/v5-desktop-hero.tsx": "2b7c034c415339d51df323097f853913f32cdc3c",
+  "src/components/v52-mobile-hero.tsx": "1128aef758144f1299cb85b353a310de9ef5b7b0",
+  "src/data/games.ts": "41f1b45ecec4b53929431ae54cef89ebf0759aa1",
   "public/fonts/Minecraft.woff2": "24a32947adfdc19d2bc5745ae99cb6a8b5375f95"
 };
 const failures=[];

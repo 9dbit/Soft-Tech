@@ -29,8 +29,9 @@ export function replacePublicBrand(text){
  return text.replace(/\bSOFT TECH\b|\bSoft Tech\b/g,'XDPLAY')
  .replace(/>SOFT(?=<)/g,'>XD').replace(/>TECH(?=<)/g,'>PLAY')
  .replace(/ST_ \/ INTERACTIVE SHOWCASE/g,'XD_ / INTERACTIVE SHOWCASE')
- .replace(/\/assets\/(?:v5\/)?soft-tech[-\w]*\.(?:png|webp|svg)/g,'/assets/xdplay-logo.svg')
- .replace(/utm_source=softtech/g,'utm_source=xdplay');
+ .replace(/\/assets\/(?:v5\/)?soft-tech[-\w]*\.(?:png|webp|svg)/g,'/assets/xdplay-logo-locked.webp')
+ .replace(/\/assets\/xdplay-logo\.svg/g,'/assets/xdplay-logo-locked.webp')
+  .replace(/utm_source=softtech/g,'utm_source=xdplay');
 }
 async function walk(dir){const entries=await readdir(dir,{withFileTypes:true});return(await Promise.all(entries.map(e=>e.isDirectory()?walk(join(dir,e.name)):[join(dir,e.name)]))).flat();}
 export async function applyRebrand(root){
@@ -40,8 +41,8 @@ export async function applyRebrand(root){
   const before=await readFile(file,'utf8');let after=replacePublicBrand(before);
   if(['src/app/layout.tsx','src/app/sitemap.ts','src/app/robots.ts'].includes(relative(root,file)))after=after.replaceAll('https://soft-tech-web-production.up.railway.app','https://xd-play.com');
   if(relative(root,file)==='src/app/layout.tsx'){
-   after=after.replace('icons: { icon: "/assets/xdplay-logo.svg", apple: "/assets/xdplay-logo.svg" }','icons: { icon: "/assets/xdplay-icon.png", apple: "/assets/xdplay-icon.png" }');
-   after=after.replace('images: ["/assets/xdplay-logo.svg"]','siteName: "XDPLAY", images: ["/assets/xdplay-social.png"]');
+   after=after.replace('icons: { icon: "/assets/xdplay-logo-locked.webp", apple: "/assets/xdplay-logo-locked.webp" }','icons: { icon: "/assets/xdplay-icon.png", apple: "/assets/xdplay-icon.png" }');
+   after=after.replace('images: ["/assets/xdplay-logo-locked.webp"]','siteName: "XDPLAY", images: ["/assets/xdplay-social.png"]');
   }
   if(after!==before){await writeFile(file,after);changed.push(relative(root,file));}
  }

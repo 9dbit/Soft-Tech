@@ -66,7 +66,7 @@ export default function V52MobileHero({navigate,lang,menuOpen,toggleMenu,toggleL
    <section ref={sectionRef} className="v52-hero-surface" aria-label="XDPLAY mobile game studio">
      <header className="v52-header">
        <button className="v52-logo-button" onClick={()=>navigate("/")} aria-label="XDPLAY homepage">
-         <img src="/assets/xdplay-logo.svg" alt="XDPLAY" width={440} height={232}/>
+         <img src="/assets/xdplay-logo-locked.webp" alt="XDPLAY" width={2172} height={724} style={{filter:"none"}}/>
        </button>
        <div className="v52-header-controls">
          <button className="v52-language-button" onClick={toggleLanguage} aria-label={t("Switch language","Ganti bahasa")}><Globe2 size={16}/>{lang}</button>
