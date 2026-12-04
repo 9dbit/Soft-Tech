@@ -357,7 +357,7 @@ export default function Portal() {
       {mobileMenu && <button className="mobile-backdrop" aria-label="Close navigation" onClick={() => setMobileMenu(false)}/>}
       <aside id="v52-site-navigation" className={"side-panel " + (mobileMenu ? "side-open" : "")}>
         <button className="brand-logo" onClick={() => navigate("/")} aria-label="XDPLAY homepage">
-          <img src="/assets/xdplay-logo.svg" alt="XDPLAY"/><span>INDEPENDENT GAME STUDIO</span>
+          <img src="/assets/xdplay-logo-locked.webp" alt="XDPLAY"/><span>INDEPENDENT GAME STUDIO</span>
         </button>
         <div className="side-divider"/>
         <div className="side-navigation"><span className="side-caption">NAVIGATION / 001</span>
@@ -376,7 +376,7 @@ export default function Portal() {
         <header className="top-header">
           <div className="header-left">
             
-            <button className="top-brand" onClick={() => navigate("/")} aria-label="XDPLAY homepage"><img src="/assets/xdplay-logo.svg" alt="XDPLAY" /></button>
+            <button className="top-brand" onClick={() => navigate("/")} aria-label="XDPLAY homepage"><img src="/assets/xdplay-logo-locked.webp" alt="XDPLAY" /></button>
             <div className="header-breadcrumb"><span>STUDIO</span><ChevronRight size={13}/><strong>{game?.name || ({home:"DISCOVER",games:"OUR GAMES",company:"COMPANY",technology:"TECHNOLOGY",partners:"PARTNERSHIPS",contact:"CONTACT"} as Record<string,string>)[section] || "DISCOVER"}</strong></div>
           </div>
           <nav className="desktop-nav" aria-label="Main navigation">

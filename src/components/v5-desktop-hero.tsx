@@ -113,7 +113,7 @@ export default function V5DesktopHero({ navigate, lang }: {
       <div className="v5-stage" ref={stageRef} onPointerMove={handlePointer} onPointerLeave={handleLeave}>
         <header className="v5-header">
           <button className="v5-brand" onClick={() => navigate("/")} aria-label="XDPLAY homepage">
-            <img src="/assets/xdplay-logo.svg" alt="XDPLAY official neon logo" />
+            <img src="/assets/xdplay-logo-locked.webp" alt="XDPLAY official neon logo" />
           </button>
           <nav className="v5-navigation" aria-label="Main navigation">
             <button className="v5-current" onClick={() => navigate("/")}>{t("Home","Beranda")}</button>
