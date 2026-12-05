@@ -79,6 +79,7 @@ export class ReferenceWallet {
   this.transaction(()=>{
    const fields=new Set(this.all('PRAGMA table_info(transactions)').map(column=>column.name));
    if(!fields.has('game_id'))this.db.exec('ALTER TABLE transactions ADD COLUMN game_id TEXT');
+   if(!fields.has('original_transaction_id'))this.db.exec('ALTER TABLE transactions ADD COLUMN original_transaction_id TEXT');
    if(!fields.has('session_id'))this.db.exec('ALTER TABLE transactions ADD COLUMN session_id TEXT');
   });
   if(!this.get('SELECT 1 FROM identity'))this.run('INSERT INTO identity VALUES(1,?,?,?,?,?)',environment,deploymentId,audience,this.seal('wallet-key-check'),clock());
@@ -170,12 +171,14 @@ export class ReferenceWallet {
    else {
     const debit=this.get("SELECT * FROM transactions WHERE operator_id=? AND round_id=? AND action='debit' AND status='applied'",op.id,round);
     if(!debit||debit.player_ref!==player)fail(409,'DEBIT_NOT_FOUND');
+    const originalDebitHash=hash(JSON.stringify({action:'debit',player,round,session,game,amount_minor:JSON.parse(debit.receipt_json).amount_minor,original:null}));
+    if((debit.session_id && debit.session_id!==session)||(debit.game_id && debit.game_id!==game)||debit.payload_hash!==originalDebitHash)fail(409,'DEBIT_CONTEXT_MISMATCH');
     const other=action==='credit'?'reversal':'credit';if(this.get('SELECT 1 FROM transactions WHERE operator_id=? AND round_id=? AND action=? AND status=?',op.id,round,other,'applied'))fail(409,'ROUND_ALREADY_CLOSED');
     if(action==='reversal'&&(p.original_transaction_id!==debit.id||JSON.parse(debit.receipt_json).amount_minor!==String(n)))fail(409,'REVERSAL_MISMATCH');
     if(!reason)balance+=n;if(balance>10n**24n)fail(422,'BALANCE_LIMIT');
    }
    const receipt={...common,transaction_id:txid,status:reason?'rejected':'applied',amount_minor:String(n),balance_minor:String(balance),...(reason?{reason}:{} )};
-   this.run('INSERT INTO transactions(operator_id,id,action,player_ref,round_id,payload_hash,status,receipt_json,created_at,game_id,session_id) VALUES(?,?,?,?,?,?,?,?,?,?,?)',op.id,txid,action,player,round,fingerprint,receipt.status,JSON.stringify(receipt),this.clock(),game,session);
+   this.run('INSERT INTO transactions(operator_id,id,action,player_ref,round_id,payload_hash,status,receipt_json,created_at,game_id,session_id,original_transaction_id) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)',op.id,txid,action,player,round,fingerprint,receipt.status,JSON.stringify(receipt),this.clock(),game,session,action==='reversal'?p.original_transaction_id:null);
    if(!reason){this.run('UPDATE accounts SET balance_minor=? WHERE operator_id=? AND player_ref=?',String(balance),op.id,player);this.run('INSERT INTO ledger(operator_id,player_ref,transaction_id,kind,amount_minor,balance_minor,created_at) VALUES(?,?,?,?,?,?,?)',op.id,player,txid,action,String(action==='debit'?-n:n),String(balance),this.clock());}
    this.audit('wallet.'+receipt.status,op.id,{transaction_id:txid,action,amount_minor:String(n)});return receipt;
   });

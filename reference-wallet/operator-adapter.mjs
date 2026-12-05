@@ -6,29 +6,37 @@ const hash = value => createHash('sha256').update(value).digest();
 const reject = (status,code) => { throw new WalletFault(status,code); };
 
 // Server-to-server only. The caller must authenticate the viewer before forwarding its opaque player reference.
-export function createSandboxAdapter(env, client) {
+export function createSandboxAdapter(env, client, credentials, zone) {
   if (!env.WETUBE_ADAPTER_TOKEN) return null;
   if (env.WALLET_ENVIRONMENT !== 'sandbox' || env.WALLET_TEST_CONTROL_ENABLED === 'true' || env.WETUBE_ADAPTER_TOKEN.length < 40 ||
       !env.XDPLAY_OPERATOR_ID || env.XDPLAY_OPERATOR_ID !== env.WALLET_PILOT_OPERATOR_ID || !env.WALLET_PILOT_PLAYER_REF) throw Error('Invalid operator sandbox configuration');
   const returnUrl = new URL(env.WETUBE_GAME_ZONE_URL);
   if (returnUrl.protocol !== 'https:' || returnUrl.username || returnUrl.password || returnUrl.hash || returnUrl.search) throw Error('Invalid operator return URL');
-  const api = client ?? createOperatorClient({origin:env.XDPLAY_CORE_ORIGIN,keyId:env.XDPLAY_KEY_ID,secret:env.XDPLAY_CLIENT_SECRET,environment:'sandbox',audience:env.XDPLAY_AUDIENCE});
+  const api = () => client ?? credentials?.current() ?? createOperatorClient({origin:env.XDPLAY_CORE_ORIGIN,keyId:env.XDPLAY_KEY_ID,secret:env.XDPLAY_CLIENT_SECRET,environment:'sandbox',audience:env.XDPLAY_AUDIENCE});
+  async function availableGames(sessionClient) {
+    const {games} = await sessionClient.games();
+    return games.filter(game => game.enabled && !game.maintenance && game.operator_mode === 'sandbox' &&
+      (!zone || (zone.visible(game.id) && game.adapter_verified === true && game.health === 'ok')));
+  }
   const expected = hash('Bearer '+env.WETUBE_ADAPTER_TOKEN);
   return {
     authorize(header) { if (typeof header !== 'string' || !timingSafeEqual(hash(header),expected)) reject(401,'OPERATOR_BACKEND_AUTH_REQUIRED'); },
-    async games() { const {games} = await api.games(); return games.filter(g=>g.enabled && !g.maintenance && g.operator_mode === 'sandbox'); },
+    games() { return availableGames(api()); },
     async launch(input, actionId) {
-      if (input.player_ref !== env.WALLET_PILOT_PLAYER_REF || Object.keys(input).some(k=>!['game_id','player_ref'].includes(k))) reject(403,'PILOT_PLAYER_REQUIRED');
+      if (input.player_ref !== env.WALLET_PILOT_PLAYER_REF || Object.keys(input).some(k=>!['game_id','player_ref','login_id'].includes(k))) reject(403,'PILOT_PLAYER_REQUIRED');
       if (typeof actionId !== 'string' || !/^[\x21-\x7e]{8,100}$/.test(actionId)) reject(422,'IDEMPOTENCY_KEY_REQUIRED');
-      const available = await this.games(); const game = available.find(g=>g.id === input.game_id);
+      const sessionClient = api();
+      const available = await availableGames(sessionClient); const game = available.find(g=>g.id === input.game_id);
       if (!game) reject(403,'GAME_UNAVAILABLE');
-      const result = await api.launch({game_id:game.id,player_ref:input.player_ref,return_url:returnUrl.href},{idempotencyKey:actionId});
+      if(zone) await zone.beginLaunch(input.player_ref,game.id,actionId,returnUrl.href,input.login_id);
+      const result = await sessionClient.launch({game_id:game.id,player_ref:input.player_ref,return_url:returnUrl.href},{idempotencyKey:actionId});
       const launch = new URL(result.launch_url);
       if (result.operator_id !== env.XDPLAY_OPERATOR_ID || result.game_id !== game.id || launch.protocol !== 'https:' || launch.origin !== game.origin ||
           launch.pathname !== game.play_path || launch.username || launch.password || launch.search || !/^#softtech_launch=[A-Za-z0-9_-]+$/.test(launch.hash)) reject(502,'UNEXPECTED_PROVIDER_LAUNCH');
+      if(zone && !await zone.track(input.player_ref,result.session_id,actionId)) reject(409,'SESSION_REVOKED');
       return result;
     },
-    invoiceBasis(input) { return api.invoiceBasis(input); },
-    schema() { return api.schema(); }
+    invoiceBasis(input) { return api().invoiceBasis(input); },
+    schema() { return api().schema(); }
   };
 }

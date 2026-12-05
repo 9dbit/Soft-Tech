@@ -2,6 +2,8 @@ import http from 'node:http';
 import {randomUUID} from 'node:crypto';
 import {pathToFileURL} from 'node:url';
 import {ReferenceWallet,WalletFault} from './wallet.mjs';
+import {createGameZone} from './game-zone.mjs';
+import {createCredentialStore} from './operator-credentials.mjs';
 import {createSandboxAdapter} from './operator-adapter.mjs';
 import {platformHealth} from './native-volume.mjs';
 const bodyLimit=65536;
@@ -17,15 +19,44 @@ export function createWalletServer({env=process.env,clock=Date.now}={}){
     player_ref:env.WALLET_PILOT_PLAYER_REF,opening_minor:env.WALLET_PILOT_OPENING_MINOR});
   }catch(error){wallet.close();throw error;}
  }
- const adapter=createSandboxAdapter(env);
+ const credentials=env.WETUBE_ADAPTER_TOKEN ? createCredentialStore(env,wallet) : null;
+ const zone=credentials ? createGameZone(wallet,credentials,env) : null;
+ const adapter=createSandboxAdapter(env,undefined,credentials,zone);
  const server=http.createServer(async(req,res)=>{
   try{
    const u=new URL(req.url,'http://wallet'),pathname=u.pathname;
    if(req.method==='GET'&&pathname==='/health'){const volume=platformHealth(env);send(res,200,{ok:true,service:'softtech-reference-wallet',classification:'internal-test-reference',production_enabled:false,identity:wallet.identity,platform_deployment_id:volume.platform_deployment_id,persistent_volume:volume.native_volume,source_commit:env.RAILWAY_GIT_COMMIT_SHA||env.SOURCE_COMMIT||null,process_boot_id:processBootId,uptime_seconds:Math.floor(process.uptime()),memory_rss_bytes:process.memoryUsage().rss,cpu_usage_microseconds:process.cpuUsage(),durable_journal:wallet.journal.status(),sqlite_writes:wallet.writeMetrics});return;}
    if(u.search)throw new WalletFault(400,'QUERY_NOT_ALLOWED');
    const ip=req.socket.remoteAddress||'unknown',now=clock(),bucket=rate.get(ip)||{t:now,n:0};if(now-bucket.t>60000){bucket.t=now;bucket.n=0;}bucket.n++;rate.set(ip,bucket);if(rate.size>10000)for(const [k,v]of rate)if(now-v.t>60000)rate.delete(k);if(bucket.n>120000)throw new WalletFault(429,'RATE_LIMITED');
+   if (zone && pathname.startsWith('/integration/workspace/')) {
+    credentials.authorize(req.headers.authorization);
+    const actor=req.headers['x-wetube-actor'];
+    if(req.method!=='POST') throw new WalletFault(405,'METHOD_NOT_ALLOWED');
+    const data=json(await body(req));
+    if(pathname==='/integration/workspace/access') {send(res,200,zone.access(actor));return;}
+    if(pathname==='/integration/workspace/read') {
+     const report=await zone.read(actor,data.view,data.filters??{});
+     if(data.export===true) await zone.exported(actor,data.view);
+     send(res,200,report);return;
+    }
+    if(pathname==='/integration/workspace/change') {send(res,200,await zone.change(actor,data.action,data.input??{}));return;}
+    throw new WalletFault(404,'NOT_FOUND');
+   }
+   if (credentials && ['/integration/credentials', '/integration/credentials/test'].includes(pathname)) {
+    credentials.authorize(req.headers.authorization);
+    const actor=req.headers['x-wetube-actor'];zone.requireConnection(actor);
+    if (req.method === 'GET' && pathname === '/integration/credentials') {send(res,200,credentials.status());return;}
+    const persist = req.method === 'PUT' && pathname === '/integration/credentials';
+    if (!persist && !(req.method === 'POST' && pathname === '/integration/credentials/test')) throw new WalletFault(405,'METHOD_NOT_ALLOWED');
+    send(res,200,await credentials.apply({...json(await body(req)),actor},persist));return;
+   }
    if(adapter && pathname.startsWith('/operator/')){
     adapter.authorize(req.headers.authorization);
+    if(req.method==='POST' && pathname==='/operator/bind-viewer'){send(res,200,await zone.bindViewer(json(await body(req))));return;}
+    if(req.method==='POST' && pathname==='/operator/logout'){
+     const p=json(await body(req)),result=await zone.revokeViewer(p.player_ref,p.login_id);
+     send(res,result.pending?202:200,result);return;
+    }
     if(req.method==='GET' && pathname==='/operator/games'){send(res,200,{games:(await adapter.games()).map(g=>({id:g.id,name:g.name}))});return;}
     if(req.method==='POST' && pathname==='/operator/launch'){const launch=await adapter.launch(json(await body(req)),req.headers['idempotency-key']);send(res,200,launch);return;}
     throw new WalletFault(404,'NOT_FOUND');
@@ -65,6 +96,8 @@ export function createWalletServer({env=process.env,clock=Date.now}={}){
   }catch(e){if(!res.destroyed)send(res,e instanceof WalletFault?e.status:500,{error:e instanceof WalletFault?e.code:'INTERNAL_ERROR'});}
  });
  server.headersTimeout=10000;server.requestTimeout=15000;server.keepAliveTimeout=5000;
- server.on('close',()=>wallet.close());return {server,wallet};
+ const recovery=zone?setInterval(()=>{void zone.recoverRevocations().catch(()=>{});},30000):null;
+ recovery?.unref();
+ server.on('close',()=>{if(recovery)clearInterval(recovery);wallet.close();});return {server,wallet};
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){const {server}=createWalletServer();server.listen(Number(process.env.PORT||8080),'0.0.0.0',()=>console.log('reference-wallet.ready',JSON.stringify({environment:process.env.WALLET_ENVIRONMENT,production_enabled:false})));for(const sig of ['SIGTERM','SIGINT'])process.on(sig,()=>server.close(()=>process.exit(0)));}
