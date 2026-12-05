@@ -107,6 +107,7 @@ export function createOperatorClient({origin, keyId, secret, environment, audien
 
   return Object.freeze({
     games: () => call('/v1/games'),
+    schema: () => call('/v1/openapi.json'),
     launch: (input, {idempotencyKey} = {}) => {
       if (!input || typeof input !== 'object' || Array.isArray(input) || Object.keys(input).some(key => !['game_id', 'player_ref', 'currency', 'return_url'].includes(key)) ||
           !text(input.game_id) || !text(input.player_ref) || input.currency !== undefined && !text(input.currency, 12) || input.return_url !== undefined && !text(input.return_url, 8000)) invalid('INVALID_LAUNCH');

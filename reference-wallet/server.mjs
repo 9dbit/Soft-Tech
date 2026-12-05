@@ -2,6 +2,7 @@ import http from 'node:http';
 import {randomUUID} from 'node:crypto';
 import {pathToFileURL} from 'node:url';
 import {ReferenceWallet,WalletFault} from './wallet.mjs';
+import {createSandboxAdapter} from './operator-adapter.mjs';
 import {platformHealth} from './native-volume.mjs';
 const bodyLimit=65536;
 async function body(req){let size=0;const parts=[];for await(const chunk of req){size+=chunk.length;if(size>bodyLimit)throw new WalletFault(413,'BODY_TOO_LARGE');parts.push(chunk);}return Buffer.concat(parts).toString('utf8');}
@@ -16,14 +17,23 @@ export function createWalletServer({env=process.env,clock=Date.now}={}){
     player_ref:env.WALLET_PILOT_PLAYER_REF,opening_minor:env.WALLET_PILOT_OPENING_MINOR});
   }catch(error){wallet.close();throw error;}
  }
+ const adapter=createSandboxAdapter(env);
  const server=http.createServer(async(req,res)=>{
   try{
    const u=new URL(req.url,'http://wallet'),pathname=u.pathname;
    if(req.method==='GET'&&pathname==='/health'){const volume=platformHealth(env);send(res,200,{ok:true,service:'softtech-reference-wallet',classification:'internal-test-reference',production_enabled:false,identity:wallet.identity,platform_deployment_id:volume.platform_deployment_id,persistent_volume:volume.native_volume,source_commit:env.RAILWAY_GIT_COMMIT_SHA||env.SOURCE_COMMIT||null,process_boot_id:processBootId,uptime_seconds:Math.floor(process.uptime()),memory_rss_bytes:process.memoryUsage().rss,cpu_usage_microseconds:process.cpuUsage(),durable_journal:wallet.journal.status(),sqlite_writes:wallet.writeMetrics});return;}
    if(u.search)throw new WalletFault(400,'QUERY_NOT_ALLOWED');
    const ip=req.socket.remoteAddress||'unknown',now=clock(),bucket=rate.get(ip)||{t:now,n:0};if(now-bucket.t>60000){bucket.t=now;bucket.n=0;}bucket.n++;rate.set(ip,bucket);if(rate.size>10000)for(const [k,v]of rate)if(now-v.t>60000)rate.delete(k);if(bucket.n>120000)throw new WalletFault(429,'RATE_LIMITED');
+   if(adapter && pathname.startsWith('/operator/')){
+    adapter.authorize(req.headers.authorization);
+    if(req.method==='GET' && pathname==='/operator/games'){send(res,200,{games:(await adapter.games()).map(g=>({id:g.id,name:g.name}))});return;}
+    if(req.method==='POST' && pathname==='/operator/launch'){const launch=await adapter.launch(json(await body(req)),req.headers['idempotency-key']);send(res,200,launch);return;}
+    throw new WalletFault(404,'NOT_FOUND');
+   }
    if(pathname.startsWith('/admin/')){
     wallet.admin(String(req.headers.authorization||'').replace(/^Bearer /,''));
+    if(adapter && req.method==='GET' && pathname==='/admin/provider-schema'){send(res,200,await adapter.schema());return;}
+    if(adapter && req.method==='POST' && pathname==='/admin/invoice-basis'){send(res,200,await adapter.invoiceBasis(json(await body(req))));return;}
     if(req.method==='GET'&&/^\/admin\/operators\/[^/]+\/report$/.test(pathname)){send(res,200,wallet.report(decodeURIComponent(pathname.split('/')[3])));return;}
     if(req.method!=='POST')throw new WalletFault(405,'METHOD_NOT_ALLOWED');const p=json(await body(req));
     if(pathname==='/admin/operators'){send(res,201,await wallet.durable(()=>wallet.register(p)));return;}
