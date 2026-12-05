@@ -122,6 +122,12 @@ export function createOperatorClient({origin, keyId, secret, environment, audien
     round: id => call('/v1/rounds/' + resourceId(id, 'rd')),
     transactions: options => call('/v1/transactions' + page(options)),
     reconciliation: () => call('/v1/reconciliation'),
+    invoiceBasis: ({from, to, offset = 0} = {}) => {
+      if (!iso(from) || !iso(to)) invalid('INVALID_USAGE_PERIOD');
+      if (!Number.isSafeInteger(offset) || offset < 0 || offset > 10000) invalid('INVALID_USAGE_DETAIL');
+      const query = new URLSearchParams({from, to, detail: 'rounds', offset: String(offset)});
+      return call('/v1/usage?' + query, {bind: true});
+    },
     usage: ({from, to} = {}) => {
       if (!iso(from) || !iso(to)) invalid('INVALID_USAGE_PERIOD');
       return call('/v1/usage?' + new URLSearchParams({from, to}), {bind: true});

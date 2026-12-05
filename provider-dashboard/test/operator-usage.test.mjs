@@ -128,3 +128,26 @@ test('a report beyond the explicit round cap fails and requests a smaller period
   f.time(BASE + 300);
   assert.throws(() => f.usage(a), code('USAGE_PERIOD_TOO_LARGE'));
 });
+
+
+test('invoice detail pages capture a single stable closed-period basis', async t => {
+  const f = fixture(t), op = f.op('Invoice detail');
+  f.time(BASE + 100);
+  for (let i = 0; i < 101; i++) await f.round(op, {stake:'5', payout:'7'});
+  f.time(BASE + 300);
+  const period = {from:iso(BASE), to:iso(BASE + 300), detail:'rounds'};
+  const first = f.core.usage(op.id, period);
+  const last = f.core.usage(op.id, {...period, offset:first.evidence.next_offset});
+  assert.equal(first.evidence.total, 101);
+  assert.equal(first.evidence.next_offset, 100);
+  assert.equal(last.evidence.next_offset, null);
+  assert.equal(first.evidence.digest, last.evidence.digest);
+  const ids = [...first.evidence.rounds, ...last.evidence.rounds].map(r => r.round_id);
+  assert.equal(new Set(ids).size, 101);
+  assert.equal(first.totals.coin_played_minor, '505');
+  assert.equal(first.totals.payout_minor, '707');
+  assert.equal(first.totals.draft_fee_minor, '101');
+  f.time(BASE + 400);
+  await f.round(op);
+  assert.equal(f.core.usage(op.id, period).evidence.digest, first.evidence.digest);
+});

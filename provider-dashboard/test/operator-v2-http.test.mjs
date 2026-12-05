@@ -124,6 +124,25 @@ test('real HTTP HMAC v2 launches, settles and reconciles all five Core games wit
     assert.equal(usage.commercial_invoice_eligible, false);
     assert.equal(usage.games.length, 5);
     assert.deepEqual(usage.totals, {settled_rounds: 5, coin_played_minor: '2500', payout_minor: '500', draft_fee_minor: '500'});
+    const detail = await clientA.invoiceBasis(Object.fromEntries(period));
+    assert.deepEqual(detail.totals, usage.totals);
+    assert.equal(detail.evidence.total, 5);
+    assert.equal(detail.evidence.next_offset, null);
+    assert.equal(detail.evidence.rounds.length, 5);
+    const entries = (await clientA.transactions({limit: 200})).data;
+    for (const line of detail.evidence.rounds) {
+      const debit = entries.find(e => e.reference === line.reserve_reference);
+      const credit = entries.find(e => e.reference === line.settlement_reference);
+      assert.equal(debit.amount_minor, '-' + line.stake_minor);
+      assert.equal(credit.amount_minor, line.payout_minor);
+      assert.equal(debit.round_id, line.round_id);
+      assert.equal(credit.session_id, line.session_id);
+    }
+    const repeat = await clientA.invoiceBasis(Object.fromEntries(period));
+    assert.equal(repeat.evidence.digest, detail.evidence.digest);
+    const foreign = await clientB.invoiceBasis(Object.fromEntries(period));
+    assert.equal(foreign.evidence.total, 0);
+    assert.notEqual(foreign.evidence.digest, detail.evidence.digest);
     const otherUsage = await clientB.usage(Object.fromEntries(period));
     assert.equal(otherUsage.totals.settled_rounds, 0);
     assert.equal((await fetch(origin + '/v1/usage', signed('/v1/usage', a.credential))).status, 422);

@@ -6,6 +6,7 @@ import {walletTransportStatus} from './lib/wallet.mjs';
 import {startOffsiteBackup} from './lib/offsite-backup.mjs';
 import {backupReadiness} from './lib/backup-readiness.mjs';
 import {Fault,fail,random,sha,equal,json} from './lib/security.mjs';
+import {usageQuery} from './lib/operator-usage.mjs';
 import {spec,developerHTML,signingExample} from './lib/docs.mjs';
 import {StaffAuth} from './lib/staff-auth.mjs';
 import {requireStaff} from './lib/staff-policy.mjs';
@@ -60,7 +61,11 @@ async function handleRequest(req,res,phaseLease){
    if(m){core.requireScope(p,m[2]?'sessions:write':'reports:read');if(m[2]&&method==='POST'){send(res,200,core.revoke(op.id,m[1],'operator:'+op.id));return;}if(!m[2]&&method==='GET'){send(res,200,core.sessionView(core.session(m[1],op.id)));return;}}
    m=path.match(/^\/v1\/rounds\/(rd_[\w-]+)$/);if(m&&method==='GET'){core.requireScope(p,'reports:read');send(res,200,core.round(m[1],op.id));return;}
    if(method==='GET'&&['/v1/sessions','/v1/transactions'].includes(path)){core.requireScope(p,'reports:read');const result=core.reports(op.id,{limit:u.searchParams.get('limit'),offset:u.searchParams.get('offset')});send(res,200,{data:path.endsWith('sessions')?result.sessions:result.transactions,pagination:result.pagination});return;}
-   if(path==='/v1/usage'&&method==='GET'){core.requireScope(p,'reports:read');if([...u.searchParams.keys()].some(k=>!['from','to'].includes(k))||u.searchParams.getAll('from').length!==1||u.searchParams.getAll('to').length!==1)fail(422,'INVALID_USAGE_PERIOD');send(res,200,core.usage(op.id,{from:u.searchParams.get('from'),to:u.searchParams.get('to')}));return;}
+   if(path==='/v1/usage'&&method==='GET'){
+    core.requireScope(p,'reports:read');
+    send(res,200,core.usage(op.id,usageQuery(u.searchParams)));
+    return;
+   }
    if(path==='/v1/reconciliation'&&method==='GET'){core.requireScope(p,'reports:read');send(res,200,core.reconciliation(op.id,'operator:'+op.id,false));return;}
    if(path==='/v1/openapi.json'&&method==='GET'){core.requireScope(p,'reports:read');send(res,200,spec());return;}
    fail(404,'NOT_FOUND');
