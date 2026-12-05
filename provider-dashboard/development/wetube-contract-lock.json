@@ -21,5 +21,13 @@
   "provider_release_authority": "XDPLAY owner",
   "coin_issuer": "WeTube",
   "coins_used_for": "gameplay access",
-  "xdplay_grants_player_rewards": false
+  "xdplay_grants_player_rewards": false,
+  "pilot_candidate": {
+    "name": "UNO Classic",
+    "selection": "owner_confirmed",
+    "native_repository": "9dbit/uno-luck",
+    "inspected_native_commit": "61a49abcf0a6994e27df796e1b3ee57423dd37c6",
+    "qualified_build": null
+  },
+  "wetube_build_status": "WAITING_FOR_GATEWAY_AGREEMENT_AND_CLASSIC_INTERFACE"
 }
