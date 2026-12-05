@@ -1,4 +1,10 @@
-# XDPLAY operator integration contract — Beta 02
+# XDPLAY × WeTube — kontrak sandbox UNO LUCK
+
+Keputusan pemilik pada 5 Desember 2026 menetapkan UNO LUCK (`uno-luck`) sebagai pilot, XDPLAY sebagai pemilik gateway, serta WeTube sebagai pemilik wallet pemain. Reserve dan settlement wajib dicatat untuk rekonsiliasi dasar invoice dari XDPLAY ke WeTube. Prosedur operator dan status kualifikasi terbaru tersedia di `WETUBE-Prompt-Integrasi-Sandbox.md` dan `wetube-contract-lock.json`.
+
+Core sandbox telah terpasang di Railway pada commit `0bf53b020b6fb19ee2f53af9226c10f8d48cd625`, deployment `432eb4e3-2b67-4a4e-855f-5d0a13cfbf29`. Runtime UNO LUCK memakai native entry `/`, commit `61a49abcf0a6994e27df796e1b3ee57423dd37c6`. Gunakan URL hasil launch. Domain khusus WeTube bersifat opsional. Kredensial Web dan tanda tangan tetap ditangani server.
+
+## Kontrak API provider
 
 WeTube is the target first operator. This document describes the protected
 nonredeemable sandbox contract and the Node backend SDK. It is an engineering
@@ -222,6 +228,8 @@ synthetic `createGameDisplay` path retains its local-fixture requirement.
 exactly one `from` and `to`, each canonical UTC ISO with milliseconds, such as
 `2026-12-01T12:00:00.000Z`. The interval is inclusive from and exclusive to,
 maximum 31 days, with no future `to`. Sign the URL-encoded query exactly as sent.
+
+With `detail=rounds` and optional `offset`, this endpoint includes up to 100 rounds per page, a digest over all matching rounds and identifiers for both wallet transactions on each round. The backend SDK provides `invoiceBasis({from,to,offset})`. Follow `evidence.next_offset` through null and require consistent period, currency, deployment, count and digest before comparing with an independent operator export. The export must include the reserve for every round settled during the period, even when the reserve predates the period. Sandbox draft totals are read-time observations.
 
 The time basis is Core settlement completion (`round.finished_at`). A round begun
 before `to` but completed at or after `to` belongs to the later completion period.
