@@ -1,4 +1,134 @@
-# XDPLAY operator integration contract — Beta 02
+# WeTube × XDPLAY shared integration handoff
+
+**5 December 2026 · X01 audit · joint qualification BLOCKED.** This revision records the provider source/deployment baseline and the operator findings. The branded player and eligible game list await joint approval. For this integration the scope below takes precedence over the broader Beta 02 reference retained at the end. No wallet onboarding, paid balances, stakes (including test wagers), purchases, prizes, settlement or production activation are in scope.
+
+## Contract pin
+
+```json
+{
+  "provider_repository": "9dbit/XDPLAY",
+  "provider_commit": "9a962b28fe4983c9c2858b850372285abdeca7a7",
+  "core_railway_deployment": "96dd4953-e8ce-48c2-aa8b-57e5db5f977d",
+  "api_prefix": "/v1",
+  "api_info_version": "1.1.0",
+  "openapi": "3.1.0",
+  "signature_version": 2,
+  "schema_generator": "provider-dashboard/lib/docs.mjs#spec",
+  "schema_generator_git_blob": "ab8980a927c8ba3a1109c90163fc436e7c3a201a",
+  "catalog_git_blob": "da612bf87dbaf48bab9ece8e8fe448b59a94ae43",
+  "operator_sdk_git_blob": "f9a6a7b93783f4e9167929f9e3f9c08af3646854",
+  "source_schema_sha256_sorted_json": "b6c728d8dab09c274c366f1c18b5b59cd8b97f877284c2dbd7992323905e745e",
+  "authenticated_deployed_schema_sha256": null,
+  "approved_player_origin": null,
+  "approved_return_url": null,
+  "approved_game_ids": [],
+  "gateway_owner_agreed": null,
+  "contract_delta_approved": false,
+  "qualification": "BLOCKED"
+}
+```
+
+Source generator and catalog were retrieved at this commit and checked against Git blob IDs. Runner and Core use different source commits. The immutable deployment identifier in this table is Railway metadata. HMAC audience must come from the sandbox issuer and be matched against Core's application identity. The authenticated `GET /v1/openapi.json` needs `reports:read`. The live document has not been read with an issued WeTube identity. The source advertises ten paths, with descriptive rather than fully typed success responses for several operations. Validate response semantics against the same-revision handlers, SDK and a signed sandbox response. Local `/contract/v2/*` examples use a separate fixture protocol.
+
+Both teams pin this exact handoff by its Git commit, alongside the provider commit above. Reject release if the source tuple, authenticated schema, deployment, approved game build, route or ownership record changes without review by both projects. Hash the parsed JSON in Node with arrays in original order, object keys sorted recursively by JS default sort and UTF-8 compact serialization. A missing value for deployed schema, grants, origin, return or gateway agreement blocks qualification. A changed deployment requires a new comparison even when the schema digest matches. This is a release rule; automated enforcement and counterpart adoption still require evidence.
+
+```js
+// From provider-dashboard at the pinned Core commit, using Node 24, in an ES module.
+// For the deployed comparison pass the parsed body of an authorized GET to digest.
+import { createHash } from 'node:crypto';
+import { spec } from './lib/docs.mjs';
+const sorted = value => {
+  if (Array.isArray(value)) return value.map(sorted);
+  if (value === null || typeof value !== 'object') return value;
+  return Object.fromEntries(Object.keys(value).sort().map(key => [key, sorted(value[key])]));
+};
+const digest = document => createHash('sha256').update(JSON.stringify(sorted(document))).digest('hex');
+if (digest(spec()) !== 'b6c728d8dab09c274c366f1c18b5b59cd8b97f877284c2dbd7992323905e745e') {
+  throw new Error('Provider source schema differs from the reviewed baseline');
+}
+```
+
+## Runtime and repository evidence
+
+Railway project XDPLAY-Operator-Integration `958c531b-3c87-481a-aed2-f2e40376131c`, environment integration `7f1c2df3-7fc8-418f-a751-4683be849c01`. All eight listed deployments reported SUCCESS. Legend Ball and Gachamon also had staged changes; those changes are outside this snapshot. The Core service host is `core-integration.up.railway.app`. This identifies deployed infrastructure; WeTube's approved endpoint, operator ID and credential audience are pending onboarding. No custom domain was listed on any of these eight services. DNS ownership, certificate status and paths at the proposed player host are unverified.
+
+| Service | GitHub repository | Deployed source | Railway deployment |
+| --- | --- | --- | --- |
+| operator-qualification | 9dbit/XDPLAY | `26a04db40204787caa7b5b03508a5a0d968051dc` | `8176cc06-5228-4089-b9eb-8db56afae584` |
+| mahjong | 9dbit/Mahjong-legend | `776d35cc5f3006fe2ab91d41ed2192dc3bd64782` | `4d9dca27-cda7-4162-8e25-e6a46d233e3a` |
+| skygate | 9dbit/Skygate | `c934b4841f7c75175be98449ccb45cb4a150c7c6` | `45de55fa-3d91-483d-8130-8143dce66db3` |
+| gachamon | 9dbit/gachamon | `ca24b8e1dd292c267151dc5d4305225e0ec7e27b` | `3e89eef2-ba33-42b4-8644-db262a888669` |
+| core | 9dbit/XDPLAY | `9a962b28fe4983c9c2858b850372285abdeca7a7` | `96dd4953-e8ce-48c2-aa8b-57e5db5f977d` |
+| uno | 9dbit/uno-luck | `61a49abcf0a6994e27df796e1b3ee57423dd37c6` | `55204328-b2dc-4449-9a4f-ce8f36a3e3ba` |
+| legendball | 9dbit/Legend-Ball-X1000 | `46b5819a3f7d6e047005caad638437c048b218b3` | `13cdb39d-a7f5-4c75-8e02-6857ee25958f` |
+| reference-wallet | 9dbit/XDPLAY | `9a962b28fe4983c9c2858b850372285abdeca7a7` | `bde9d4aa-cf92-4bd6-b16a-3f6a635c74be` |
+
+WeTube GitLab group `pt-drama-kreasi-indonesia/wetube`. In `web` main `fc23e70c021440d00803e10e324f132e150a703a`, `app/(site)/game/page.tsx` renders the existing Game Zone. `lib/games/xdplay.ts` holds four display cards. Both the card and Continue anchors in `components/games/game-zone.tsx` open external demo URLs with `target="_blank"`. GitLab pipeline 3153957635 and external status “Workers Builds: wetube-web” succeeded for this SHA, Cloudflare build `c9407ede-e62e-43b4-b1e2-3980ad241c82`. This proves the web build only. Web development was `8124142fad0d94b60b5cc39b6f783d0fee195096`; the inspected development tree did not contain the main Game Zone paths. Confirm the integration base before editing the operator. Backend main `0cd987fa71eb261cf33392d0ded01c9c0d8fc43b` and admin main `d6f191b07d0ad3fc3ac59eedbf4c7c5f6666fadc` had zero GitLab blob search matches for “xdplay”. This search does not exclude a differently named adapter. A separate Railway WeTube mobile UI deployment has no linked source SHA and supplies no operator qualification.
+
+## Capability reconciliation
+
+| Boundary | Classification | Evidence and consequence |
+| --- | --- | --- |
+| Provider Core, operator management and registry, game registry and catalog API | REUSE | Existing Core, games, operators, per-game grants/modes and return-origin settings in `lib/core.mjs` and `lib/schema.sql`. Keep these as the registration sources. |
+| Operator auth, player identity, launch, session creation/status/expiry/revocation, error handling | REUSE | `server.mjs`, `lib/operator-identity.mjs`, `sdk/operator-client.mjs`. Use the existing operator-scoped contract detailed below. Hosted WeTube enrollment pending. |
+| Provider runtime, native delivery | REUSE | Five existing services and native paths. Operator-specific host/path and free-play qualification pending. |
+| Operator-specific branded delivery | EXTEND (candidate) | Core emits `g.origin + g.play_path` plus the one-use fragment. This is per game. No compatible operator-specific gateway verified. Decide ownership and prove one game first. |
+| Provider dashboard, security and monitoring | REUSE | Existing provider dashboard, return allowlists, HMAC/scopes, health/qualification infrastructure. Any operator delivery status belongs in existing management only after a verified need. End-to-end security and browser evidence pending. |
+| Currency, wallet, usage analytics, billing, invoices, reconciliation, commercial settings | SKIP | Existing Core schema/wallet and development commercial/reporting modules are outside free branded delivery. No changes or connections required. Production/commercial readiness is outside this review. |
+| WeTube portal, authentication, catalog presentation, operator admin | REUSE | Keep existing viewer/server-side auth boundary, Game Zone, artwork and admin. Work inside the authenticated integration boundary; keep signed launch and player data out of publicly cached HTML. |
+| WeTube Play and Continue navigation | FIX | Both currently open external demo tabs. Once approved, drive both from the authenticated same-tab launch and approved return flow. |
+| WeTube provider adapter and access policy | EXTEND (conditional) | Extend existing operator backend integration only after counterpart confirms the correct module, contract pin and sandbox policy. No standalone new service or duplicate identity store is justified. |
+| New registry, dashboard, protocol, engine, commercial work | SKIP | No BUILD item has been established. Operator-wide search and joint gateway decision remain open. |
+| DNS, routing, certs and browser qualification | EXTEND (configuration only, gated) | WeTube controls DNS for its verified zone. The agreed gateway owner supplies the verified destination and routing proof. No DNS target is issued here. |
+
+## Native game inventory
+
+| Catalog ID | Provider entry | WeTube card at main | Source observation and eligibility |
+| --- | --- | --- | --- |
+| uno-luck | / | Yes | Candidate for technical inspection only. The native client stores a game-specific session ID, redeems via same-origin `/api/agency/launch`, reads `/api/agency/context` and loads root-relative `/assets/provider.css`. A slug or CNAME alone cannot qualify this runtime. |
+| mahjong-wild | / | Yes | Native client uses root-level API paths and session storage. Grant and wager-free build unverified. |
+| skygate-5000 | /play/ | Yes | Native client uses root-level agency mode endpoint. Grant and wager-free build unverified. |
+| legend-ball-x1000 | /play/ | Yes | Native mode and agency calls are root-relative. Grant and wager-free build unverified. |
+| gachamon | /spin-gacha | No | Distinct native entry and agency backend transport. Grant, client base-path compatibility and wager-free build unverified. |
+| Empire of Atlantis | No entry in pinned Core catalog | No | SKIP this qualification. An independent game build or artwork does not establish a launch grant. |
+
+**Zero games approved for this integration.** Before the first hosted launch, XDPLAY must identify one exact build and mode where gameplay cannot place a stake, debit a paid balance, pay out or issue a redeemable reward, and WeTube must confirm the operator grant and isolated account. A sandbox label or virtual currency is insufficient. Per-game assets, runtime calls, storage/cookies, service worker scope, socket usage, CSP, audio/touch, orientation and browser support remain unqualified.
+
+## Single gateway and contract differences
+
+Target journey: `https://wetubeapp.com/game` → `https://play.wetubeapp.com/{game-slug}/` → approved return to Game Zone, same tab, top-level native document, visible XDPLAY identity. The two URLs are proposed UX settings; exact sandbox portal origin and return destination require approval. Core validates a return **origin**. WeTube must supply a fixed approved destination from trusted configuration. This check is separate from authorizing the incoming player host/origin. The wire provider value `soft-tech` and fragment key `softtech_launch` are compatibility values. Validate visible branding at runtime.
+
+Gateway decision **OPEN / BLOCKED**. First ask XDPLAY to demonstrate an existing fixed-target, operator-scoped host/path binding for a single eligible game, including its root-relative API and assets and unaffected native URL. If demonstrated, choose **A**, existing XDPLAY gateway with WeTube DNS binding only. If the existing provider interface requires operator-side delivery, document that interface and jointly choose **B**, one minimal WeTube adapter serving the branded document. Do not bind a second gateway, forward arbitrary hosts, substitute the host in a signed launch URL or change a global per-game origin for all operators. No architecture selection or DNS activation has been approved.
+
+Contract delta: none approved. Confirm the existing interface can return a branded standalone launch and enforce host/return policy. If additional delivery metadata/configuration is necessary, record the exact change, optionality and old-client behavior against Core first. No new API path, field name or schema is proposed as a fact.
+
+## Qualification record and recovery
+
+| Required evidence | Current result |
+| --- | --- |
+| Provider regression (selected local suites) | 39 passed, 0 failed, 0 skipped, Node 24.22.3. Clean local test data at the Core SHA. Command below. |
+| Live unsigned request | Hekaton Staging isolated desktop Chromium on TRADEVICEPC returned `{"error":"INVALID_SIGNATURE","message":"INVALID_SIGNATURE"}` for the published Core schema URL. Snapshot job `a2c3387c-933c-49be-8d7f-5817df7ebb16`, snapshot `fa61253d-3ed7-4a63-9ebb-905a7e59c0b9`. This checks unsigned access only. |
+| Catalog, player identity, authorized access, session lifecycle | BLOCKED on an issued WeTube sandbox identity, game eligibility, verified signed schema and real operator backend. Compare allowed catalog, player isolation and stable identity; exercise create/retry, redeem, refresh, expiry, revoke and re-entry. |
+| Branded domain and standalone delivery | BLOCKED on gateway agreement, ownership/HTTPS/routing and one approved runtime. Verify 1 top-level document, exact host/path, same tab, provider identity, complete assets and runtime calls. |
+| Refresh, browser Back, exit and provider failure | BLOCKED. Verify after redemption and expiry, preserve correct account on refresh, return to the approved destination, and recover normally when provider is unavailable without leaking a token. |
+| Unauthorized origin and security review | BLOCKED. Verify rejection using an ordinary unapproved test origin, tenant isolation and secret-free logs; review host, exit and browser credential handling. An unsigned request is a separate test. |
+| Existing engine regressions, cross-browser and joint signoff | BLOCKED overall. Re-run existing provider and WeTube suites plus direct native launches, Chrome desktop, mobile Chromium and actual iPhone Safari against the same revision/build. Record build, time, device, result and sanitized evidence for each. |
+
+```sh
+cd provider-dashboard
+node --test test/operator-client.test.mjs test/operator-identity.test.mjs test/core.test.mjs test/game-display.test.mjs
+```
+
+**Counterpart actions.** XDPLAY supplies the exact approved free-game build, operator-scoped grant, deployment audience and supported delivery interface, and enables normal secret issuance through private onboarding. WeTube confirms the backend mapping, accepted contract pointer, sandbox portal/return values, DNS ownership and operator release owner. Both owners sign the same gateway decision and resolve any delta before implementation. No credentials belong in this handoff. Production requires a separate owner review.
+
+**Rollback.** This audit changes documentation only. If a future isolated pilot fails, disable the single operator/game grant for new launches using existing controls, revoke pilot sessions, restore the prior operator-specific delivery settings and web adapter revision. Revert any pilot DNS binding via the operator only if one was approved and changed. Verify ordinary portal and provider-native routes, preserve evidence, and require fresh joint qualification before enabling again.
+
+---
+
+## Existing broader Beta 02 API reference
+
+The following pre-existing provider reference is retained for wire compatibility. Its wallet, five-game and commercial instructions do not apply to this free-only branded qualification.
+
 
 WeTube is the target first operator. This document describes the protected
 nonredeemable sandbox contract and the Node backend SDK. It is an engineering
