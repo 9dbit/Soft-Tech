@@ -7,6 +7,7 @@ import {mkdtemp, rm} from 'node:fs/promises';
 import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {tmpdir} from 'node:os';
+import {checkSchema} from '../scripts/check-wetube-schema.mjs';
 import {catalog} from '../lib/catalog.mjs';
 import {createOperatorGameDisplay} from '../sdk/game-display.mjs';
 import {createOperatorClient} from '../sdk/operator-client.mjs';
@@ -73,6 +74,7 @@ test('real HTTP HMAC v2 launches, settles and reconciles all five Core games wit
       {fetchImpl: (url, options) => { const u = new URL(url); return fetch(origin + u.pathname + u.search, options); }});
     const clientA = sdk(a.credential), clientB = sdk(b.credential);
     const request = (path, body, engine) => fetch(origin + path, signed(path, engine || a.credential, {body, engine: !!engine})).then(response => json(response));
+    checkSchema(await request('/v1/openapi.json'));
     const games = await clientA.games();
     assert.deepEqual(games.games.map(game => game.id).sort(), catalog.map(game => game.id).sort());
     const unauthenticated = await fetch(origin + '/api/v4/agency-game/round-status', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: '{}'});

@@ -4,49 +4,11 @@
 
 ## Contract pin
 
-```json
-{
-  "provider_repository": "9dbit/XDPLAY",
-  "provider_commit": "9a962b28fe4983c9c2858b850372285abdeca7a7",
-  "core_railway_deployment": "96dd4953-e8ce-48c2-aa8b-57e5db5f977d",
-  "api_prefix": "/v1",
-  "api_info_version": "1.1.0",
-  "openapi": "3.1.0",
-  "signature_version": 2,
-  "schema_generator": "provider-dashboard/lib/docs.mjs#spec",
-  "schema_generator_git_blob": "ab8980a927c8ba3a1109c90163fc436e7c3a201a",
-  "catalog_git_blob": "da612bf87dbaf48bab9ece8e8fe448b59a94ae43",
-  "operator_sdk_git_blob": "f9a6a7b93783f4e9167929f9e3f9c08af3646854",
-  "source_schema_sha256_sorted_json": "b6c728d8dab09c274c366f1c18b5b59cd8b97f877284c2dbd7992323905e745e",
-  "authenticated_deployed_schema_sha256": null,
-  "approved_player_origin": null,
-  "approved_return_url": null,
-  "approved_game_ids": [],
-  "gateway_owner_agreed": null,
-  "contract_delta_approved": false,
-  "qualification": "BLOCKED"
-}
-```
+The [machine-readable lock](./wetube-contract-lock.json) is part of this same Git revision. It contains the source, schema and deployment pins, owner decisions and outstanding approvals. Both teams consume this one record.
 
 Source generator and catalog were retrieved at this commit and checked against Git blob IDs. Runner and Core use different source commits. The immutable deployment identifier in this table is Railway metadata. HMAC audience must come from the sandbox issuer and be matched against Core's application identity. The authenticated `GET /v1/openapi.json` needs `reports:read`. The live document has not been read with an issued WeTube identity. The source advertises ten paths, with descriptive rather than fully typed success responses for several operations. Validate response semantics against the same-revision handlers, SDK and a signed sandbox response. Local `/contract/v2/*` examples use a separate fixture protocol.
 
-Both teams pin this exact handoff by its Git commit, alongside the provider commit above. Reject release if the source tuple, authenticated schema, deployment, approved game build, route or ownership record changes without review by both projects. Hash the parsed JSON in Node with arrays in original order, object keys sorted recursively by JS default sort and UTF-8 compact serialization. A missing value for deployed schema, grants, origin, return or gateway agreement blocks qualification. A changed deployment requires a new comparison even when the schema digest matches. This is a release rule; automated enforcement and counterpart adoption still require evidence.
-
-```js
-// From provider-dashboard at the pinned Core commit, using Node 24, in an ES module.
-// For the deployed comparison pass the parsed body of an authorized GET to digest.
-import { createHash } from 'node:crypto';
-import { spec } from './lib/docs.mjs';
-const sorted = value => {
-  if (Array.isArray(value)) return value.map(sorted);
-  if (value === null || typeof value !== 'object') return value;
-  return Object.fromEntries(Object.keys(value).sort().map(key => [key, sorted(value[key])]));
-};
-const digest = document => createHash('sha256').update(JSON.stringify(sorted(document))).digest('hex');
-if (digest(spec()) !== 'b6c728d8dab09c274c366f1c18b5b59cd8b97f877284c2dbd7992323905e745e') {
-  throw new Error('Provider source schema differs from the reviewed baseline');
-}
-```
+Both teams pin this exact handoff by its Git commit, alongside the provider commit above. Reject release if the source tuple, authenticated schema, deployment, approved game build, route or ownership record changes without review by both projects. Hash the parsed JSON in Node with arrays in original order, object keys sorted recursively by JS default sort and UTF-8 compact serialization. A missing value for deployed schema, grants, origin, return or gateway agreement blocks qualification. A changed deployment requires a new comparison even when the schema digest matches. Use the same comparator in both projects. From `provider-dashboard` in the reviewed handoff checkout, run `node scripts/check-wetube-schema.mjs --source-only` to check the generated schema. For the sandbox, obtain the JSON body via the existing authenticated operator request and run `node scripts/check-wetube-schema.mjs --schema <file>`. Missing input, malformed JSON or a different digest returns a nonzero exit. A matching file verifies schema contents only. Verify credential, deployed audience, revision and game grant separately. The comparator is exercised by the existing operator test suite. Consumer release-pipeline adoption and hosted evidence remain open.
 
 ## Runtime and repository evidence
 
@@ -81,6 +43,24 @@ WeTube GitLab group `pt-drama-kreasi-indonesia/wetube`. In `web` main `fc23e70c0
 | New registry, dashboard, protocol, engine, commercial work | SKIP | No BUILD item has been established. Operator-wide search and joint gateway decision remain open. |
 | DNS, routing, certs and browser qualification | EXTEND (configuration only, gated) | WeTube controls DNS for its verified zone. The agreed gateway owner supplies the verified destination and routing proof. No DNS target is issued here. |
 
+## Owner decision on WeTube coins
+
+The XDPLAY owner controls provider-side game eligibility, configuration and release approval. WeTube coins are the intended means for players to access XDPLAY games. XDPLAY does not grant a player reward. WeTube retains account authentication, operator access policy, coin ledger and its domain. Neither the amount, the unit of charging (per session, per play or another unit), the refund rules nor how WeTube handles any operator-side rewards has been decided here. This decision does not authorize a live debit or domain activation.
+
+In WeTube backend `0cd987fa71eb261cf33392d0ded01c9c0d8fc43b`, the viewer CoinService exposes balance and ledger reads, purchases and an episode-specific `UnlockWithCoins(episode_id)`. No general game access debit is declared in that interface. Do not repurpose an episode purchase or duplicate the ledger. WeTube should confirm any existing backend entitlement capability before proposing a minimal change. Any later sandbox cost rehearsal must use isolated test units and must not reach purchased balances.
+
+In pinned Core `lib/core.mjs`, the round reservation requires a positive stake. Settlement records a payout credit, and in seamless mode calls the operator wallet's credit callback. Sending zero on a winning round or hiding the client result would not establish the owner's model. Use an independently qualified reward-free game mode for this pilot. Any future WeTube charge must have an agreed charging boundary and retry semantics, separate from game outcomes.
+
+| Deployed native path inspected | Round flow in source |
+| --- | --- |
+| [uno-luck](https://github.com/9dbit/uno-luck/blob/61a49abcf0a6994e27df796e1b3ee57423dd37c6/app/agency.py#L178) | Calls reserve with stake and settle with computed payout. |
+| [Mahjong-legend](https://github.com/9dbit/Mahjong-legend/blob/776d35cc5f3006fe2ab91d41ed2192dc3bd64782/agency_runtime.py#L157) | Calls reserve with stake and settle with computed payout. |
+| [Skygate](https://github.com/9dbit/Skygate/blob/c934b4841f7c75175be98449ccb45cb4a150c7c6/agency-runtime.mjs#L104) | Calls reserve with stake and settle with computed payout. |
+| [Legend-Ball-X1000](https://github.com/9dbit/Legend-Ball-X1000/blob/46b5819a3f7d6e047005caad638437c048b218b3/agency-runtime.mjs#L110) | Calls reserve with stake and settle with computed payout. |
+| [gachamon](https://github.com/9dbit/gachamon/blob/ca24b8e1dd292c267151dc5d4305225e0ec7e27b/agency/runtime.mjs#L235) | Calls reserve with stake and settle with computed payout. |
+
+UNO Classic is a candidate found in the UNO repo. Its rules engine at `61a49abcf0a6994e27df796e1b3ee57423dd37c6` (file `app/engine.py`, Git blob `5eaa3264124897b43f9bb2c87880edb6d8a7e04e`) completed 50 four-bot rounds, seeds 0 through 49, with the winning player's in-game score matching the round points. That local check did not exercise HTTP, branded delivery or a coin ledger. The general app exposes `/classic` and a room WebSocket at `/ws`. The provider Dockerfile starts `app.provider_main:app`, which does not mount them. Hekaton snapshot `555ab452-3cbd-45ce-9266-6be362dc9455` on TRADEVICEPC returned `{"detail":"Not Found"}` at the integration service's `/classic` URL. A pilot would need a provider-session-bound entry, server-authorized room/socket access and isolated routing for assets/socket paths. Its game ID, gateway and hosted grant are open. A new Classic URL or a switch on the existing UNO launch must not be inferred from this audit.
+
 ## Native game inventory
 
 | Catalog ID | Provider entry | WeTube card at main | Source observation and eligibility |
@@ -106,7 +86,7 @@ Contract delta: none approved. Confirm the existing interface can return a brand
 
 | Required evidence | Current result |
 | --- | --- |
-| Provider regression (selected local suites) | 39 passed, 0 failed, 0 skipped, Node 24.22.3. Clean local test data at the Core SHA. Command below. |
+| Provider regression (selected local suites) | 41 passed, 0 failed, 0 skipped on Node 24.22.3. The underlying Core is at the pinned SHA. The review adds a contract pin check to SDK tests and compares the schema returned by a real HMAC v2 HTTP request to isolated loopback Core. All HTTP suite identities and balances are generated locally. The CLI also rejected a removed route, malformed JSON and missing arguments. Command below. |
 | Live unsigned request | Hekaton Staging isolated desktop Chromium on TRADEVICEPC returned `{"error":"INVALID_SIGNATURE","message":"INVALID_SIGNATURE"}` for the published Core schema URL. Snapshot job `a2c3387c-933c-49be-8d7f-5817df7ebb16`, snapshot `fa61253d-3ed7-4a63-9ebb-905a7e59c0b9`. This checks unsigned access only. |
 | Catalog, player identity, authorized access, session lifecycle | BLOCKED on an issued WeTube sandbox identity, game eligibility, verified signed schema and real operator backend. Compare allowed catalog, player isolation and stable identity; exercise create/retry, redeem, refresh, expiry, revoke and re-entry. |
 | Branded domain and standalone delivery | BLOCKED on gateway agreement, ownership/HTTPS/routing and one approved runtime. Verify 1 top-level document, exact host/path, same tab, provider identity, complete assets and runtime calls. |
@@ -116,12 +96,12 @@ Contract delta: none approved. Confirm the existing interface can return a brand
 
 ```sh
 cd provider-dashboard
-node --test test/operator-client.test.mjs test/operator-identity.test.mjs test/core.test.mjs test/game-display.test.mjs
+node --test --test-concurrency=1 test/core.test.mjs test/operator-client.test.mjs test/operator-identity.test.mjs test/game-display.test.mjs test/operator-v2-http.test.mjs
 ```
 
 **Counterpart actions.** XDPLAY supplies the exact approved free-game build, operator-scoped grant, deployment audience and supported delivery interface, and enables normal secret issuance through private onboarding. WeTube confirms the backend mapping, accepted contract pointer, sandbox portal/return values, DNS ownership and operator release owner. Both owners sign the same gateway decision and resolve any delta before implementation. No credentials belong in this handoff. Production requires a separate owner review.
 
-**Rollback.** This audit changes documentation only. If a future isolated pilot fails, disable the single operator/game grant for new launches using existing controls, revoke pilot sessions, restore the prior operator-specific delivery settings and web adapter revision. Revert any pilot DNS binding via the operator only if one was approved and changed. Verify ordinary portal and provider-native routes, preserve evidence, and require fresh joint qualification before enabling again.
+**Rollback.** This review changes the integration handoff, a read-only schema comparison command and operator tests. It has no runtime migration. If a future isolated pilot fails, disable the single operator/game grant for new launches using existing controls, revoke pilot sessions, restore the prior operator-specific delivery settings and web adapter revision. Revert any pilot DNS binding via the operator only if one was approved and changed. Verify ordinary portal and provider-native routes, preserve evidence, and require fresh joint qualification before enabling again.
 
 ---
 

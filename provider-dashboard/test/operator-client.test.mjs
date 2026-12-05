@@ -3,6 +3,9 @@ import assert from 'node:assert/strict';
 import {createHash, createHmac} from 'node:crypto';
 import {createOperatorClient, OperatorClientError} from '../sdk/operator-client.mjs';
 
+import { spec } from '../lib/docs.mjs';
+import { checkSchema } from '../scripts/check-wetube-schema.mjs';
+
 const config = {origin: 'https://core.example', environment: 'sandbox', audience: 'core-client-test',
   keyId: 'st_client_test_key_1234567890', secret: 'test-only-operator-secret-12345678901234567890'};
 const now = 1796126400000;
@@ -89,4 +92,12 @@ test('oversized, malformed and wrong-audience replies fail closed without a fall
   await assert.rejects(malformed.games(), error('INVALID_CORE_RESPONSE', 200));
   const wrong = createOperatorClient(config, {fetchImpl: async () => reply({...bound, core_deployment_id: 'core-wrong-audience'})});
   await assert.rejects(wrong.launch({game_id: 'uno-luck', player_ref: 'p'}, {idempotencyKey: 'business-key'}), error('CORE_BINDING_MISMATCH', 200, true));
+});
+
+test('WeTube pin accepts reordered OpenAPI keys and rejects changed launch semantics', () => {
+  const schema = spec();
+  const shuffled = Object.fromEntries(Object.entries(schema).reverse());
+  assert.equal(checkSchema(shuffled), checkSchema(schema));
+  schema.components.schemas.Launch.required = ['game_id'];
+  assert.throws(() => checkSchema(schema), /SCHEMA_DRIFT/);
 });
