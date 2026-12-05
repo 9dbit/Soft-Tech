@@ -76,6 +76,11 @@ export class ReferenceWallet {
    CREATE TRIGGER IF NOT EXISTS audit_no_replace BEFORE INSERT ON audit WHEN EXISTS(SELECT 1 FROM audit WHERE seq=NEW.seq) BEGIN SELECT RAISE(ABORT,'immutable audit');END;
    CREATE TRIGGER IF NOT EXISTS audit_no_update BEFORE UPDATE ON audit BEGIN SELECT RAISE(ABORT,'immutable audit');END;
    CREATE TRIGGER IF NOT EXISTS audit_no_delete BEFORE DELETE ON audit BEGIN SELECT RAISE(ABORT,'immutable audit');END;`);
+  this.transaction(()=>{
+   const fields=new Set(this.all('PRAGMA table_info(transactions)').map(column=>column.name));
+   if(!fields.has('game_id'))this.db.exec('ALTER TABLE transactions ADD COLUMN game_id TEXT');
+   if(!fields.has('session_id'))this.db.exec('ALTER TABLE transactions ADD COLUMN session_id TEXT');
+  });
   if(!this.get('SELECT 1 FROM identity'))this.run('INSERT INTO identity VALUES(1,?,?,?,?,?)',environment,deploymentId,audience,this.seal('wallet-key-check'),clock());
   this.identity={environment,deployment_id:deploymentId,core_audience:audience};
   this.journal=new DurableWrites(this.db,{fault:code=>new WalletFault(503,code)});
@@ -106,7 +111,20 @@ export class ReferenceWallet {
   return {operator_id:op,currency,scale,protocol_version:version};
  }
  seed(p){
-  if(!this.testControl)fail(403,'TEST_CONTROL_DISABLED');const op=this.operator(id(p.operator_id,'OPERATOR',100)),player=id(p.player_ref,'PLAYER',120),n=amount(p.amount_minor);
+  if(!this.testControl)fail(403,'TEST_CONTROL_DISABLED');
+  return this.#openingBalance(p);
+ }
+ // Called only before the HTTP listener starts. The configured sandbox account can receive its original opening entry once.
+ provisionSandboxPilot(config){
+  if(this.identity.environment!=='sandbox'||this.testControl)fail(403,'ISOLATED_SANDBOX_REQUIRED');
+  if(!config||typeof config!=='object')fail(422,'INVALID_PILOT_OPERATOR');
+  return this.transaction(()=>{
+   this.register({operator_id:config.operator_id,secret:config.callback_secret,protocol_version:2,currency:config.currency,scale:config.scale});
+   return this.#openingBalance({operator_id:config.operator_id,player_ref:config.player_ref,amount_minor:config.opening_minor});
+  });
+ }
+ #openingBalance(p){
+  const op=this.operator(id(p.operator_id,'OPERATOR',100)),player=id(p.player_ref,'PLAYER',120),n=amount(p.amount_minor);
   return this.transaction(()=>{const old=this.get('SELECT * FROM accounts WHERE operator_id=? AND player_ref=?',op.id,player);if(old){if(old.seed_minor!==String(n))fail(409,'SEED_CONFLICT');return {operator_id:op.id,player_ref:player,balance_minor:old.balance_minor,seed_minor:old.seed_minor,duplicate:true};}this.run('INSERT INTO accounts VALUES(?,?,?,?,?)',op.id,player,String(n),String(n),this.clock());this.run('INSERT INTO ledger(operator_id,player_ref,transaction_id,kind,amount_minor,balance_minor,created_at) VALUES(?,?,?,?,?,?,?)',op.id,player,'seed:'+hash(player),'seed',String(n),String(n),this.clock());this.audit('account.seeded',op.id,{player_ref:player,amount_minor:String(n)});return {operator_id:op.id,player_ref:player,balance_minor:String(n),duplicate:false};});
  }
  operator(op){const row=this.get('SELECT * FROM operators WHERE id=? AND enabled=1',op);if(!row)fail(401,'INVALID_SIGNATURE');return row;}
@@ -157,11 +175,11 @@ export class ReferenceWallet {
     if(!reason)balance+=n;if(balance>10n**24n)fail(422,'BALANCE_LIMIT');
    }
    const receipt={...common,transaction_id:txid,status:reason?'rejected':'applied',amount_minor:String(n),balance_minor:String(balance),...(reason?{reason}:{} )};
-   this.run('INSERT INTO transactions VALUES(?,?,?,?,?,?,?,?,?)',op.id,txid,action,player,round,fingerprint,receipt.status,JSON.stringify(receipt),this.clock());
+   this.run('INSERT INTO transactions(operator_id,id,action,player_ref,round_id,payload_hash,status,receipt_json,created_at,game_id,session_id) VALUES(?,?,?,?,?,?,?,?,?,?,?)',op.id,txid,action,player,round,fingerprint,receipt.status,JSON.stringify(receipt),this.clock(),game,session);
    if(!reason){this.run('UPDATE accounts SET balance_minor=? WHERE operator_id=? AND player_ref=?',String(balance),op.id,player);this.run('INSERT INTO ledger(operator_id,player_ref,transaction_id,kind,amount_minor,balance_minor,created_at) VALUES(?,?,?,?,?,?,?)',op.id,player,txid,action,String(action==='debit'?-n:n),String(balance),this.clock());}
    this.audit('wallet.'+receipt.status,op.id,{transaction_id:txid,action,amount_minor:String(n)});return receipt;
   });
  }
  reconcile(opId){this.operator(opId);const accounts=this.all('SELECT * FROM accounts WHERE operator_id=?',opId),rows=this.db.prepare('SELECT * FROM ledger WHERE operator_id=? ORDER BY seq').iterate(opId),errors=[];let ledgerCount=0;const balances=new Map();for(const row of rows){ledgerCount++;const next=(balances.get(row.player_ref)||0n)+BigInt(row.amount_minor);if(next!==BigInt(row.balance_minor))errors.push({code:'LEDGER_CHAIN',seq:row.seq});balances.set(row.player_ref,next);}for(const a of accounts)if(String(balances.get(a.player_ref)||0n)!==a.balance_minor)errors.push({code:'BALANCE_MISMATCH',player_ref:a.player_ref});return {operator_id:opId,status:errors.length?'mismatch':'matched',accounts:accounts.length,ledger_entries:ledgerCount,transactions:this.get('SELECT count(*) n FROM transactions WHERE operator_id=?',opId).n,errors};}
- report(opId,{limit=1000,offset=0,includeReconciliation=true}={}){this.operator(opId);limit=Math.min(1000,Math.max(1,Number(limit)||1000));offset=Math.max(0,Number(offset)||0);return {reconciliation:includeReconciliation?this.reconcile(opId):null,accounts:this.all('SELECT player_ref,balance_minor,seed_minor FROM accounts WHERE operator_id=? ORDER BY player_ref LIMIT ? OFFSET ?',opId,limit,offset),transactions:this.all('SELECT id,action,player_ref,round_id,status,receipt_json,created_at FROM transactions WHERE operator_id=? ORDER BY created_at,id LIMIT ? OFFSET ?',opId,limit,offset).map(t=>({...t,receipt:JSON.parse(t.receipt_json),receipt_json:undefined})),faults:this.all('SELECT id,action,kind,remaining,created_at FROM faults WHERE operator_id=? ORDER BY created_at DESC LIMIT 100',opId),pagination:{limit,offset},identity:this.identity};}
+ report(opId,{limit=1000,offset=0,includeReconciliation=true}={}){this.operator(opId);limit=Math.min(1000,Math.max(1,Number(limit)||1000));offset=Math.max(0,Number(offset)||0);return {reconciliation:includeReconciliation?this.reconcile(opId):null,accounts:this.all('SELECT player_ref,balance_minor,seed_minor FROM accounts WHERE operator_id=? ORDER BY player_ref LIMIT ? OFFSET ?',opId,limit,offset),transactions:this.all('SELECT id,action,player_ref,round_id,game_id,session_id,status,receipt_json,created_at FROM transactions WHERE operator_id=? ORDER BY created_at,id LIMIT ? OFFSET ?',opId,limit,offset).map(t=>({...t,receipt:JSON.parse(t.receipt_json),receipt_json:undefined})),faults:this.all('SELECT id,action,kind,remaining,created_at FROM faults WHERE operator_id=? ORDER BY created_at DESC LIMIT 100',opId),pagination:{limit,offset},identity:this.identity};}
 }

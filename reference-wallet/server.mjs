@@ -9,6 +9,13 @@ function json(raw){try{const p=JSON.parse(raw);if(!p||typeof p!=='object'||Array
 const send=(res,status,data)=>{res.writeHead(status,{'content-type':'application/json; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff'});res.end(JSON.stringify(data));};
 export function createWalletServer({env=process.env,clock=Date.now}={}){
  const wallet=new ReferenceWallet({env,clock});const rate=new Map();const processBootId=randomUUID();
+ if(env.WALLET_PILOT_OPERATOR_ID){
+  try{
+   wallet.provisionSandboxPilot({operator_id:env.WALLET_PILOT_OPERATOR_ID,callback_secret:env.WALLET_PILOT_CALLBACK_SECRET,
+    currency:env.WALLET_PILOT_CURRENCY,scale:/^[0-8]$/.test(env.WALLET_PILOT_SCALE??'')?Number(env.WALLET_PILOT_SCALE):null,
+    player_ref:env.WALLET_PILOT_PLAYER_REF,opening_minor:env.WALLET_PILOT_OPENING_MINOR});
+  }catch(error){wallet.close();throw error;}
+ }
  const server=http.createServer(async(req,res)=>{
   try{
    const u=new URL(req.url,'http://wallet'),pathname=u.pathname;
