@@ -2,7 +2,7 @@
 
 Keputusan pemilik pada 5 Desember 2026 menetapkan UNO LUCK (`uno-luck`) sebagai pilot, XDPLAY sebagai pemilik gateway, serta WeTube sebagai pemilik wallet pemain. Reserve dan settlement wajib dicatat untuk rekonsiliasi dasar invoice dari XDPLAY ke WeTube. Prosedur operator dan status kualifikasi terbaru tersedia di `WETUBE-Prompt-Integrasi-Sandbox.md` dan `wetube-contract-lock.json`.
 
-Core sandbox telah terpasang di Railway pada commit `0bf53b020b6fb19ee2f53af9226c10f8d48cd625`, deployment `432eb4e3-2b67-4a4e-855f-5d0a13cfbf29`. Runtime UNO LUCK memakai native entry `/`, commit `61a49abcf0a6994e27df796e1b3ee57423dd37c6`. Gunakan URL hasil launch. Domain khusus WeTube bersifat opsional. Kredensial Web dan tanda tangan tetap ditangani server.
+Core sandbox telah terpasang di Railway pada commit `c5146248a7625b67d5007ab847407872948eddb4`, deployment `b3763a37-4428-446c-8033-eb7946626e31`. Runtime UNO LUCK memakai native entry `/`, commit `61a49abcf0a6994e27df796e1b3ee57423dd37c6`. Gunakan URL hasil launch. Domain khusus WeTube bersifat opsional. Kredensial Web dan tanda tangan tetap ditangani server.
 
 ## Kontrak API provider
 

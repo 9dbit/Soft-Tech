@@ -1,0 +1,24 @@
+{
+  "start": "1000",
+  "balance": "1025",
+  "wallet_reconciliation": "matched",
+  "settled": 1,
+  "wallet_tx_count": 2,
+  "draft_fee": "5",
+  "currency": "VCOIN",
+  "rounds": [
+    {
+      "id": "rd_cCp44Z5CqBdxGDcrlRttSupHG1i7UCZg",
+      "game": "uno-luck",
+      "reserve": "25",
+      "settlement": "50",
+      "refs": [
+        "rd_cCp44Z5CqBdxGDcrlRttSupHG1i7UCZg:debit",
+        "rd_cCp44Z5CqBdxGDcrlRttSupHG1i7UCZg:credit"
+      ]
+    }
+  ],
+  "digest": "c5f1e3417072826dcfa8cc90ba8892da7d816f7b898a10a8f5b8a5d6ccb842ff",
+  "source_time": "2026-12-05T14:13:12.693Z",
+  "matched": true
+}

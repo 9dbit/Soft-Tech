@@ -1,7 +1,7 @@
 {
   "provider_repository": "9dbit/XDPLAY",
-  "provider_commit": "0bf53b020b6fb19ee2f53af9226c10f8d48cd625",
-  "core_railway_deployment": "432eb4e3-2b67-4a4e-855f-5d0a13cfbf29",
+  "provider_commit": "c5146248a7625b67d5007ab847407872948eddb4",
+  "core_railway_deployment": "b3763a37-4428-446c-8033-eb7946626e31",
   "api_prefix": "/v1",
   "api_info_version": "1.1.0",
   "openapi": "3.1.0",
@@ -11,13 +11,15 @@
   "catalog_git_blob": "da612bf87dbaf48bab9ece8e8fe448b59a94ae43",
   "operator_sdk_git_blob": "756525282b540f84621c3f3fa4a01e2ecf3d0838",
   "source_schema_sha256_sorted_json": "b7ab0e8d394110912d3f86e77be71fa5eb7d1863f638bc9c63bf7f0dcfe10a56",
-  "authenticated_deployed_schema_sha256": null,
-  "approved_player_origin": null,
-  "approved_return_url": null,
-  "approved_game_ids": [],
+  "authenticated_deployed_schema_sha256": "b7ab0e8d394110912d3f86e77be71fa5eb7d1863f638bc9c63bf7f0dcfe10a56",
+  "approved_player_origin": "https://uno-integration.up.railway.app",
+  "approved_return_url": "https://wetube-mobile-ui-staging.up.railway.app/game",
+  "approved_game_ids": [
+    "uno-luck"
+  ],
   "gateway_owner_agreed": "XDPLAY (owner decision)",
   "contract_delta_approved": true,
-  "qualification": "PROVIDER_SANDBOX_DEPLOYED__WETUBE_HOSTED_E2E_PENDING",
+  "qualification": "HOSTED_OPERATOR_ROUND_VERIFIED__VIEWER_CLICK_PENDING",
   "provider_release_authority": "XDPLAY owner",
   "coin_issuer": "WeTube",
   "coins_used_for": "operator-owned sandbox round reserve and settlement",
@@ -31,7 +33,7 @@
     "native_repository": "9dbit/uno-luck",
     "inspected_native_commit": "61a49abcf0a6994e27df796e1b3ee57423dd37c6",
     "native_railway_deployment": "55204328-b2dc-4449-9a4f-ce8f36a3e3ba",
-    "qualified_build": null,
+    "qualified_build": "61a49abcf0a6994e27df796e1b3ee57423dd37c6",
     "local_qa": {
       "operator": "synthetic",
       "runtime": "native",
@@ -57,10 +59,15 @@
     "spark_chrome": {
       "public_demo_rounds": 1,
       "spins": 3,
-      "hosted_wetube_e2e": false
+      "hosted_wetube_e2e": false,
+      "hosted_operator_rounds": 1,
+      "starts_from": "authenticated operator adapter",
+      "viewer_card_click_verified": false,
+      "same_tab_return_verified": true,
+      "hosted_adapter_to_wallet_e2e": true
     }
   },
-  "wetube_build_status": "BACKEND_RECONCILIATION_STARTED__PLAYER_ADAPTER_PENDING",
+  "wetube_build_status": "WALLET_AND_OPERATOR_ADAPTER_DEPLOYED__GAME_ZONE_MR19_DRAFT",
   "provider_gateway_decision": {
     "owner": "XDPLAY",
     "selected_by": "XDPLAY owner",
@@ -79,7 +86,7 @@
     "commercial_tariff_approved": false,
     "payable": false
   },
-  "joint_credential_status": "HOSTED_WETUBE_GRANT_UNVERIFIED",
+  "joint_credential_status": "PROVISIONED__HOSTED_CATALOG_AND_OPENAPI_VERIFIED",
   "wetube_backend": {
     "commit": "fb26ba7625c0b29eeb29bf54258e21640680322b",
     "draft_mr": 15,
@@ -88,6 +95,17 @@
   "wetube_web": {
     "commit": "dcec9eaaf48b0b2b93205d22ae3038f244d88438",
     "draft_mr": 18,
-    "change": "integration handoff only"
-  }
+    "change": "viewer launch route and Main/Continue in review",
+    "pilot_commit": "5db3ad4c5f3cddeb0581d1bc421ea4b8d910a0f5",
+    "pilot_draft_mr": 19
+  },
+  "wallet_railway": {
+    "project": "WeTube-Staging",
+    "service": "wetube-xdplay-wallet",
+    "deployment": "52f71713-d8bb-4d56-9030-445e7489484c",
+    "commit": "71c5b688d2f09b7064b880e304e2f379bba46f91",
+    "operator_id": "op_LzZttj4VdkRsQbox5Urq",
+    "test_controls_enabled": false
+  },
+  "viewer_staging_auth": "PUBLIC_SUPABASE_URL_IS_PLACEHOLDER__QA_VIEWER_NOT_PROVISIONED"
 }

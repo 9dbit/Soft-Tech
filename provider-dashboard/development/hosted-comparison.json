@@ -1,0 +1,29 @@
+{
+  "status": "matched",
+  "operator_id": "op_LzZttj4VdkRsQbox5Urq",
+  "core_deployment_id": "ba8dfb6c-01cc-4e8f-8077-5b7537c1e14d",
+  "period": {
+    "from": "2026-12-05T13:13:12.693Z",
+    "to": "2026-12-05T14:13:12.693Z"
+  },
+  "currency": "VCOIN",
+  "scale": 0,
+  "digest": "c5f1e3417072826dcfa8cc90ba8892da7d816f7b898a10a8f5b8a5d6ccb842ff",
+  "games": [
+    {
+      "game_id": "uno-luck",
+      "settled_rounds": 1,
+      "coin_played_minor": "25",
+      "payout_minor": "50",
+      "draft_fee_minor": "5"
+    }
+  ],
+  "totals": {
+    "settled_rounds": 1,
+    "coin_played_minor": "25",
+    "payout_minor": "50",
+    "draft_fee_minor": "5"
+  },
+  "exceptions": [],
+  "payable": false
+}
